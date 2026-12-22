@@ -1,6 +1,7 @@
-// The run log, saved privately with the page so runs can be reviewed.
+// The run log, saved with the page (or in saves/ when played locally) so runs can be reviewed.
 import { R } from './core.js';
 import { loadBank } from './bank.js';
+import { openLocalSave } from './local-save.js';
 import { S } from './state.js';
 
 const VERSION = '15';
@@ -84,7 +85,10 @@ export async function save() {
   return ok;
 }
 
-self.claude?.use?.('db').then(d => {
-  db = d;
-  loadBank();
+// online the page has a database; from the local server, saves are files on this computer
+(self.claude?.use ? self.claude.use('db') : openLocalSave()).then(d => {
+  if (d) {
+    db = d;
+    loadBank();
+  }
 }).catch(() => { });

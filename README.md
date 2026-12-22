@@ -3,8 +3,9 @@
 An isometric, act-based horde roguelite for the browser. Plain JavaScript and canvas: no libraries and no build step.
 
 - **Play locally:** `npm start`, then open http://localhost:8791. Opening `index.html` directly won't work, because browsers only load separate script files from a server.
+- **Saves:** played locally, your gold, upgrades and run logs are files in `saves/`, which git ignores. They are separate from your online save. Copy that folder to back them up, or delete it to start over.
 - **Check the balance:** `npm run sim` has bots play a few setups and prints how they did. Options are listed at the top of `tools/bot.mjs`.
-- **Play online:** https://claude.ai/artifact/TMP41svAV3oFEUdabXwXos (gold and run logs are only saved there)
+- **Play online:** https://claude.ai/artifact/TMP41svAV3oFEUdabXwXos
 - **Design doc:** https://claude.ai/artifact/661irTxzGTBuPUcTmBdYci
 
 ## Where things are

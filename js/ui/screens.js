@@ -40,7 +40,7 @@ export function finish(win, quit) {
   show(`<h1>${win ? 'You beat the act' : quit ? 'Run ended' : 'You fell'}</h1><p>${win ? `${BOSS.n} fell in ${mmss(S.boss.end - S.boss.t0)}. ` : fighting() ? `${BOSS.n} had ${Math.ceil(S.boss.e ? S.boss.e.hp / S.boss.e.max * 100 : 100)}% of his health left. ` : S.stage == CAMP ? 'You stopped at the camp. ' : `You got ${Math.round(S.best * 100)}% of the way across ${nameOf(S.stage).toLowerCase()} of ${MAPS}. `}<b class="gold">${kept} gold banked</b>${win ? ', all of it' : `, ${lost} lost`}. You now have ${bank.gold} to spend.${S.gift ? ' Leftover starter gold from practice does not count.' : ''}${S.rec.from == 'boss' ? ' The boss drops a quarter of his usual gold in practice.' : ''}</p>
   <div class="wide"><table><thead><tr><th></th>${rows.map(q => `<th>${q.n}</th>`).join('')}</tr></thead><tbody>${[['Time', q => mmss(q.t)], ['Levels gained', q => q.l], ['Average gate fight', q => q.f ? Math.round(q.f) + ' s' : 'none won'], ['Kills per second', q => q.p.kps], ['Quiet time', q => q.p.quiet + '%'], ['Longest wait for a reward', q => q.p.gap + ' s']].map(([n, f]) => `<tr><th>${n}</th>${rows.map(q => `<td>${f(q)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   <dl>${[['Final level', S.lvl], ['Kills', S.kills], ['Elites killed', S.elites], ['Gold spent', S.spent], ['Gold banked', kept], ['Total time', mmss(S.t)]].map(a => `<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join('')}</dl>
-  <p id="saved">${db ? 'Saving this run...' : 'This run was not recorded. Runs are only saved on claude.ai while signed in.'}</p>
+  <p id="saved">${db ? 'Saving this run...' : 'This run was not recorded. Runs are only saved on claude.ai while signed in, or when played with npm start.'}</p>
   <button class="go" data-a="u">Spend gold (U)</button><button class="go alt" data-a="r">New run (R)</button>`, { r: newRun, u: openUp, g: openUp });
   if (db) {
     wait.then(ok => {
@@ -52,13 +52,13 @@ export function finish(win, quit) {
   }
 }
 
-const bankLine = () => self.claude?.use && db && !bankOk ? 'Loading your saved gold...' : bankBad ? 'Your gold could not be saved. It will be tried again after your next purchase or run.' : db ? '' : 'Gold and upgrades last until you close this page. They are only saved on claude.ai while signed in.';
+const bankLine = () => db && !bankOk ? 'Loading your saved gold...' : bankBad ? 'Your gold could not be saved. It will be tried again after your next purchase or run.' : db ? '' : 'Gold and upgrades last until you close this page. They are only saved on claude.ai while signed in, or when played with npm start.';
 
 export function openStart() {
   const some = bank.gold > 0 || Object.keys(bank.up).length;
   show(`<h1>Causeway</h1><p>Cross five maps, each harder than the last, with one camp after map 3 and a boss at the end. Attacks fire on their own, so your job is where to stand and when to move. Between maps you choose the way on: a place, a curse and a boon. A power at rank 5 can evolve if you also own its partner.</p>
   <p><b>WASD, arrow keys, or hold and drag</b> to move. <b>Space</b> dodges: you can't be hurt while dashing, then it needs 2.5 seconds. <b>P</b> pauses, <b>M</b> mutes.</p>
-  <p>Kill the elites at a gate to open it and gain a level. Stand on a shrine to call an elite that carries double gold. Gold you bring back buys permanent upgrades. Dying costs half of it. Your runs are recorded privately with this page for tuning.</p>
+  <p>Kill the elites at a gate to open it and gain a level. Stand on a shrine to call an elite that carries double gold. Gold you bring back buys permanent upgrades. Dying costs half of it. Your runs are recorded privately for tuning.</p>
   ${some ? `<p><b class="gold">${bank.gold} gold banked</b></p>` : ''}<p>${bankLine()}</p>
   <button class="go" data-a="g">Start (Enter)</button>${some ? '<button class="go alt" data-a="u">Upgrades (U)</button>' : ''}<button class="go alt" data-a="c">Practice the last two maps (C)</button><button class="go alt" data-a="b">Fight the boss (B)</button>`, { b: () => practice(sampleBuild(true), true), g: newRun, u: openUp, c: () => practice(sampleBuild()) });
   S.screen = 'start';

@@ -1,10 +1,10 @@
-/** The rules of the boss fight, and whole runs played by the bot. */
+/** The rules of the first boss fight, and whole runs played by the bot. */
 import { hitExactly, kill, passTime, startTestRun, withSeed } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BOSS } from '../src/data/boss.ts';
+import { BELLRINGER } from '../src/data/boss.ts';
 import { ACTS, lastStageOf } from '../src/data/acts.ts';
-import { BOSS_ATTACKS } from '../src/enemies/boss-attacks.ts';
+import { BELLRINGER_ATTACKS } from '../src/enemies/bellringer.ts';
 import { isBossFightActive } from '../src/enemies/boss.ts';
 import { TICK_SECONDS } from '../src/game/update.ts';
 import { playRun } from '../tools/bot/index.ts';
@@ -61,7 +61,7 @@ test('a charge into a column breaks it, and leaves him stunned and easier to hur
   run.hero.x = column.x + (column.x - arena.x) * 0.4;
   run.hero.y = column.y + (column.y - arena.y) * 0.4;
 
-  BOSS_ATTACKS.charge(boss, fight);
+  BELLRINGER_ATTACKS.charge(boss, fight);
   for (let tick = 0; tick < 240 && fight.state !== 'crash'; tick++) {
     passTime(TICK_SECONDS);
   }
@@ -70,7 +70,7 @@ test('a charge into a column breaks it, and leaves him stunned and easier to hur
 
   const healthBefore = boss.health;
   hitExactly(boss, 100);
-  assert.equal(healthBefore - boss.health, 100 * BOSS.crashDamageMultiplier);
+  assert.equal(healthBefore - boss.health, 100 * BELLRINGER.crashDamageMultiplier);
 });
 
 test('every gap in a shockwave can be reached without leaving the arena', () => {
@@ -92,7 +92,7 @@ test('every gap in a shockwave can be reached without leaving the arena', () => 
     run.hero.x = arena.x + Math.cos(heroAngle) * heroDistance;
     run.hero.y = arena.y + Math.sin(heroAngle) * heroDistance;
     fight.shockwaves = [];
-    BOSS_ATTACKS.slam(boss, fight);
+    BELLRINGER_ATTACKS.slam(boss, fight);
     fight.repeatsLeft = 1; // the last slam of a chain sends two waves
     const leap = boss.leap!;
     assertReachable(leap.x, leap.y, leap.gapAngle!, 'the warned gap');
@@ -112,7 +112,7 @@ test('every gap in a shockwave can be reached without leaving the arena', () => 
 test('only the last slam of a chain sends more than one shockwave', () => {
   const { fight, boss } = startTestFight();
   fight.phase = 2;
-  BOSS_ATTACKS.slam(boss, fight);
+  BELLRINGER_ATTACKS.slam(boss, fight);
   const wavesPerSlam: number[] = [];
   while (fight.state === 'slam') {
     const waveCount = fight.shockwaves.length;
@@ -130,7 +130,7 @@ test('nothing he was about to do stays on the ground when he falls', () => {
   for (const attack of ['slam', 'charge', 'bells', 'orbs', 'frost'] as const) {
     const { run, fight, boss } = startTestFight();
     fight.phase = 2; // so that the next hit can kill him
-    BOSS_ATTACKS[attack](boss, fight);
+    BELLRINGER_ATTACKS[attack](boss, fight);
     passTime(0.3);
     kill(boss);
     assert.equal(fight.isWon, true);

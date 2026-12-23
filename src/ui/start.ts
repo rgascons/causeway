@@ -2,7 +2,7 @@
 import type { Actions } from '../types/index.ts';
 import { isPracticeEnabled } from '../core/flags.ts';
 import { keysOf } from '../core/utils.ts';
-import { BOSS } from '../data/boss.ts';
+import { BELLRINGER } from '../data/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { createBustedBuild, createSampleBuild, startPractice } from '../game/practice.ts';
 import { state } from '../game/state.ts';
@@ -17,7 +17,7 @@ import { bankStatusText, openUpgradeScreen } from './upgrades.ts';
 function introductionHtml() {
   const evolutionText = areEvolutionsUnlocked()
     ? 'A power at rank 5 can evolve if you also own its partner: pause to see the recipes.'
-    : `Defeat ${BOSS.nameInText} to learn how powers evolve.`;
+    : `Defeat ${BELLRINGER.nameInText} to learn how powers evolve.`;
   return `
   <p>
     Cross the maps of an act, each harder than the last, with a camp on the way and a boss at the
@@ -39,15 +39,19 @@ function introductionHtml() {
 const PRACTICE_ACTIONS: Actions = {
   c: () => openClassChoice((id) => startPractice(createSampleBuild(false, id))),
   b: () => openClassChoice((id) => startPractice(createSampleBuild(true, id), true)),
+  f: () => openClassChoice((id) => startPractice(createSampleBuild(true, id), true, 2)),
   x: () => openClassChoice((id) => startPractice(createBustedBuild(id), true)),
+  z: () => openClassChoice((id) => startPractice(createBustedBuild(id), true, 2)),
 };
 
 function practiceButtonsHtml() {
   return `
     <h3>Practice</h3>
     ${buttonHtml('c', 'Start at the camp (C)', { isSecondary: true })}
-    ${buttonHtml('b', 'Fight the boss (B)', { isSecondary: true })}
-    ${buttonHtml('x', 'Fight him with a busted build (X)', { isSecondary: true })}`;
+    ${buttonHtml('b', 'Fight the Bellringer (B)', { isSecondary: true })}
+    ${buttonHtml('f', 'Fight the Foreman (F)', { isSecondary: true })}
+    ${buttonHtml('x', 'Bellringer, busted build (X)', { isSecondary: true })}
+    ${buttonHtml('z', 'Foreman, busted build (Z)', { isSecondary: true })}`;
 }
 
 /** The first screen: how to play, and where to begin. */

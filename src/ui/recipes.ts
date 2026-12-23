@@ -1,7 +1,7 @@
 /** The recipe panel: which powers evolve, what each needs, and how far the player is. */
 import type { EvolutionId, PowerId } from '../types/index.ts';
 import { keysOf } from '../core/utils.ts';
-import { BOSS } from '../data/boss.ts';
+import { BELLRINGER } from '../data/boss.ts';
 import { EVOLUTION_RANK, EVOLUTIONS } from '../data/evolutions.ts';
 import { POWERS } from '../data/powers.ts';
 import { areEvolutionsUnlocked, hasEvolved } from '../game/evolutions.ts';
@@ -43,7 +43,7 @@ function recipeHtml(id: EvolutionId) {
 /** All recipes, or what to do to learn them. */
 export function recipePanelHtml() {
   if (!areEvolutionsUnlocked()) {
-    return `<h3>Recipes</h3><p>Defeat ${BOSS.nameInText} to learn how powers evolve.</p>`;
+    return `<h3>Recipes</h3><p>Defeat ${BELLRINGER.nameInText} to learn how powers evolve.</p>`;
   }
   return `<h3>Recipes</h3><ul class="recipes">${joinHtml(keysOf(EVOLUTIONS), recipeHtml)}</ul>`;
 }

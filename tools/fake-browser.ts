@@ -21,7 +21,7 @@ function createFakeElement(): object {
     dataset: {},
     textContent: '',
     innerHTML: '',
-    classList: { add() {}, remove() {}, contains: () => false },
+    classList: { add() {}, remove() {}, toggle: () => false, contains: () => false },
     addEventListener() {},
     setPointerCapture() {},
     blur() {},

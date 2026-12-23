@@ -9,7 +9,7 @@ import type {
   Point,
   Position,
 } from './ids.ts';
-import type { Capsule, Gate } from './map.ts';
+import type { Capsule, Gate, Obstacle } from './map.ts';
 import type { Item } from './run.ts';
 
 // ---------- the player ----------
@@ -119,6 +119,8 @@ export interface EnemyBase extends Position {
   /** Under the ground, where nothing can hit it. */
   isBuried?: boolean;
   shield?: Shield;
+  /** Only for powder carriers: clad in iron, so that only its own blast can kill it. */
+  isIronclad?: boolean;
   /** Only for powder carriers: whether it reached the player, and so blows up for real. */
   hasLandedLeap?: boolean;
   /** Close to a lampkeeper, and so hard to hurt. */
@@ -181,7 +183,7 @@ export type Enemy = HordeEnemy | EliteEnemy | BossEnemy;
 
 // ---------- the boss fight ----------
 
-/** What the boss is doing. See enemies/boss-attacks.ts. */
+/** What the boss is doing. See enemies/bellringer.ts and enemies/foreman.ts. */
 export type BossState =
   /** He has not landed yet. */
   | 'fall'
@@ -200,7 +202,11 @@ export type BossState =
   | 'orbs'
   /** Appearing beside the player, and then bursting with frost. */
   | 'blink'
-  | 'frost';
+  | 'frost'
+  /** Under the ground, coming out of it, and calling down rocks. */
+  | 'tunnel'
+  | 'burst'
+  | 'rocks';
 
 export interface Shockwave extends Circle {
   speed: number;
@@ -219,7 +225,8 @@ export interface Hazard extends Circle {
   damage: number;
   /** What the run log calls it. */
   name: string;
-  isBell?: boolean;
+  /** What falls onto it. Nothing if this is unset. */
+  kind?: 'bell' | 'rock';
 }
 
 export interface BossFight {
@@ -246,6 +253,15 @@ export interface BossFight {
   /** The direction he is about to charge in. */
   chargeAngle: number | null;
   hasChargeHit: boolean;
+
+  /** Seconds until his lamp burns again: 0 when it does, and null if he has none. */
+  lampOffSeconds: number | null;
+  /** Until another powder carrier comes, if his lamp burns and there is none left. */
+  carrierCooldown: number;
+  /** The outer ring of the floor, about to fall. `radius` is how far it reaches until then. */
+  collapse: { secondsLeft: number; totalSeconds: number; radius: number } | null;
+  /** The hole he is stuck in. */
+  trap: Obstacle | null;
 }
 
 // ---------- things in flight and on the ground ----------

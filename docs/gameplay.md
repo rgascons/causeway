@@ -9,7 +9,7 @@ A run is one act. Defeating the boss of an act opens the next one, and the playe
 | Act | Name                 | Maps | Camp        | Boss                   |
 | --- | -------------------- | ---- | ----------- | ---------------------- |
 | 1   | The drowned causeway | 4    | After map 3 | The Drowned Bellringer |
-| 2   | The mines            | 4    | After map 2 | Not built yet          |
+| 2   | The mines            | 4    | After map 2 | The Foreman            |
 
 This is act 1:
 
@@ -98,6 +98,20 @@ His health has three phases. No hit can skip one, and each new phase grants a le
 - **Bells:** bells fall on marked spots, and he starts his next attack while they are still falling.
 - **Orbs:** rings of orbs in every direction. The first has one aimed at the player, and the next fills its gaps.
 - **Frost:** from the second phase on, he appears beside the player and bursts with frost.
+
+## The Foreman
+
+His fight has three phases as well. He has three attacks:
+
+- **Drill:** two or three times in a row he tunnels after the player, where nothing can hit him, and bursts out of the floor. Every burst leaves a hole. Nobody can walk over one, but a dodge carries the player across. There is always a way around, and with too many holes the oldest is filled.
+- **Charge:** a run across the arena. If a hole lies in his way, he falls in. He is stunned and takes more damage, and the hole is gone afterwards.
+- **Rocks:** rocks fall on marked spots all over the arena, and he starts his next attack while they are still falling.
+
+**His lamp** has to go out before anything really hurts him: while it burns, he takes 1% of the damage, and his health bar is grey. Everyone else in its light takes about a third, as with a lampkeeper. It goes out for a few seconds if he falls into a hole, or if powder goes off in its light.
+
+**Ironclads** are powder carriers in iron plates. Attacks pass right through them, and only their own blast kills them, so all that matters is where the player stands when one leaps. While the lamp burns there is always one on its way. It comes from behind him, so that its way to the player leads through the light.
+
+**The floor** gets smaller at the start of the second and third phase. The outer ring glows for three seconds and then falls, with every monster on it.
 
 ## What bosses unlock
 

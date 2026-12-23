@@ -99,25 +99,34 @@ export function directionToHero({ x, y }: Position): Point | null {
   return [(targetX - x) / length, (targetY - y) / length];
 }
 
-/** Pushes a body out of obstacles and closed gates, and back onto the path. */
-export function keepOnGround(body: Body, radius: number) {
-  pushOutOfObstacles(body, radius);
+/**
+ * Pushes a body out of obstacles and closed gates, and back onto the path. `canCrossHoles` is for
+ * a player who is dodging: that carries them over a hole.
+ */
+export function keepOnGround(body: Body, radius: number, canCrossHoles = false) {
+  pushOutOfObstacles(body, radius, canCrossHoles);
   pushOutOfGates(body, radius);
   pullOntoPath(body, radius);
 }
 
-function pushOutOfObstacles(body: Body, radius: number) {
+function pushOutOfObstacles(body: Body, radius: number, canCrossHoles: boolean) {
   for (const obstacle of state.map.obstacles) {
+    if (canCrossHoles && obstacle.kind === 'hole') {
+      continue;
+    }
     const dx = body.x - obstacle.x;
     const dy = body.y - obstacle.y;
     const minDistance = obstacle.radius + radius;
     if (Math.abs(dx) >= minDistance || Math.abs(dy) >= minDistance) {
       continue;
     }
-    const distance = hypot(dx, dy) || 0.1;
+    const distance = hypot(dx, dy);
     if (distance < minDistance) {
-      body.x = obstacle.x + (dx / distance) * minDistance;
-      body.y = obstacle.y + (dy / distance) * minDistance;
+      // from the exact middle, any direction will do
+      const directionX = distance > 0 ? dx / distance : 1;
+      const directionY = distance > 0 ? dy / distance : 0;
+      body.x = obstacle.x + directionX * minDistance;
+      body.y = obstacle.y + directionY * minDistance;
     }
   }
 }

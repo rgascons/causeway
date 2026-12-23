@@ -66,7 +66,8 @@ export type HordeKind =
 export type HordeMixId = 'drowned' | 'miners';
 export type MonsterKind = HordeKind | 'boss';
 export type EliteKind = 'blue' | 'yellow';
-export type BossAttackId = 'slam' | 'charge' | 'bells' | 'orbs' | 'frost';
+export type BossId = 'bellringer' | 'foreman';
+export type BossAttackId = 'slam' | 'charge' | 'bells' | 'orbs' | 'frost' | 'burrow' | 'rocks';
 
 export type Point = [x: number, y: number];
 export type Range = [min: number, max: number];

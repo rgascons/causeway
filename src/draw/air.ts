@@ -3,7 +3,7 @@ import type { ArcEffect, Shot } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { CAST_SECONDS } from '../enemies/acolyte.ts';
 import { hasRouteEffect, state } from '../game/state.ts';
-import { drawBell } from './blocks.ts';
+import { drawBell, drawPrism } from './blocks.ts';
 import { drawAt, fillCircle, strokeLine } from './shapes.ts';
 import { toScreen, viewHeight, viewWidth, zoom } from './view.ts';
 
@@ -22,10 +22,24 @@ function drawFallingBell(
   drawAt(position, zoom * scale, () => drawBell(context, bodyColor, rimColor));
 }
 
-function drawBossBells() {
+function drawFallingRock({ x, y, secondsLeft }: { x: number; y: number; secondsLeft: number }) {
+  const position = toScreen(x, y, Math.max(0, secondsLeft) * BELL_SPEED);
+  drawAt(position, zoom, () => {
+    drawPrism(context, 0, 4, 30, 30, '#6e6673', 0.7);
+    drawPrism(context, -4, -24, 19, 14, '#7f7786', 0.5);
+  });
+}
+
+/** Whatever a boss lets fall onto the arena. */
+function drawFallingHazards() {
   for (const hazard of state.bossFight?.hazards ?? []) {
-    if (hazard.isBell && hazard.secondsLeft < hazard.totalSeconds) {
+    if (hazard.secondsLeft >= hazard.totalSeconds) {
+      continue;
+    }
+    if (hazard.kind === 'bell') {
       drawFallingBell(hazard, 1.7, '#1f5c58', '#7fd6c8');
+    } else if (hazard.kind === 'rock') {
+      drawFallingRock(hazard);
     }
   }
 }
@@ -105,7 +119,7 @@ function drawAirEffects() {
 
 /** Draws everything in the air, over the actors. */
 export function drawAir() {
-  drawBossBells();
+  drawFallingHazards();
   drawCasting();
   drawOrbs();
   state.shots.forEach(drawShot);

@@ -178,10 +178,10 @@ test('practice builds stay within the rules', () => {
 });
 
 test('every act has guards for all of its gates, and a camp before its last map', () => {
-  for (const { mapCount, mapsBeforeCamp, hasBoss } of ACTS) {
+  for (const { mapCount, mapsBeforeCamp } of ACTS) {
     assert.ok(mapsBeforeCamp < mapCount);
     assert.ok(GATE_GUARDS.length >= mapCount);
-    const ordinaryMaps = GATE_GUARDS.slice(0, hasBoss ? mapCount - 1 : mapCount);
+    const ordinaryMaps = GATE_GUARDS.slice(0, mapCount - 1);
     assert.ok(ordinaryMaps.every((plan) => plan.length === 4));
   }
 });

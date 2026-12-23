@@ -3,10 +3,11 @@ import { hitExactly, kill, passTime, startTestRun } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { ACTS, campStageOf, lastStageOf } from '../src/data/acts.ts';
-import { LAMPLIGHT_DAMAGE_SHARE, updateLamplight } from '../src/enemies/lamplight.ts';
+import { FOREMAN } from '../src/data/boss.ts';
+import { updateLamplight } from '../src/enemies/lamplight.ts';
 import { spawnEnemy } from '../src/enemies/spawn.ts';
 import { damageEnemy } from '../src/game/combat.ts';
-import { completeStage, enterStage } from '../src/game/run.ts';
+import { enterStage } from '../src/game/run.ts';
 import { state } from '../src/game/state.ts';
 import { TICK_SECONDS, updateGame } from '../src/game/update.ts';
 import { openNewRun } from '../src/ui/acts.ts';
@@ -50,7 +51,7 @@ describe('choosing an act', () => {
   });
 });
 
-test('the camp comes after map 2, and the last map can be finished without a boss', () => {
+test('the camp comes after map 2, and the last map ends in the arena of the Foreman', () => {
   const run = startInMines();
   const act = ACTS[MINES - 1];
   assert.equal(campStageOf(act), 2);
@@ -58,10 +59,7 @@ test('the camp comes after map 2, and the last map can be finished without a bos
   assert.equal(run.map.isCamp, true);
 
   enterStage(lastStageOf(act), { tile: 'mine' });
-  assert.equal(run.map.arena, undefined);
-  completeStage();
-  assert.equal(run.record.result, 'won');
-  assert.match(dialogElement.innerHTML, /still to come/);
+  assert.equal(run.map.arena!.radius, FOREMAN.arenaRadius);
 });
 
 test('each act has its own monsters', () => {
@@ -130,7 +128,7 @@ test('a lampkeeper protects the others, but not itself', () => {
     return Number((healthBefore - enemy.health).toFixed(6));
   };
   updateLamplight();
-  assert.equal(damageDone(near), 10 * LAMPLIGHT_DAMAGE_SHARE);
+  assert.equal(damageDone(near), 3.5);
   assert.equal(damageDone(far), 10);
   assert.equal(damageDone(lampkeeper), 10);
 

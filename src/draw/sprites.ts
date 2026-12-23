@@ -1,5 +1,5 @@
 /** Characters and scenery, as pictures that are painted once and then drawn many times. */
-import type { MonsterKind } from '../types/index.ts';
+import type { Boss, HordeKind } from '../types/index.ts';
 import { context as pageContext } from '../core/dom.ts';
 import { drawPrism } from './blocks.ts';
 import { SPRITE_PAINTERS } from './sprite-painters.ts';
@@ -17,8 +17,12 @@ const DEFAULT_COLOR = '#884450';
 /** Painted sprites by kind and look. Each is painted once, the first time it is needed. */
 const spriteCache = new Map<string, HTMLCanvasElement>();
 
-export const MONSTER_COLORS: Record<MonsterKind, string> = {
+export const BOSS_COLORS: Record<Boss['sprite'], string> = {
   boss: '#2f6f6a',
+  foreman: '#8a5a34',
+};
+
+export const MONSTER_COLORS: Record<HordeKind, string> = {
   acolyte: '#6a4a8c',
   grunt: '#8c4452',
   runner: '#a85a48',

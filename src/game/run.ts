@@ -19,7 +19,7 @@ import { openResultScreen } from '../ui/result.ts';
 import { generateMap } from '../world/map.ts';
 import { updatePathfinding } from '../world/paths.ts';
 import { collectDrop } from './loot.ts';
-import { currentAct, currentMapIndex, setState, state } from './state.ts';
+import { currentAct, currentBoss, currentMapIndex, setState, state } from './state.ts';
 import { recalculateTotals } from './totals.ts';
 
 function createHero(): Hero {
@@ -190,12 +190,12 @@ export function startRun(classId: ClassId = DEFAULT_CLASS, act = 1) {
 export function enterStage(stage: number, route: Route = state.route) {
   const act = currentAct();
   const isCamp = stage === campStageOf(act);
-  const hasBoss = act.hasBoss && stage === lastStageOf(act);
+  const boss = stage === lastStageOf(act) ? currentBoss() : undefined;
   state.route = isCamp ? { tile: 'camp' } : route;
   Object.assign(state, createStageState(stage, state.time, state.level, state.kills));
   recalculateTotals();
 
-  state.map = generateMap(isCamp, TILESETS[state.route.tile], hasBoss);
+  state.map = generateMap(isCamp, TILESETS[state.route.tile], boss);
   placeHeroAtStart(state.hero);
   if (isCamp) {
     state.shopOffers = null;

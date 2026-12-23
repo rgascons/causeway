@@ -239,6 +239,15 @@ button:disabled {
   background: #e2502f;
 }
 
+/* While the lamp burns, hardly anything hurts him. */
+#boss-bar.is-protected i {
+  background: #7d7466;
+}
+
+#boss-bar.is-protected b {
+  color: var(--yellow);
+}
+
 #boss-bar div::before,
 #boss-bar div::after {
   content: '';

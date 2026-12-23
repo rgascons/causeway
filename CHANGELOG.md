@@ -6,7 +6,10 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 
 ### Added
 
-- Act 2, the mines. It opens once you have defeated the Drowned Bellringer, and you choose the act before every run. It has four maps with the camp after the second, and monsters start out tougher. This is a first version: it has one place, and no boss yet.
+- Act 2, the mines. It opens once you have defeated the Drowned Bellringer, and you choose the act before every run. It has four maps with the camp after the second, and monsters start out tougher. This is a first version, with one place.
+- The Foreman, the boss of the mines. He drills up out of the floor and leaves holes, charges, and calls down rocks, and the arena gets smaller with every phase. While his lamp burns, hardly anything hurts him. Let an ironclad blow up in its light to put it out, or lure his charge over one of his own holes. Ironclads are powder carriers in iron plates: only their own blast can kill them.
+- A dodge carries you over a hole.
+- Practice has buttons to fight the Foreman.
 - Four monsters that only live in the mines:
   - Diggers tunnel towards you, where nothing can hit them, and burst out of the ground.
   - Shieldbearers block hits from the front. Get around them, or wear the shield down.

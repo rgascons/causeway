@@ -3,12 +3,12 @@ import type { MapSummary, RunResult } from '../types/index.ts';
 import { getElement } from '../core/dom.ts';
 import { isPracticeEnabled } from '../core/flags.ts';
 import { formatTime } from '../core/utils.ts';
-import { BOSS } from '../data/boss.ts';
-import { EVOLUTION_RANK } from '../data/evolutions.ts';
+import { BELLRINGER } from '../data/boss.ts';
+import { EVOLUTION_RANK, EVOLUTION_UNLOCK_ACT } from '../data/evolutions.ts';
 import { campStageOf, stageName } from '../data/acts.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
-import { currentAct, state } from '../game/state.ts';
+import { currentAct, currentBoss, state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
 import { store } from '../save/store.ts';
 import { openNewRun } from './acts.ts';
@@ -40,14 +40,11 @@ function describeGateFight(seconds: number) {
 function describeEnding(result: RunResult) {
   const act = currentAct();
   if (result === 'won') {
-    if (!state.bossFight) {
-      return 'You made it all the way through. The boss of this act is still to come.';
-    }
-    const { startedAt, endedAt } = state.bossFight;
-    return `${BOSS.name} fell in ${formatTime(endedAt - startedAt)}.`;
+    const { startedAt, endedAt } = state.bossFight!;
+    return `${currentBoss().name} fell in ${formatTime(endedAt - startedAt)}.`;
   }
   if (isBossFightActive()) {
-    return `${BOSS.name} had ${Math.ceil(bossHealthShare() * 100)}% of his health left.`;
+    return `${currentBoss().name} had ${Math.ceil(bossHealthShare() * 100)}% of his health left.`;
   }
   if (state.stage === campStageOf(act)) {
     return 'You stopped at the camp.';
@@ -95,11 +92,15 @@ function factsHtml(goldKept: number) {
 function rewardHtml(result: RunResult) {
   const isPracticeWin = result === 'won' && state.record.startedFrom !== 'start';
   if (isPracticeWin && !areEvolutionsUnlocked()) {
-    return `<p>Practice does not unlock anything. Defeat ${BOSS.nameInText} in a full run, and your
+    return `<p>Practice does not unlock anything. Defeat ${BELLRINGER.nameInText} in a full run, and your
       powers can evolve.</p>`;
   }
   if (!state.isFirstActWin) {
     return '';
+  }
+  if (state.act !== EVOLUTION_UNLOCK_ACT) {
+    return `<p>Your first win against ${currentBoss().nameInText}! The reward, keeping one item when you
+      die, is still being built. It will be yours as soon as it is done.</p>`;
   }
   return `
     <div class="card evolution reward">

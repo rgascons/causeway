@@ -3,6 +3,7 @@
  * the least is about to happen.
  */
 import type { BossEnemy, BossFight, Circle, Point, Position } from '../../src/types/index.ts';
+import { isBossProtected } from '../../src/enemies/boss.ts';
 import { startDodge } from '../../src/game/dodge.ts';
 import { state } from '../../src/game/state.ts';
 import type { BotOptions } from './options.ts';
@@ -16,6 +17,8 @@ const WALK_SPEED = 190;
 const DODGE_LEAD_SECONDS = 0.16;
 /** Going somewhere has to be this much better than standing still. */
 const MIN_IMPROVEMENT = 0.15;
+/** How far from a boss with a burning lamp it waits for powder carriers. */
+const LURING_DISTANCE = 140;
 
 /**
  * People miss some warnings and are late for others, so each attack is rolled for once: whether
@@ -117,7 +120,9 @@ export class BossFighter {
   private dangerOfBoss(x: number, y: number, boss: BossEnemy, fight: BossFight) {
     const distance = Math.hypot(boss.x - x, boss.y - y);
     const isHelpless = fight.state === 'stuck' || fight.state === 'crash';
-    let danger = Math.abs(distance - this.preferredDistance) / 170;
+    // powder only puts out his lamp if it goes off in its light
+    const wantedDistance = isBossProtected() ? LURING_DISTANCE : this.preferredDistance;
+    let danger = Math.abs(distance - wantedDistance) / 170;
     if (boss.leap && this.noticing.succeedsFor(boss.leap)) {
       danger += dangerOfCircle(x, y, boss.leap, boss.leap.type.landingRadius);
     }
@@ -163,8 +168,11 @@ export class BossFighter {
       distanceToHero(attack) < radius + 8 &&
       this.dodging.succeedsFor(attack);
     const leap = boss?.leap;
-    if (leap?.phase === 'air' && isHitBy(leap, leap.type.landingRadius, leap.secondsLeft)) {
-      return true;
+    if (leap) {
+      const secondsInAir = leap.phase === 'windUp' ? leap.type.airSeconds : 0;
+      if (isHitBy(leap, leap.type.landingRadius, leap.secondsLeft + secondsInAir)) {
+        return true;
+      }
     }
     return [...state.telegraphs, ...hazards].some((mark) =>
       isHitBy(mark, mark.radius, mark.secondsLeft),

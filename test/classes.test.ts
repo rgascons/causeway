@@ -148,12 +148,12 @@ describe('the class choice', () => {
 describe('practice', () => {
   test('is only on the start screen when the address asks for it', (context) => {
     openStartScreen();
-    assert.doesNotMatch(dialogElement.innerHTML, /Fight the boss/);
+    assert.doesNotMatch(dialogElement.innerHTML, /Fight the Bellringer/);
     pressKey('b');
     assert.equal(game.state.openScreen, 'start', 'its keys do nothing either');
 
     openWithAddress(context, '?practice');
-    assert.match(dialogElement.innerHTML, /Fight the boss/);
+    assert.match(dialogElement.innerHTML, /Fight the Bellringer/);
   });
 
   test('has a busted build with everything, which earns no gold', (context) => {

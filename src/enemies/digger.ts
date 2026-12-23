@@ -2,7 +2,7 @@
  * Diggers tunnel towards the player, where nothing can hit them, and burst out of the ground. The
  * burst itself is a leap: see `LEAP_TYPES.digger`.
  */
-import type { EliteEnemy, HordeEnemy, Leap } from '../types/index.ts';
+import type { EliteEnemy, HordeEnemy, Leap, Position } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { random } from '../core/utils.ts';
 import { emitParticles } from '../game/effects.ts';
@@ -36,7 +36,7 @@ export function throwUpDirt(digger: HordeEnemy | EliteEnemy, deltaSeconds: numbe
 }
 
 /** During the wind-up it is still under the ground, on its way to the marked spot. */
-export function tunnelToBurst(digger: HordeEnemy | EliteEnemy, leap: Leap, deltaSeconds: number) {
+export function tunnelToBurst(digger: Position, leap: Leap, deltaSeconds: number) {
   const share = Math.min(1, deltaSeconds / Math.max(deltaSeconds, leap.secondsLeft));
   digger.x += (leap.x - digger.x) * share;
   digger.y += (leap.y - digger.y) * share;

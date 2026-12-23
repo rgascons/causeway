@@ -1,15 +1,16 @@
-/** The boss arena: staying inside it, breaking its columns, and the drowned who climb into it. */
+/** The boss arena: staying inside it, breaking its columns, and the monsters who climb into it. */
 import type { Circle, Obstacle, Position } from '../types/index.ts';
 import { hypot, random, randomBetween, TAU } from '../core/utils.ts';
 import { emitParticles, emitRing } from '../game/effects.ts';
 import { state } from '../game/state.ts';
-import { cellCenter } from '../world/grid.ts';
-import { isWalkable } from '../world/map.ts';
+import { refreshWalkable } from '../world/map.ts';
+import type { BossBehavior } from './boss-moves.ts';
 import { spawnEnemy } from './spawn.ts';
 import { keepOnGround } from '../world/paths.ts';
 
 const DROWNED_COLOR = '#5c9a92';
-/** The drowned never climb out closer to the player than this. */
+const DUST_COLOR = '#8a735c';
+/** They never climb in closer to the player than this. */
 const MIN_DISTANCE_TO_HERO = 270;
 const PLACE_ATTEMPTS = 20;
 
@@ -50,21 +51,25 @@ function pickRimAngle() {
   return angle;
 }
 
-/** A group of the drowned climbs out together at the rim. */
-export function raiseDrowned(count: number) {
+/** A group of monsters climbs in together at the rim, at the given angle or at any. */
+export function callHelpers(
+  count: number,
+  pickHelper: BossBehavior['pickHelper'],
+  groupAngle = pickRimAngle(),
+) {
   const arena = getArena();
-  const groupAngle = pickRimAngle();
   for (let index = 0; index < count; index++) {
+    const { kind, ...details } = pickHelper();
     const angle = groupAngle + randomBetween(-0.45, 0.45);
     const distance = arena.radius - randomBetween(30, 80);
     const enemy = spawnEnemy(
-      random() < 0.4 ? 'runner' : 'grunt',
+      kind,
       arena.x + Math.cos(angle) * distance,
       arena.y + Math.sin(angle) * distance,
-      { isDrowned: true },
+      details,
     );
     keepOnGround(enemy, enemy.radius);
-    emitParticles(enemy.x, enemy.y, DROWNED_COLOR, 3);
+    emitParticles(enemy.x, enemy.y, enemy.isDrowned ? DROWNED_COLOR : DUST_COLOR, 3);
   }
 }
 
@@ -86,11 +91,6 @@ export function breakColumn(column: Obstacle) {
     emitParticles(column.x, column.y, color, 12);
   }
   emitRing(column.x, column.y, 110, 0.35, '#f3ead8', true);
-  for (let cell = 0; cell < map.walkable.length; cell++) {
-    const [x, y] = cellCenter(map, cell);
-    if (hypot(x - column.x, y - column.y) < 110 && isWalkable(map, x, y)) {
-      map.walkable[cell] = 1;
-    }
-  }
+  refreshWalkable(map, column, 110);
   state.pathfindingCooldown = 0;
 }

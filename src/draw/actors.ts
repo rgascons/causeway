@@ -10,18 +10,21 @@ import type {
   Shrine,
 } from '../types/index.ts';
 import { context } from '../core/dom.ts';
-import { clamp, TAU } from '../core/utils.ts';
+import { clamp, ISO_SCALE_X, ISO_SCALE_Y, TAU } from '../core/utils.ts';
 import { TILESETS } from '../data/tiles.ts';
-import { state } from '../game/state.ts';
+import { isLitLamp } from '../enemies/lamplight.ts';
+import { currentBoss, state } from '../game/state.ts';
 import { drawPrism } from './blocks.ts';
-import { drawAt, fillPolygon, strokeLine } from './shapes.ts';
-import { drawSprite, getSprite, MONSTER_COLORS } from './sprites.ts';
+import { drawAt, fillCircle, fillPolygon, strokeLine } from './shapes.ts';
+import { BOSS_COLORS, drawSprite, getSprite, MONSTER_COLORS } from './sprites.ts';
 import { isOnScreen, toScreen, zoom } from './view.ts';
 
 const HERO_SCALE = 1.12;
 const FROST_COLOR = '#9be8ff';
 /** A gate is drawn as a row of this many posts on each side of its middle post. */
 const POSTS_PER_SIDE = 5;
+/** How much lower the Foreman stands while he is stuck in a hole. */
+const DEPTH_IN_HOLE = 62;
 
 /** How to draw something, and how far back it stands. */
 interface Drawable {
@@ -35,12 +38,18 @@ function monsterColor(enemy: Enemy) {
   if (enemy.elite) {
     return enemy.elite === 'blue' ? '#2f7fe6' : '#efb810';
   }
+  if (enemy.isBoss) {
+    return BOSS_COLORS[currentBoss().sprite];
+  }
   return enemy.isDrowned ? '#5c9a92' : MONSTER_COLORS[enemy.kind];
 }
 
 /** Its height above the ground: along its jump, or bobbing as it walks. */
 function monsterHeight(enemy: Enemy) {
   const { leap } = enemy;
+  if (enemy.isBoss && state.bossFight?.trap) {
+    return -DEPTH_IN_HOLE;
+  }
   if (leap) {
     const { airSeconds, height } = leap.type;
     const isInAir = leap.phase === 'air';
@@ -86,6 +95,24 @@ function drawShield(enemy: Enemy, { angle, strength }: Shield) {
   }
 }
 
+/** Draws something so that the near edge of a hole hides what is below it. */
+function drawInHole({ x, y, radius }: Obstacle, draw: () => void) {
+  const [screenX, screenY] = toScreen(x, y);
+  const width = radius * Math.SQRT2 * ISO_SCALE_X * zoom;
+  const height = radius * Math.SQRT2 * ISO_SCALE_Y * zoom;
+  context.save();
+  context.beginPath();
+  context.ellipse(screenX, screenY, width, height, 0, 0, Math.PI);
+  context.lineTo(screenX - width * 3, screenY);
+  context.lineTo(screenX - width * 3, screenY - 600 * zoom);
+  context.lineTo(screenX + width * 3, screenY - 600 * zoom);
+  context.lineTo(screenX + width * 3, screenY);
+  context.closePath();
+  context.clip();
+  draw();
+  context.restore();
+}
+
 function drawMonster(enemy: Enemy, now: number) {
   if (enemy.isBuried) {
     drawMound(enemy, now);
@@ -97,15 +124,27 @@ function drawMonster(enemy: Enemy, now: number) {
   if (shield && !isShieldInFront) {
     drawShield(enemy, shield);
   }
-  drawMonsterBody(enemy, now);
+  const trap = enemy.isBoss ? state.bossFight?.trap : null;
+  if (trap) {
+    drawInHole(trap, () => drawMonsterBody(enemy, now));
+  } else {
+    drawMonsterBody(enemy, now);
+  }
   if (shield && isShieldInFront) {
     drawShield(enemy, shield);
   }
 }
 
+function spriteKindOf(enemy: Enemy) {
+  if (enemy.isBoss) {
+    return currentBoss().sprite;
+  }
+  return enemy.isIronclad ? 'ironclad' : enemy.kind;
+}
+
 function drawMonsterBody(enemy: Enemy, now: number) {
   const { hero } = state;
-  const sprite = getSprite(enemy.kind, {
+  const sprite = getSprite(spriteKindOf(enemy), {
     color: monsterColor(enemy),
     isWhite: enemy.flashSeconds > 0,
     hasCrown: enemy.elite !== undefined,
@@ -118,6 +157,9 @@ function drawMonsterBody(enemy: Enemy, now: number) {
     isFlipped,
     stretch: monsterStretch(enemy),
   });
+  if (enemy.isBoss && isLitLamp(enemy)) {
+    drawBossLamp(enemy, now);
+  }
   if (enemy.frozenUntil > state.time) {
     context.globalAlpha = 0.6;
     const ice = getSprite('crystal', { color: FROST_COLOR });
@@ -130,6 +172,15 @@ function drawMonsterBody(enemy: Enemy, now: number) {
   if (enemy.slowSeconds > 0 || enemy.burnSeconds > 0) {
     drawTint(enemy, enemy.burnSeconds > 0 ? '#ff7a3d' : FROST_COLOR);
   }
+}
+
+/** The glow of the lamp on the Foreman's back. Without it, the lamp is dark. */
+function drawBossLamp(boss: Enemy, now: number) {
+  const [x, y] = toScreen(boss.x, boss.y, monsterHeight(boss) + 110 * boss.scale);
+  const flicker = 1 + Math.sin(now / 90) * 0.06;
+  fillCircle(x, y, 34 * zoom * flicker, '#ffd23f44');
+  fillCircle(x, y, 20 * zoom * flicker, '#ffe28a99');
+  fillCircle(x, y, 10 * zoom, '#fff6d8');
 }
 
 function drawStunStars(enemy: Enemy, now: number) {
@@ -213,6 +264,9 @@ function drawScythe([x, y, angle]: [x: number, y: number, angle: number]) {
 // ---------- the map ----------
 
 function drawObstacle(obstacle: Obstacle) {
+  if (obstacle.kind === 'hole') {
+    return; // these are drawn with the ground
+  }
   drawSprite(getSprite(obstacle.kind), obstacle.x, obstacle.y);
 }
 

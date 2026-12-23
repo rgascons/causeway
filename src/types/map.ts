@@ -3,7 +3,17 @@ import type { Circle, Point, Position } from './ids.ts';
 import type { Pack } from './entities.ts';
 
 export type ObstacleKind =
-  'column' | 'grave' | 'crucible' | 'crystal' | 'stump' | 'fire' | 'stall' | 'log' | 'cart' | 'ore';
+  | 'column'
+  | 'grave'
+  | 'crucible'
+  | 'crystal'
+  | 'stump'
+  | 'fire'
+  | 'stall'
+  | 'log'
+  | 'cart'
+  | 'ore'
+  | 'hole';
 export type SceneryKind =
   'tree' | 'arch' | 'chimney' | 'crystal' | 'redtree' | 'timber' | 'stalagmite';
 

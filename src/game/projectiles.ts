@@ -97,7 +97,7 @@ export function updateOrbs(deltaSeconds: number) {
 /** Obstacles and closed gates stop orbs. */
 function isBlocked(orb: Orb) {
   const isInObstacle = state.map.obstacles.some(
-    (obstacle) => hypot(obstacle.x - orb.x, obstacle.y - orb.y) < obstacle.radius + 5,
+    ({ kind, x, y, radius }) => kind !== 'hole' && hypot(x - orb.x, y - orb.y) < radius + 5,
   );
   return (
     isInObstacle ||

@@ -107,6 +107,34 @@ export const SPRITE_PAINTERS = {
     context.arc(16, -40, 3.5, 0, TAU);
     context.fill();
   },
+  /** A powder carrier in iron plates, which nothing gets through. */
+  ironclad(context: SpriteContext) {
+    drawPrism(context, 0, 0, 15, 21, '#59616c', 0.9);
+    drawPrism(context, 0, -7, 16, 4, '#363c45', 0.98);
+    drawPrism(context, -1, -21, 11, 11, '#6d7683', 0.85);
+    context.fillStyle = '#14161a';
+    context.fillRect(-10, -26, 13, 5);
+    context.fillStyle = '#ff8a2e';
+    context.fillRect(-8, -25, 4, 3);
+    context.fillRect(-1, -24, 4, 3);
+    drawPrism(context, 11, -9, 13, 27, '#d8431f', 0.95);
+    drawPrism(context, 11, -14, 14, 4, '#363c45', 0.98);
+    drawPrism(context, 11, -27, 14, 4, '#363c45', 0.98);
+    context.strokeStyle = '#3b2a22';
+    context.lineWidth = 2.5;
+    context.beginPath();
+    context.moveTo(11, -38);
+    context.quadraticCurveTo(12, -48, 19, -48);
+    context.stroke();
+    context.fillStyle = '#ffb04a99';
+    context.beginPath();
+    context.arc(19, -48, 8, 0, TAU);
+    context.fill();
+    context.fillStyle = '#fff6d8';
+    context.beginPath();
+    context.arc(19, -48, 3.5, 0, TAU);
+    context.fill();
+  },
   boss(context: SpriteContext, color: string) {
     drawPrism(context, 0, 0, 25, 40, color, 0.95);
     drawPrism(context, -27, -8, 8, 34, shadeColor(color, -0.12), 1.1);
@@ -120,6 +148,26 @@ export const SPRITE_PAINTERS = {
     context.moveTo(-28, -40);
     context.lineTo(26, -58);
     context.stroke();
+  },
+  foreman(context: SpriteContext, color: string) {
+    // the pole his lamp hangs from
+    drawPrism(context, 0, -40, 3, 58, '#3b2a22');
+    drawPrism(context, 0, -100, 11, 5, '#4a3a2a', 0.8);
+    drawPrism(context, 0, -104, 8, 15, '#6b5a34', 0.9);
+    drawPrism(context, 0, -119, 10, 5, '#4a3a2a', 0.4);
+    drawPrism(context, 0, 0, 27, 38, color, 0.95);
+    drawPrism(context, 28, -8, 9, 32, shadeColor(color, -0.12), 1.1);
+    drawPrism(context, 0, -38, 30, 20, shadeColor(color, 0.08), 0.8);
+    // a miner's helmet
+    drawPrism(context, -4, -57, 14, 12, '#e8c9a0', 0.95);
+    drawPrism(context, -4, -67, 18, 4, '#c98a2a');
+    drawPrism(context, -4, -70, 14, 10, '#e0a030', 0.6);
+    context.fillStyle = '#16100c';
+    context.fillRect(-15, -61, 17, 5);
+    context.fillStyle = '#ff9a4a';
+    context.fillRect(-12, -60, 4, 3);
+    context.fillRect(-4, -59, 4, 3);
+    paintDrill(context);
   },
   ...HERO_PAINTERS,
   column(context: SpriteContext) {
@@ -265,6 +313,30 @@ export const SPRITE_PAINTERS = {
     context.stroke();
   },
 };
+
+/** The drill he has instead of a hand. */
+function paintDrill(context: SpriteContext) {
+  drawPrism(context, -30, -10, 11, 26, '#5d6570');
+  context.fillStyle = '#c3cbd4';
+  context.beginPath();
+  context.moveTo(-43, -12);
+  context.lineTo(-17, -12);
+  context.lineTo(-33, 24);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = '#6f7883';
+  context.lineWidth = 3;
+  for (const [y, left, right] of [
+    [-4, -40, -21],
+    [5, -38, -25],
+    [13, -35, -28],
+  ]) {
+    context.beginPath();
+    context.moveTo(left, y - 3);
+    context.lineTo(right, y + 2);
+    context.stroke();
+  }
+}
 
 function paintBossBell(context: SpriteContext) {
   context.save();

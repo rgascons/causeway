@@ -36,9 +36,10 @@ function startBotRun(options: BotOptions) {
     actsBeaten: options.canEvolve === false ? 0 : EVOLUTION_UNLOCK_ACT,
   });
   if (options.isBusted) {
-    startPractice(createBustedBuild(options.classId), true);
+    startPractice(createBustedBuild(options.classId), true, options.act);
   } else if (options.startsAtBoss || options.startsAtCamp) {
-    startPractice(createSampleBuild(options.startsAtBoss, options.classId), options.startsAtBoss);
+    const build = createSampleBuild(options.startsAtBoss, options.classId);
+    startPractice(build, options.startsAtBoss, options.act);
   } else {
     startRun(options.classId, options.act);
   }

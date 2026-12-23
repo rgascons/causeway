@@ -56,7 +56,7 @@ export const LEAP_TYPES: Record<
   /** Does no damage itself: it blows up a moment after it lands. The mark shows the blast. */
   powderCarrier: {
     name: 'powder leap',
-    minDistance: 60,
+    minDistance: 0,
     maxDistance: 290,
     windUpSeconds: 0.45,
     airSeconds: 0.38,

@@ -3,18 +3,19 @@
  * is a small fixed map, and the act's last map ends in the boss arena.
  */
 import type {
+  Boss,
   Capsule,
   Decoration,
   GameMap,
   Gate,
   Obstacle,
   Point,
+  Position,
   Range,
   Shrine,
   Tileset,
 } from '../types/index.ts';
 import { clamp, hypot, pickRandom, random, randomBetween, TAU } from '../core/utils.ts';
-import { BOSS } from '../data/boss.ts';
 import { TUNING } from '../tuning.ts';
 import { closestPointOnLine, distanceToGround } from './geometry.ts';
 import { CELL_SIZE, cellCenter } from './grid.ts';
@@ -45,9 +46,9 @@ const CAMP_PATH: Point[] = [
 const CAMP_HALF_WIDTH = 195;
 const CAMP_CLEARINGS = [150, 350, 150];
 
-/** Builds a map for a tileset. `isLastMap` makes it end in the boss arena. */
-export function generateMap(isCamp: boolean, tileset: Tileset, isLastMap = false): GameMap {
-  const map = isCamp ? createCampMap() : createPathMap(tileset, isLastMap);
+/** Builds a map for a tileset. If it has a boss, it ends in his arena. */
+export function generateMap(isCamp: boolean, tileset: Tileset, boss?: Boss): GameMap {
+  const map = isCamp ? createCampMap() : createPathMap(tileset, boss);
   layGrid(map);
   placeDecorations(map, tileset);
   return map;
@@ -108,15 +109,15 @@ function createCampMap(): GameMap {
   return map;
 }
 
-function createPathMap(tileset: Tileset, isLastMap: boolean): GameMap {
+function createPathMap(tileset: Tileset, boss?: Boss): GameMap {
   const halfWidth = tileset.pathHalfWidth;
-  const corners = generateCorners(tileset.bendRange ?? DEFAULT_BEND, isLastMap);
+  const corners = generateCorners(tileset.bendRange ?? DEFAULT_BEND, boss !== undefined);
   const map = createEmptyMap(corners, halfWidth);
-  clearCorners(map, tileset, isLastMap);
-  placeGates(map, halfWidth, isLastMap);
+  clearCorners(map, tileset, boss);
+  placeGates(map, halfWidth, boss);
   placeShrines(map, halfWidth);
-  if (isLastMap) {
-    placeArena(map);
+  if (boss) {
+    placeArena(map, boss);
   }
   placeObstacles(map, tileset);
   if (tileset.hasColumnRows) {
@@ -147,14 +148,14 @@ function generateCorners(bend: Range, isLastMap: boolean): Point[] {
 }
 
 /** Widens the path at its corners, more so at every third one, and most of all for the boss. */
-function clearCorners(map: GameMap, tileset: Tileset, isLastMap: boolean) {
+function clearCorners(map: GameMap, tileset: Tileset, boss?: Boss) {
   const lastCorner = map.corners.length - 1;
   map.corners.forEach(([x, y], corner) => {
     const isWide = corner % SEGMENTS_PER_GATE === 0;
     const margin = isWide ? WIDE_CORNER_MARGIN : (tileset.cornerMargin ?? CORNER_MARGIN);
     let radius = tileset.pathHalfWidth + margin;
-    if (isLastMap && corner === lastCorner) {
-      radius = BOSS.arenaRadius;
+    if (boss && corner === lastCorner) {
+      radius = boss.arenaRadius;
     }
     map.ground.push(circle(x, y, radius));
   });
@@ -176,11 +177,11 @@ function describeSegment(map: GameMap, segment: number) {
 }
 
 /** Puts a gate on every third segment. The boss's own gate starts open. */
-function placeGates(map: GameMap, halfWidth: number, isLastMap: boolean) {
+function placeGates(map: GameMap, halfWidth: number, boss?: Boss) {
   const segmentCount = map.corners.length - 1;
   for (let segment = 2; segment < segmentCount; segment += SEGMENTS_PER_GATE) {
-    const isBossGate = isLastMap && segment === segmentCount - 1;
-    map.gates.push(createGate(map, segment, map.gates.length, halfWidth, isBossGate));
+    const gateBoss = segment === segmentCount - 1 ? boss : undefined;
+    map.gates.push(createGate(map, segment, map.gates.length, halfWidth, gateBoss));
   }
 }
 
@@ -189,13 +190,14 @@ function createGate(
   segment: number,
   index: number,
   halfWidth: number,
-  isBossGate: boolean,
+  boss?: Boss,
 ): Gate {
   const { startX, startY, length, directionX, directionY, distance } = describeSegment(
     map,
     segment,
   );
-  const fraction = isBossGate ? (length - BOSS.arenaRadius - 45) / length : GATE_FRACTION;
+  const isBossGate = boss !== undefined;
+  const fraction = boss ? (length - boss.arenaRadius - 45) / length : GATE_FRACTION;
   const guardOffset = length * fraction - GUARD_DISTANCE;
   return {
     x: startX + directionX * length * fraction,
@@ -247,16 +249,19 @@ function createShrine(map: GameMap, corner: number, halfWidth: number): Shrine {
   return { x: shrineX, y: shrineY, chargeSeconds: 0, isUsed: false };
 }
 
-/** The boss arena at the end of the path, with columns that he can break. */
-function placeArena(map: GameMap) {
+/** The boss arena at the end of the path, which may have columns that he can break. */
+function placeArena(map: GameMap, { arenaRadius, columnDistance }: Boss) {
   const [x, y] = map.exit;
   const [previousX, previousY] = map.corners.at(-2)!;
   const wayIn = Math.atan2(y - previousY, x - previousX);
-  map.arena = { x, y, radius: BOSS.arenaRadius };
+  map.arena = { x, y, radius: arenaRadius };
+  if (!columnDistance) {
+    return;
+  }
   for (const angle of ARENA_COLUMN_ANGLES) {
     map.obstacles.push({
-      x: x + Math.cos(wayIn + angle * Math.PI) * BOSS.columnDistance,
-      y: y + Math.sin(wayIn + angle * Math.PI) * BOSS.columnDistance,
+      x: x + Math.cos(wayIn + angle * Math.PI) * columnDistance,
+      y: y + Math.sin(wayIn + angle * Math.PI) * columnDistance,
       radius: COLUMN_RADIUS,
       kind: 'column',
       isPillar: true,
@@ -270,6 +275,14 @@ function isFarFromGates(map: GameMap, x: number, y: number, minDistance: number)
 
 function isFarFromObstacles(map: GameMap, x: number, y: number, minDistance: number) {
   return map.obstacles.every((other) => hypot(other.x - x, other.y - y) > minDistance);
+}
+
+/** Whether a cell with its middle here is free. Holes are larger than everything else. */
+function isClearOfObstacles(map: GameMap, x: number, y: number) {
+  return map.obstacles.every((other) => {
+    const reach = other.kind === 'hole' ? other.radius + 10 : 36;
+    return hypot(other.x - x, other.y - y) > reach;
+  });
 }
 
 /** Scatters obstacles around the corners, but never where they would block the way. */
@@ -347,9 +360,19 @@ function layGrid(map: GameMap) {
   }
 }
 
+/** Looks again at which cells near a place can be walked on, after the ground there has changed. */
+export function refreshWalkable(map: GameMap, { x, y }: Position, radius: number) {
+  for (let cell = 0; cell < map.walkable.length; cell++) {
+    const [cellX, cellY] = cellCenter(map, cell);
+    if (hypot(cellX - x, cellY - y) < radius) {
+      map.walkable[cell] = isWalkable(map, cellX, cellY) ? 1 : 0;
+    }
+  }
+}
+
 /** Whether there is ground here and no obstacle in the way. */
 export function isWalkable(map: GameMap, x: number, y: number) {
-  return distanceToGround(map.ground, x, y) < -14 && isFarFromObstacles(map, x, y, 36);
+  return distanceToGround(map.ground, x, y) < -14 && isClearOfObstacles(map, x, y);
 }
 
 function isInGateway(gate: Gate, x: number, y: number) {

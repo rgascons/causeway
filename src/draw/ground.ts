@@ -12,7 +12,7 @@ import { smokeRadius } from '../game/powers.ts';
 import { state } from '../game/state.ts';
 import { SHRINE_CHARGE_SECONDS, SHRINE_RADIUS } from '../world/goals.ts';
 import { drawBossGround } from './boss.ts';
-import { drawDisc, strokeArc, traceSlice } from './shapes.ts';
+import { drawDisc, strokeArc, strokeLine, traceSlice } from './shapes.ts';
 import { drawSprite, getSprite } from './sprites.ts';
 import { floorPatternOf } from './tiles.ts';
 import {
@@ -39,6 +39,7 @@ const WARNING_STYLES = {
   slam: { shade: '#5a0f0a55', outline: '#fff3e0', outlineWidth: 4, fill: '#ff3b2a99' },
   bell: { shade: '#06343466', outline: '#7fd6c8', outlineWidth: 4, fill: '#12968abb' },
   powder: { shade: '#5a2a0a44', outline: POWDER_COLOR, outlineWidth: 4, fill: '#ff8a2e77' },
+  rock: { shade: '#14101a66', outline: '#c9bfd6', outlineWidth: 4, fill: '#8f82a0aa' },
   /** Runners leap often and hurt least, so theirs stay in the background. */
   runner: { shade: '#3a1a1433', outline: '#f0c9a888', outlineWidth: 2, fill: '#b8604a77' },
 } satisfies Record<string, WarningStyle>;
@@ -119,6 +120,45 @@ function drawPath() {
 
 // ---------- places ----------
 
+/** The outer ring of the arena glows and cracks until it falls. */
+function drawCollapse(now: number) {
+  const { map, bossFight } = state;
+  if (!map.arena || !bossFight?.collapse) {
+    return;
+  }
+  const { secondsLeft, totalSeconds, radius } = bossFight.collapse;
+  const { arena } = map;
+  const width = radius - arena.radius;
+  const middle = arena.radius + width / 2;
+  const urgency = 1 - secondsLeft / totalSeconds;
+  const pulse = 0.55 + 0.45 * Math.sin((now / 1000) * (6 + urgency * 14));
+  context.globalAlpha = 0.3 + 0.35 * urgency * pulse;
+  drawDisc(arena.x, arena.y, middle, null, '#e2331c', width);
+  context.globalAlpha = 1;
+  drawDisc(arena.x, arena.y, arena.radius, null, '#fff3e0', 4);
+  for (let index = 0; index < 20; index++) {
+    const angle = index * 0.314 + 0.1;
+    const wobble = angle + (index % 2 ? 0.05 : -0.05);
+    strokeLine(
+      [arena.x + Math.cos(angle) * arena.radius, arena.y + Math.sin(angle) * arena.radius],
+      [arena.x + Math.cos(wobble) * radius, arena.y + Math.sin(wobble) * radius],
+      '#0b080d',
+      3 + urgency * 9,
+    );
+  }
+}
+
+/** The holes in the floor. The lower edge is wider, because they are seen from above. */
+function drawHoles() {
+  for (const { kind, x, y, radius } of state.map.obstacles) {
+    if (kind === 'hole') {
+      drawDisc(x, y, radius + 7, '#3a3038');
+      drawDisc(x, y, radius, '#1d171f');
+      drawDisc(x + 7, y + 7, radius - 11, '#060508');
+    }
+  }
+}
+
 /** Rings carved into the floor of the boss arena. */
 function drawArena() {
   const { arena } = state.map;
@@ -171,6 +211,8 @@ function drawShrineCircle({ x, y, chargeSeconds, isUsed }: Shrine) {
 function drawPlaces(now: number) {
   const { map } = state;
   drawArena();
+  drawCollapse(now);
+  drawHoles();
   drawExit(now);
   for (const station of map.stations ?? []) {
     drawStation(station, now);
@@ -232,7 +274,7 @@ function warningKindOf(kind: MonsterKind): keyof typeof WARNING_STYLES {
 
 function drawLeapWarnings() {
   for (const { leap, kind } of state.enemies) {
-    if (leap) {
+    if (leap && leap.type.landingRadius > 0) {
       const airSeconds = leap.phase === 'windUp' ? leap.type.airSeconds : 0;
       const secondsToLanding = airSeconds + Math.max(0, leap.secondsLeft);
       drawWarning(
@@ -288,7 +330,12 @@ function drawGroundEffects() {
 
 function drawEnemyShadow(enemy: Enemy) {
   const { x, y, radius } = enemy;
-  if (enemy.isBoss) {
+  if (enemy.isBuried) {
+    return;
+  }
+  if (enemy.isIronclad) {
+    drawDisc(x, y, radius + 10, '#ff8a2e44', POWDER_COLOR, 4);
+  } else if (enemy.isBoss) {
     drawDisc(x, y, radius + 14, '#c8442e44', '#ff6b4a', 5);
   } else if (enemy.elite === 'blue') {
     drawDisc(x, y, radius + 13, '#1f6fe055', '#5aa9ff', 4);

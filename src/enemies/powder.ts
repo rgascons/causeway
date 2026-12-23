@@ -8,6 +8,7 @@ import { hypot } from '../core/utils.ts';
 import { damageHero, explode, killEnemy } from '../game/combat.ts';
 import { emitParticles, shakeScreen } from '../game/effects.ts';
 import { enemyHealthScale, state } from '../game/state.ts';
+import { shakeLamp } from './foreman.ts';
 
 export const POWDER_COLOR = '#ff8a2e';
 
@@ -76,6 +77,7 @@ export function explodePowder({ enemy: carrier, x, y, radius }: Telegraph) {
     source: 'powder',
     pushForce: 320,
   });
+  shakeLamp(x, y);
   if (hypot(state.hero.x - x, state.hero.y - y) < radius) {
     damageHero(carrier.damage * heroDamageMultiplier, 'powder blast');
   }

@@ -1,26 +1,30 @@
-/**
- * What the boss does. He is always in one state, and each state has a function here that runs
- * every tick while he is in it. Walking ends by starting an attack; attacks end by leaving him
- * stuck for a moment, which is the player's opening.
- */
-import type { BossAttackId, BossEnemy, BossFight, BossState } from '../types/index.ts';
+/** What the Drowned Bellringer does: slams, charges, bells, orbs and frost. */
+import type { BossAttackId, BossEnemy, BossFight } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { angleDifference, hypot, random, randomBetween, TAU } from '../core/utils.ts';
-import { BOSS, BOSS_SLAM } from '../data/boss.ts';
+import { BELLRINGER, BELLRINGER_SLAM } from '../data/boss.ts';
 import { damageHero } from '../game/combat.ts';
-import { emitRing, shakeScreen } from '../game/effects.ts';
-import { addToTally, enemyDamageScale, hasRouteEffect, state } from '../game/state.ts';
+import { emitRing } from '../game/effects.ts';
+import { addToTally, enemyDamageScale, state } from '../game/state.ts';
 import { showMessage } from '../ui/hud.ts';
-import { directionToHero, keepOnGround } from '../world/paths.ts';
+import { keepOnGround } from '../world/paths.ts';
 import { breakColumn, clampToArena, getArena } from './arena.ts';
+import {
+  type BossAttack,
+  type BossBehavior,
+  endCharge,
+  FOOT_RADIUS,
+  getStuck,
+  hasRepeatsLeft,
+  pickNextAttack,
+  pickTarget,
+  rushAlongLine,
+  setBossState,
+  updateAim,
+  walkTowardsHero,
+} from './boss-moves.ts';
 
-type StateUpdate = (boss: BossEnemy, fight: BossFight, deltaSeconds: number) => void;
-
-/** His feet need this much room at the edge and around columns. */
-const FOOT_RADIUS = 34;
 const CHARGE_SPEED = 900;
-/** The line he will charge along stops following the player this long before he goes. */
-const CHARGE_LOCK_SECONDS = 0.35;
 const FROST_SECONDS = 1.05;
 /** A gap counts as safe if its middle, this far from the slam, is well inside the arena. */
 const GAP_REACH = 230;
@@ -31,40 +35,13 @@ const ORB_SPEED = 210;
 /** How often a bell that is aimed falls where the player is heading, and not where they are. */
 const BELL_LEAD_CHANCE = 0.8;
 
-function setBossState(fight: BossFight, newState: BossState, seconds: number) {
-  fight.state = newState;
-  fight.stateSeconds = seconds;
+function startNextAttack(boss: BossEnemy, fight: BossFight) {
+  const attacks: BossAttackId[] = ['slam', 'charge', 'bells', 'orbs'];
+  if (fight.phase > 0) {
+    attacks.push('frost');
+  }
+  BELLRINGER_ATTACKS[pickNextAttack(fight, attacks) as BellringerAttack](boss, fight);
 }
-
-/** Leaves him stuck where he is, open to attack. */
-function getStuck(fight: BossFight) {
-  setBossState(fight, 'stuck', BOSS.stuckSeconds[fight.phase]);
-}
-
-/** Lets him walk after the player until his next attack. */
-export function startWalking(fight: BossFight) {
-  setBossState(fight, 'walk', BOSS.walkSeconds[fight.phase]);
-}
-
-/** Counts the repeat that just ended, and returns whether another should follow. */
-function hasRepeatsLeft(fight: BossFight) {
-  fight.repeatsLeft--;
-  return fight.repeatsLeft > 0;
-}
-
-/** Where to aim: at the player, or by the given chance at where they are heading. */
-function pickTarget(leadSeconds: number, leadChance = 0.5) {
-  const { hero } = state;
-  const lookAhead = random() < leadChance ? leadSeconds * randomBetween(0.7, 1) : 0;
-  const target = {
-    x: hero.x + hero.velocityX * lookAhead,
-    y: hero.y + hero.velocityY * lookAhead,
-  };
-  clampToArena(target, getArena().radius - 60);
-  return target;
-}
-
-// ---------- walking and choosing an attack ----------
 
 function updateWalk(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
   walkTowardsHero(boss, fight, deltaSeconds);
@@ -73,50 +50,10 @@ function updateWalk(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
   }
 }
 
-function walkTowardsHero(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
-  const { hero } = state;
-  const dx = hero.x - boss.x;
-  const dy = hero.y - boss.y;
-  const distance = hypot(dx, dy) || 1;
-  if (distance <= boss.radius + 22) {
-    return;
-  }
-  const way = distance > 150 ? directionToHero(boss) : null;
-  const [directionX, directionY] = way ?? [dx / distance, dy / distance];
-  const phaseFactor = 1 + 0.12 * fight.phase;
-  const slowFactor = boss.slowSeconds > 0 ? 0.75 : 1;
-  const curseFactor = hasRouteEffect('swift') ? 1.2 : 1;
-  const speed = BOSS.speed * phaseFactor * slowFactor * curseFactor;
-  boss.x += directionX * speed * deltaSeconds;
-  boss.y += directionY * speed * deltaSeconds;
-  boss.walkCycle += deltaSeconds * speed * 0.05;
-  keepOnGround(boss, FOOT_RADIUS);
-  clampToArena(boss, getArena().radius - 30);
-}
-
-/** Every attack comes once before any comes again, and never the same one twice in a row. */
-function refillAttackBag(fight: BossFight) {
-  fight.attackBag = ['slam', 'charge', 'bells', 'orbs'];
-  if (fight.phase > 0) {
-    fight.attackBag.push('frost');
-  }
-  fight.attackBag.sort(() => random() - 0.5);
-  if (fight.attackBag.at(-1) === fight.lastAttack) {
-    fight.attackBag.reverse();
-  }
-}
-
-function startNextAttack(boss: BossEnemy, fight: BossFight) {
-  if (fight.attackBag.length === 0) {
-    refillAttackBag(fight);
-  }
-  const attack = fight.attackBag.pop()!;
-  fight.lastAttack = attack;
-  BOSS_ATTACKS[attack](boss, fight);
-}
+type BellringerAttack = 'slam' | 'charge' | 'bells' | 'orbs' | 'frost';
 
 /** How each attack begins. */
-export const BOSS_ATTACKS: Record<BossAttackId, (boss: BossEnemy, fight: BossFight) => void> = {
+export const BELLRINGER_ATTACKS: Record<BellringerAttack, BossAttack> = {
   slam: startSlam,
   charge: startCharge,
   bells: startBells,
@@ -151,18 +88,18 @@ function pickGapAngle(x: number, y: number, fromAngle: number, turn: number) {
 }
 
 function startSlam(boss: BossEnemy, fight: BossFight) {
-  fight.repeatsLeft = BOSS.slamCounts[fight.phase];
+  fight.repeatsLeft = BELLRINGER.slamCounts[fight.phase];
   fight.state = 'slam';
   leapAtHero(boss);
 }
 
 function leapAtHero(boss: BossEnemy) {
-  const { windUpSeconds, airSeconds, name } = BOSS_SLAM;
+  const { windUpSeconds, airSeconds, name } = BELLRINGER_SLAM;
   const { hero } = state;
   const target = pickTarget(windUpSeconds + airSeconds);
   const heroAngle = Math.atan2(hero.y - target.y, hero.x - target.x);
   boss.leap = {
-    type: BOSS_SLAM,
+    type: BELLRINGER_SLAM,
     phase: 'windUp',
     secondsLeft: windUpSeconds,
     totalSeconds: windUpSeconds + airSeconds,
@@ -184,9 +121,9 @@ function updateSlam(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
   if (leap.phase === 'windUp') {
     if (leap.secondsLeft <= 0) {
       leap.phase = 'air';
-      leap.secondsLeft = BOSS_SLAM.airSeconds;
-      leap.velocityX = (leap.x - boss.x) / BOSS_SLAM.airSeconds;
-      leap.velocityY = (leap.y - boss.y) / BOSS_SLAM.airSeconds;
+      leap.secondsLeft = BELLRINGER_SLAM.airSeconds;
+      leap.velocityX = (leap.x - boss.x) / BELLRINGER_SLAM.airSeconds;
+      leap.velocityY = (leap.y - boss.y) / BELLRINGER_SLAM.airSeconds;
     }
     return;
   }
@@ -198,7 +135,7 @@ function updateSlam(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
 }
 
 function landSlam(boss: BossEnemy, fight: BossFight, x: number, y: number, gapAngle: number) {
-  const { landingRadius, name } = BOSS_SLAM;
+  const { landingRadius, name } = BELLRINGER_SLAM;
   const { hero } = state;
   boss.leap = null;
   keepOnGround(boss, FOOT_RADIUS);
@@ -208,7 +145,7 @@ function landSlam(boss: BossEnemy, fight: BossFight, x: number, y: number, gapAn
   emitRing(x, y, landingRadius, 0.25, '#fff3e0', true);
   sendShockwaves(fight, x, y, gapAngle);
   if (hypot(hero.x - x, hero.y - y) < landingRadius + 8) {
-    damageHero(BOSS.slamDamage * enemyDamageScale(), name, boss);
+    damageHero(BELLRINGER.slamDamage * enemyDamageScale(), name, boss);
   }
   if (hasRepeatsLeft(fight)) {
     leapAtHero(boss);
@@ -224,16 +161,16 @@ function landSlam(boss: BossEnemy, fight: BossFight, x: number, y: number, gapAn
 function sendShockwaves(fight: BossFight, x: number, y: number, firstGapAngle: number) {
   let gapAngle = firstGapAngle;
   const isLastSlam = fight.repeatsLeft <= 1;
-  const count = isLastSlam ? BOSS.lastSlamShockwaves[fight.phase] : 1;
+  const count = isLastSlam ? BELLRINGER.lastSlamShockwaves[fight.phase] : 1;
   for (let index = 0; index < count; index++) {
     fight.shockwaves.push({
       x,
       y,
-      radius: BOSS_SLAM.landingRadius * 0.6,
+      radius: BELLRINGER_SLAM.landingRadius * 0.6,
       speed: 290,
       delaySeconds: index * 0.6,
       gapAngle,
-      gapHalfWidth: BOSS.shockwaveGap,
+      gapHalfWidth: BELLRINGER.shockwaveGap,
     });
     gapAngle = pickGapAngle(x, y, gapAngle, 0.6);
   }
@@ -242,34 +179,16 @@ function sendShockwaves(fight: BossFight, x: number, y: number, firstGapAngle: n
 // ---------- charge: a rush along a line, which a column can stop ----------
 
 function startCharge(_boss: BossEnemy, fight: BossFight) {
-  fight.repeatsLeft = BOSS.chargeCounts[fight.phase];
+  fight.repeatsLeft = BELLRINGER.chargeCounts[fight.phase];
   setBossState(fight, 'aim', 1);
   addToTally(state.enemyAttacks, 'boss charge');
   sounds.crouch();
 }
 
-/** The line follows the player at first, and then holds still just before he goes. */
-function updateAim(boss: BossEnemy, fight: BossFight) {
-  if (fight.stateSeconds > CHARGE_LOCK_SECONDS || fight.chargeAngle === null) {
-    fight.chargeAngle = Math.atan2(state.hero.y - boss.y, state.hero.x - boss.x);
-  }
-  if (fight.stateSeconds <= 0) {
-    setBossState(fight, 'charge', 2);
-    fight.hasChargeHit = false;
-    sounds.dash();
-  }
-}
-
 function updateCharge(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
-  const { hero, map } = state;
-  const angle = fight.chargeAngle ?? 0;
-  boss.x += Math.cos(angle) * CHARGE_SPEED * deltaSeconds;
-  boss.y += Math.sin(angle) * CHARGE_SPEED * deltaSeconds;
-  shakeScreen(3);
-  const isTouchingHero = hypot(hero.x - boss.x, hero.y - boss.y) < boss.radius + 16;
-  if (isTouchingHero && !fight.hasChargeHit) {
-    fight.hasChargeHit = damageHero(BOSS.chargeDamage * enemyDamageScale(), 'boss charge', boss);
-  }
+  const { map } = state;
+  const charge = { speed: CHARGE_SPEED, damage: BELLRINGER.chargeDamage };
+  rushAlongLine(boss, fight, charge, deltaSeconds);
   if (state.isOver) {
     return;
   }
@@ -288,23 +207,12 @@ function updateCharge(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
 
 function crash(fight: BossFight) {
   fight.chargeAngle = null;
-  setBossState(fight, 'crash', BOSS.crashSeconds);
+  setBossState(fight, 'crash', BELLRINGER.crashSeconds);
   state.screenShake = 14;
   state.bossCrashes++;
   sounds.slam();
   sounds.toll();
   showMessage('Stunned: he takes 50% more damage');
-}
-
-function endCharge(fight: BossFight) {
-  fight.chargeAngle = null;
-  state.screenShake = 8;
-  sounds.slam();
-  if (hasRepeatsLeft(fight)) {
-    setBossState(fight, 'aim', 0.8);
-  } else {
-    getStuck(fight);
-  }
 }
 
 // ---------- bells: they fall on marked spots around the player ----------
@@ -318,7 +226,7 @@ function updateRing(boss: BossEnemy, fight: BossFight) {
   if (fight.stateSeconds > 0) {
     return;
   }
-  const count = BOSS.bellCounts[fight.phase];
+  const count = BELLRINGER.bellCounts[fight.phase];
   for (let index = 0; index < count; index++) {
     dropBell(fight, index);
   }
@@ -343,16 +251,16 @@ function dropBell(fight: BossFight, index: number) {
     radius: 78,
     secondsLeft: 1.05 + delay,
     totalSeconds: 1.05,
-    damage: BOSS.bellDamage,
+    damage: BELLRINGER.bellDamage,
     name: 'falling bell',
-    isBell: true,
+    kind: 'bell',
   });
 }
 
 // ---------- orbs: rings of them, which columns stop ----------
 
 function startOrbs(boss: BossEnemy, fight: BossFight) {
-  fight.repeatsLeft = BOSS.orbRingCounts[fight.phase];
+  fight.repeatsLeft = BELLRINGER.orbRingCounts[fight.phase];
   setBossState(fight, 'orbs', 0.65);
   boss.castSeconds = fight.stateSeconds;
   sounds.cast();
@@ -364,7 +272,7 @@ function updateOrbRings(boss: BossEnemy, fight: BossFight) {
     return;
   }
   // the first ring has an orb for the player, and the next one fills the gaps they step into
-  if (fight.repeatsLeft === BOSS.orbRingCounts[fight.phase]) {
+  if (fight.repeatsLeft === BELLRINGER.orbRingCounts[fight.phase]) {
     const target = pickTarget(hypot(state.hero.x - boss.x, state.hero.y - boss.y) / ORB_SPEED);
     fight.orbAngle = Math.atan2(target.y - boss.y, target.x - boss.x);
   }
@@ -376,7 +284,7 @@ function updateOrbRings(boss: BossEnemy, fight: BossFight) {
       velocityX: Math.cos(angle) * ORB_SPEED,
       velocityY: Math.sin(angle) * ORB_SPEED,
       secondsLeft: 5,
-      damage: BOSS.orbDamage * enemyDamageScale(),
+      damage: BELLRINGER.orbDamage * enemyDamageScale(),
       name: 'boss orb',
       shooter: boss,
     });
@@ -435,32 +343,8 @@ function updateFrost(_boss: BossEnemy, fight: BossFight) {
   }
 }
 
-// ---------- running the current state ----------
-
-/** The states that do something. In the others he only waits until he can walk again. */
-const STATE_UPDATES: Partial<Record<BossState, StateUpdate>> = {
-  walk: updateWalk,
-  slam: updateSlam,
-  aim: updateAim,
-  charge: updateCharge,
-  ring: updateRing,
-  orbs: updateOrbRings,
-  blink: updateBlink,
-  frost: updateFrost,
-};
-
-/** Carries on with whatever he is doing. */
-export function updateBossState(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
-  const update = STATE_UPDATES[fight.state];
-  if (update) {
-    update(boss, fight, deltaSeconds);
-  } else if (fight.stateSeconds <= 0) {
-    startWalking(fight);
-  }
-}
-
 /** Moves the shockwaves on. Each hits the player at most once, and never inside its gap. */
-export function updateShockwaves(fight: BossFight, deltaSeconds: number) {
+function updateShockwaves(fight: BossFight, deltaSeconds: number) {
   const { hero } = state;
   for (const wave of fight.shockwaves) {
     wave.delaySeconds -= deltaSeconds;
@@ -473,7 +357,7 @@ export function updateShockwaves(fight: BossFight, deltaSeconds: number) {
     const isTouching = Math.abs(hypot(dx, dy) - wave.radius) < 21;
     const angleFromGap = Math.abs(angleDifference(Math.atan2(dy, dx), wave.gapAngle));
     if (isTouching && !wave.hasHit && angleFromGap > wave.gapHalfWidth) {
-      const damage = BOSS.shockwaveDamage * enemyDamageScale();
+      const damage = BELLRINGER.shockwaveDamage * enemyDamageScale();
       wave.hasHit = damageHero(damage, 'toll wave', fight.boss);
     }
     if (state.isOver) {
@@ -484,23 +368,18 @@ export function updateShockwaves(fight: BossFight, deltaSeconds: number) {
   fight.shockwaves = fight.shockwaves.filter((wave) => wave.radius < maxRadius);
 }
 
-/** Lets things land on their marked spots. */
-export function updateHazards(fight: BossFight, deltaSeconds: number) {
-  const { hero } = state;
-  for (const hazard of fight.hazards) {
-    hazard.secondsLeft -= deltaSeconds;
-    if (hazard.secondsLeft > 0) {
-      continue;
-    }
-    sounds.slam();
-    shakeScreen(hazard.isBell ? 3 : 12);
-    emitRing(hazard.x, hazard.y, hazard.radius, 0.25, '#fff3e0', true);
-    if (hypot(hero.x - hazard.x, hero.y - hazard.y) < hazard.radius + 6) {
-      damageHero(hazard.damage * enemyDamageScale(), hazard.name);
-    }
-    if (state.isOver) {
-      return;
-    }
-  }
-  fight.hazards = fight.hazards.filter((hazard) => hazard.secondsLeft > 0);
-}
+export const BELLRINGER_BEHAVIOR: BossBehavior = {
+  states: {
+    walk: updateWalk,
+    slam: updateSlam,
+    aim: updateAim,
+    charge: updateCharge,
+    ring: updateRing,
+    orbs: updateOrbRings,
+    blink: updateBlink,
+    frost: updateFrost,
+  },
+  touchableStates: ['walk', 'call', 'ring'],
+  updateSurroundings: updateShockwaves,
+  pickHelper: () => ({ kind: random() < 0.4 ? 'runner' : 'grunt', isDrowned: true }),
+};

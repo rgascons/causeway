@@ -86,9 +86,9 @@ export function createBustedBuild(classId: ClassId = DEFAULT_CLASS): Build {
   };
 }
 
-/** Starts a run in act 1 with the given build, at the camp or just before the boss. */
-export function startPractice(build: Build, atBoss = false) {
-  startRun(build.classId);
+/** Starts a run with the given build, at the camp of an act or just before its boss. */
+export function startPractice(build: Build, atBoss = false, actNumber = 1) {
+  startRun(build.classId, actNumber);
   state.starterGold = build.gold;
   state.gold = build.gold;
   state.startingPicks = 0;

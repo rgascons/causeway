@@ -2,7 +2,7 @@
 
 Start by adding the new name to its list in [`src/types/ids.ts`](../src/types/ids.ts). Then run `npm run typecheck`: it points at most of the places that have to know about it. The rest is listed here.
 
-Try things out by opening <http://localhost:8791/?practice>: the start screen then has buttons to start at the camp or at the boss, with an ordinary build or a busted one. Run `npm run simulate` before and after if balance could change.
+Try things out by opening <http://localhost:8791/?practice>: the start screen then has buttons to start at the camp or at either boss, with an ordinary build or a busted one. Run `npm run simulate` before and after if balance could change.
 
 ## A power
 
@@ -75,6 +75,13 @@ The upgrade screen has keys for ten upgrades, which are all in use. An eleventh 
 ## A boss attack
 
 1. Add its id to `BossAttackId`, and a name for each of its steps to `BossState` in [`src/types/entities.ts`](../src/types/entities.ts).
-2. In [`src/enemies/boss-attacks.ts`](../src/enemies/boss-attacks.ts), add how it begins to `BOSS_ATTACKS`, and what happens in each state to `STATE_UPDATES`.
-3. Add it to the bag in `refillAttackBag`.
+2. In the boss's file, [`src/enemies/bellringer.ts`](../src/enemies/bellringer.ts) or [`src/enemies/foreman.ts`](../src/enemies/foreman.ts), add how it begins to his attacks, and what happens in each state to `states` in his behavior.
+3. Add it to the attacks he can pick in `startNextAttack`.
 4. Mark where it will land. `fight.hazards` are drawn without any more work; anything else goes into [`src/draw/boss.ts`](../src/draw/boss.ts).
+
+## A boss
+
+1. Add its id to `BossId`.
+2. Describe it in [`src/data/boss.ts`](../src/data/boss.ts), and give it to an act in [`src/data/acts.ts`](../src/data/acts.ts).
+3. Give it a file with a `BossBehavior`, like [`src/enemies/foreman.ts`](../src/enemies/foreman.ts), and return it from `currentBehavior` in [`src/enemies/boss.ts`](../src/enemies/boss.ts).
+4. Paint it in [`src/draw/sprite-painters.ts`](../src/draw/sprite-painters.ts), and give it a color in `BOSS_COLORS`.

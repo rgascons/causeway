@@ -2,7 +2,7 @@
 import type { BossEnemy, Point } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, TAU } from '../core/utils.ts';
-import { BOSS } from '../data/boss.ts';
+import { BELLRINGER } from '../data/boss.ts';
 import { state } from '../game/state.ts';
 import { drawWarning } from './ground.ts';
 import { fillPolygon, strokeArc, traceSlice } from './shapes.ts';
@@ -17,8 +17,8 @@ function drawSafeGap(boss: BossEnemy) {
     leap.x,
     leap.y,
     330,
-    leap.gapAngle - BOSS.shockwaveGap,
-    leap.gapAngle + BOSS.shockwaveGap,
+    leap.gapAngle - BELLRINGER.shockwaveGap,
+    leap.gapAngle + BELLRINGER.shockwaveGap,
   );
   context.closePath();
   context.fillStyle = '#7be0a333';
@@ -81,9 +81,9 @@ export function drawBossGround() {
     const fraction = isCharging ? 1 : clamp(1 - fight.stateSeconds / 0.95, 0, 1);
     drawChargeLane(boss, chargeAngle, fraction);
   }
-  for (const { x, y, radius, secondsLeft, totalSeconds, isBell } of fight.hazards) {
+  for (const { x, y, radius, secondsLeft, totalSeconds, kind } of fight.hazards) {
     if (secondsLeft <= totalSeconds) {
-      drawWarning(x, y, radius, 1 - secondsLeft / totalSeconds, isBell ? 'bell' : 'slam');
+      drawWarning(x, y, radius, 1 - secondsLeft / totalSeconds, kind ?? 'slam');
     }
   }
   context.lineCap = 'butt'; // so the edges of the gap are straight

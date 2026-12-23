@@ -6,6 +6,7 @@
  */
 import type { BoonId, CurseId, Position, RunState } from '../types/index.ts';
 import { ACTS, mapIndexOf } from '../data/acts.ts';
+import { BOSSES } from '../data/boss.ts';
 import { TUNING } from '../tuning.ts';
 
 export let state: RunState;
@@ -26,6 +27,11 @@ export function hasRouteEffect(id: CurseId | BoonId) {
 /** The act this run crosses. */
 export function currentAct() {
   return ACTS[state.act - 1];
+}
+
+/** The boss of the act this run crosses. */
+export function currentBoss() {
+  return BOSSES[currentAct().boss];
 }
 
 /** The current map, counting from 0 and leaving out the camp. */

@@ -2,10 +2,9 @@
 import type { EliteEnemy, Enemy, Gate, HitOptions, Pack } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { hypot, random, randomBetween } from '../core/utils.ts';
-import { BOSS } from '../data/boss.ts';
-import { bossHealthFloor, finishBossFight } from '../enemies/boss.ts';
+import { bossDamageMultiplier, bossHealthFloor, finishBossFight } from '../enemies/boss.ts';
 import { populateZone } from '../enemies/horde.ts';
-import { LAMPLIGHT_DAMAGE_SHARE } from '../enemies/lamplight.ts';
+import { lamplightMultiplier } from '../enemies/lamplight.ts';
 import { lightFuse } from '../enemies/powder.ts';
 import { isBlockedByShield, wearShield } from '../enemies/shield.ts';
 import { logEvent, saveRun } from '../save/log.ts';
@@ -30,14 +29,16 @@ import {
 /** Enemies closer than this take more damage from a Reaping item. */
 const REAP_DISTANCE = 170;
 const MAX_FLOATING_TEXTS = 70;
+/** An enemy only flashes if at least this share of a hit gets through. */
+const MIN_SHARE_TO_FLASH = 0.1;
 /** Seconds after a hit during which the player cannot be hurt again. */
 const SECONDS_BETWEEN_HITS = 0.32;
 
 // ---------- hurting enemies ----------
 
-/** Whether hits can reach an enemy. They cannot while it is under the ground. */
+/** Whether hits can hurt an enemy at all. Attacks ignore those they cannot, and pass through. */
 export function canBeHit(enemy: Enemy) {
-  return !enemy.isDead && !enemy.isBuried;
+  return !enemy.isDead && !enemy.isBuried && !enemy.isIronclad;
 }
 
 /** Damage after the player's bonuses, and whether it was a critical hit. */
@@ -60,13 +61,9 @@ function rollDamage(enemy: Enemy, baseDamage: number, options: HitOptions) {
       damage *= 1 + totals.reap;
     }
   }
-  if (enemy.isInLamplight) {
-    damage *= LAMPLIGHT_DAMAGE_SHARE;
-  }
+  damage *= lamplightMultiplier(enemy);
   if (enemy.isBoss) {
-    if (state.bossFight!.state === 'crash') {
-      damage *= BOSS.crashDamageMultiplier;
-    }
+    damage *= bossDamageMultiplier();
     damage = Math.min(damage, enemy.health - bossHealthFloor(enemy));
   }
   return { damage, isCritical };
@@ -107,7 +104,8 @@ export function damageEnemy(enemy: Enemy, baseDamage: number, options: HitOption
   addToTally(state.damageDealt, options.source ?? 'other', damageThatCounts);
   state.damageSinceSample += damageThatCounts;
   enemy.health -= damage;
-  enemy.flashSeconds = 0.09;
+  // hits that hardly matter should not look as if they did
+  enemy.flashSeconds = lamplightMultiplier(enemy) < MIN_SHARE_TO_FLASH ? 0 : 0.09;
 
   if (!options.isRaw) {
     sounds.hit();

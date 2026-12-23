@@ -1,5 +1,5 @@
 /** The shape of the tables in src/data/. */
-import type { BonusId, EvolutionId, HordeMixId, MapTileId, PowerId, Range } from './ids.ts';
+import type { BonusId, BossId, EvolutionId, HordeMixId, MapTileId, PowerId, Range } from './ids.ts';
 import type { ObstacleKind, SceneryKind } from './map.ts';
 
 export interface Power {
@@ -30,12 +30,57 @@ export interface Act {
   mapCount: number;
   /** The camp comes after this many maps. */
   mapsBeforeCamp: number;
-  /** Without one, the last map ends at its exit like any other. */
-  hasBoss: boolean;
+  /** Waits at the end of the last map. */
+  boss: BossId;
   /** Monsters are as strong at its start as they are this many maps into act 1. */
   startProgress: number;
   /** Shown when the player stays in one place for too long. */
   lingerWarning: string;
+}
+
+/** What every boss has. The rest of their numbers belong to their own attacks. */
+export interface Boss {
+  name: string;
+  /** For the middle of a sentence. */
+  nameInText: string;
+  sprite: 'boss' | 'foreman';
+  health: number;
+  radius: number;
+  /** Size on screen. */
+  scale: number;
+  speed: number;
+  arenaRadius: number;
+  /** How far from the middle of the arena its columns stand, if it has any. */
+  columnDistance?: number;
+  /** Monsters in the light of his lamp are hard to hurt, and so is he. */
+  hasLamp?: boolean;
+
+  /** Damage of touching him, before it is scaled to the point in the run. */
+  contactDamage: number;
+  /** How he arrives in the arena. */
+  arrival: { name: string; radius: number; damage: number };
+  /** The damage he takes while he is stunned, compared to usual. */
+  crashDamageMultiplier: number;
+
+  // by phase
+  /** Seconds he walks between two attacks. */
+  walkSeconds: number[];
+  /** Seconds he is stuck after an attack. */
+  stuckSeconds: number[];
+  /** How many monsters may be in the arena before he stops calling for more. */
+  maxReinforcements: number[];
+  /** How many come together. */
+  reinforcementGroups: number[];
+  reinforcementInterval: number;
+
+  /** Of rings and sparks around him. */
+  colors: [light: string, dark: string];
+  /** Shown when the fight starts. */
+  hint: string;
+  /** Shown when the second and the third phase start. */
+  phaseTexts: [string, string];
+  /** Shown when he falls. */
+  farewell: string;
 }
 
 export interface HeroClass {

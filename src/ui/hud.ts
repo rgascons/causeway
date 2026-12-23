@@ -5,9 +5,9 @@ import { ITEM_SLOTS } from '../data/items.ts';
 import { POWERS } from '../data/powers.ts';
 import { campStageOf, stageName } from '../data/acts.ts';
 import { BOONS, CURSES } from '../data/routes.ts';
-import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
+import { bossHealthShare, isBossFightActive, isBossProtected } from '../enemies/boss.ts';
 import { hasEvolved } from '../game/evolutions.ts';
-import { currentAct, state } from '../game/state.ts';
+import { currentAct, currentBoss, state } from '../game/state.ts';
 import type { Gate, PowerId, SlotId } from '../types/index.ts';
 import { joinHtml } from './html.ts';
 
@@ -50,6 +50,10 @@ export function updateHud() {
   const isFighting = isBossFightActive();
   getElement('#boss-bar').hidden = !isFighting;
   if (isFighting) {
+    const isProtected = isBossProtected();
+    const note = isProtected ? ': protected by his lamp' : '';
+    getElement('#boss-bar b').textContent = currentBoss().name + note;
+    getElement('#boss-bar').classList.toggle('is-protected', isProtected);
     getElement('#boss-bar i').style.width = toPercent(bossHealthShare());
   }
 }

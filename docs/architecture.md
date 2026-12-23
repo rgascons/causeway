@@ -57,7 +57,7 @@ Then a grid is laid over it. Several times a second, [`src/world/paths.ts`](../s
 - [`horde.ts`](../src/enemies/horde.ts) fills each zone with sleeping groups, and sends ambushes and the drowned. Which monsters an act has is in [`horde-mixes.ts`](../src/enemies/horde-mixes.ts).
 - [`director.ts`](../src/enemies/director.ts) saves up credits over time and spends them on roaming elite packs.
 - [`enemies.ts`](../src/enemies/enemies.ts) moves everyone. What only some of them do is in `leaps.ts`, `acolyte.ts` and `modifiers.ts`, and for the mines in `digger.ts`, `shield.ts`, `lamplight.ts` and `powder.ts`.
-- [`boss.ts`](../src/enemies/boss.ts) runs the boss fight, and [`boss-attacks.ts`](../src/enemies/boss-attacks.ts) is a state machine with one function per state.
+- [`boss.ts`](../src/enemies/boss.ts) runs the boss fight. What each boss does is in [`bellringer.ts`](../src/enemies/bellringer.ts) and [`foreman.ts`](../src/enemies/foreman.ts): state machines with one function per state, which share [`boss-moves.ts`](../src/enemies/boss-moves.ts).
 
 ## Drawing
 

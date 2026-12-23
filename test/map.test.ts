@@ -3,6 +3,7 @@ import { startTestRun, withSeed } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { ACTS, campStageOf } from '../src/data/acts.ts';
+import { BOSSES } from '../src/data/boss.ts';
 import { MAP_TILE_IDS, TILESETS } from '../src/data/tiles.ts';
 import type { GameMap, Point } from '../src/types/index.ts';
 import { distanceToGround } from '../src/world/geometry.ts';
@@ -39,8 +40,8 @@ for (const tile of MAP_TILE_IDS) {
   describe(`${tile} maps`, () => {
     test('gates, shrines and the exit can all be reached', () => {
       for (let seed = 1; seed <= 12; seed++) {
-        const isLastMap = seed % 2 === 0;
-        const map = withSeed(seed, () => generateMap(false, TILESETS[tile], isLastMap));
+        const boss = [undefined, BOSSES.bellringer, BOSSES.foreman][seed % 3];
+        const map = withSeed(seed, () => generateMap(false, TILESETS[tile], boss));
         const reachable = findReachableCells(map, true);
         const places: Point[] = [
           ...map.gates.map((gate): Point => [gate.guardX, gate.guardY]),
@@ -79,7 +80,7 @@ for (const tile of MAP_TILE_IDS) {
 }
 
 test('only the last map has the boss arena, with four columns and an open gate', () => {
-  const lastMap = withSeed(3, () => generateMap(false, TILESETS.salt, true));
+  const lastMap = withSeed(3, () => generateMap(false, TILESETS.salt, BOSSES.bellringer));
   assert.ok(lastMap.arena);
   assert.deepEqual([lastMap.arena.x, lastMap.arena.y], lastMap.exit);
   assert.equal(lastMap.obstacles.filter(({ isPillar }) => isPillar).length, 4);

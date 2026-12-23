@@ -72,6 +72,8 @@ export interface RunRecord {
 
 /** A place to keep documents. Paths look like `runs/abc`. */
 export interface Store {
+  /** Files on this computer, or the storage of the player's browser. */
+  kind: 'files' | 'browser';
   doc: (path: string) => StoredDocument;
 }
 

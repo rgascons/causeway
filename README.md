@@ -27,6 +27,22 @@ To practice without playing a whole run, open <http://localhost:8791/?practice>.
 
 Gold you bring back from a run buys permanent upgrades. Your progress and a log of each run are kept as files in `saves/`, which git ignores. Copy that folder to back them up, or delete it to start over.
 
+### On a website
+
+`npm run build` makes `dist/`. Upload what is in it to any folder of a website, or show it inside a page:
+
+```html
+<iframe
+  src="/causeway/"
+  title="Causeway"
+  width="960"
+  height="600"
+  allow="autoplay; fullscreen"
+></iframe>
+```
+
+There, progress is saved in each visitor's browser. Nothing is sent to a server.
+
 The rules are explained in [docs/gameplay.md](docs/gameplay.md).
 
 ![The boss fight against the Drowned Bellringer](docs/images/boss.png)

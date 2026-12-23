@@ -189,7 +189,11 @@ function refreshOpenScreen() {
 
 /** Reads the stored bank, and keeps trying until that succeeds. */
 export async function loadBank() {
-  if (!store || isBankLoaded) {
+  if (!store) {
+    refreshOpenScreen(); // it has to say that nothing will be saved
+    return;
+  }
+  if (isBankLoaded) {
     return;
   }
   try {

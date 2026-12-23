@@ -1,11 +1,11 @@
 /**
  * The run log: what happened in a run, saved so that balance can be judged from real play.
- * One document per run, `runs/<id>`, with the whole log as a string in its `log` field.
+ * Only the local server keeps them. One document per run, `runs/<id>`, with the whole log as a string in its `log` field.
  */
 import type { ClassId, Item, Pace, RunRecord, SlimItem, Tally } from '../types/index.ts';
 import { keysOf, random } from '../core/utils.ts';
 import { state } from '../game/state.ts';
-import { store } from './store.ts';
+import { keepsRunLogs, store } from './store.ts';
 
 /** Raise this with every release, so logs from different versions can be told apart. */
 export const GAME_VERSION = '19';
@@ -183,7 +183,7 @@ function toStoredRun(record: RunRecord) {
  * happens right after it.
  */
 export async function saveRun(): Promise<boolean> {
-  if (!store || state.time < MIN_RUN_SECONDS) {
+  if (!store || !keepsRunLogs() || state.time < MIN_RUN_SECONDS) {
     return false;
   }
   if (isSaving) {

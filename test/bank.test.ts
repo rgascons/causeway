@@ -24,6 +24,7 @@ type Documents = Record<string, Record<string, unknown>>;
 function createMemoryStore(documents: Documents = {}) {
   const writtenPaths: string[] = [];
   const store: Store = {
+    kind: 'files',
     doc: (path) => ({
       get: async () => ({ exists: path in documents, data: () => documents[path] }),
       set: async (data) => {
@@ -83,6 +84,7 @@ describe('loading and saving', () => {
   test('a bank that cannot be read is left alone', async () => {
     let hasWritten = false;
     setStore({
+      kind: 'files',
       doc: () => ({
         get: () => Promise.reject(new Error('offline')),
         set: async () => {

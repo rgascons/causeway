@@ -10,7 +10,7 @@ import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { currentAct, currentBoss, state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
-import { store } from '../save/store.ts';
+import { keepsRunLogs } from '../save/store.ts';
 import { openNewRun } from './acts.ts';
 import { openDialog } from './dialog.ts';
 import { buttonHtml, joinHtml } from './html.ts';
@@ -128,9 +128,9 @@ function goldHtml(result: RunResult, goldKept: number, goldLost: number) {
 
 /** Numbers for tuning the game, which would only be in the way after an ordinary run. */
 function tuningHtml() {
-  const saveStatus = store
+  const saveStatus = keepsRunLogs()
     ? 'Saving this run...'
-    : 'This run was not recorded. Runs are only saved when you play with npm start.';
+    : 'This run was not recorded. Only the local server keeps logs of runs.';
   return `${mapTableHtml()}<p id="save-status">${saveStatus}</p>`;
 }
 
@@ -152,7 +152,7 @@ export function openResultScreen(
     ${buttonHtml('r', 'New run (R)', { isSecondary: true })}`,
     { u: openUpgradeScreen, g: openUpgradeScreen, r: openNewRun },
   );
-  if (store && showsTuning) {
+  if (keepsRunLogs() && showsTuning) {
     void showSaveResult(saving);
   }
 }

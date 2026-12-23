@@ -7,11 +7,22 @@ import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { createBustedBuild, createSampleBuild, startPractice } from '../game/practice.ts';
 import { state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
+import { keepsRunLogs, store } from '../save/store.ts';
 import { openNewRun } from './acts.ts';
 import { openClassChoice } from './classes.ts';
 import { openDialog } from './dialog.ts';
 import { buttonHtml } from './html.ts';
 import { bankStatusText, openUpgradeScreen } from './upgrades.ts';
+
+/** Where the player's progress goes, which is not the same on a website as on this computer. */
+function savingHtml() {
+  if (!store) {
+    return '';
+  }
+  return keepsRunLogs()
+    ? 'Your progress and a log of each run are saved on this computer.'
+    : 'Your progress is saved in this browser.';
+}
 
 /** How to play. What evolving means is only explained once it is unlocked. */
 function introductionHtml() {
@@ -31,8 +42,8 @@ function introductionHtml() {
   </p>
   <p>
     Kill the elites at a gate to open it and gain a level. Stand on a shrine to call an elite that
-    carries double gold. Gold you bring back buys permanent upgrades and unlocks classes. Dying costs half of it. Your
-    runs are recorded privately for tuning.
+    carries double gold. Gold you bring back buys permanent upgrades and unlocks classes. Dying costs half of it.
+    ${savingHtml()}
   </p>`;
 }
 

@@ -2,12 +2,15 @@
 
 The game stores small documents by path, through the `Store` interface in [`src/types/saves.ts`](../src/types/saves.ts). Where they end up depends on where the game runs:
 
-| Where              | Store                                                               |
-| ------------------ | ------------------------------------------------------------------- |
-| `npm start`        | Files in `saves/`, written by the local server                      |
-| Any other web host | None. Progress lasts until the page is closed, and the game says so |
+| Where                                         | Store                                                                               |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm start`                                   | Files in `saves/`, written by the local server                                      |
+| A website                                     | The player's own browser, in `localStorage` under names that start with `causeway:` |
+| A website, but the browser blocks its storage | None. Progress lasts until the page is closed, and the game says so                 |
 
 [`src/save/store.ts`](../src/save/store.ts) picks the store when the page loads.
+
+On a website nothing is sent anywhere. Players keep their progress as long as they use the same browser and do not clear its data. If the game is shown inside a page of another domain, browsers keep separate progress for it there.
 
 ## The bank: `save/bank`
 
@@ -44,6 +47,6 @@ Whoever runs the game can leave gold for a player here, for example after a chan
 
 ## Run logs: `runs/<id>`
 
-Each run is saved every half minute and when it ends, to judge balance from real play. The document has a few fields to search by, such as `result`, `lvl` and `secs`, and the whole log as JSON text in `log`. Its shape is `RunRecord` in [`src/types/saves.ts`](../src/types/saves.ts).
+Only the local server keeps these. Each run is saved every half minute and when it ends, to judge balance from real play. The document has a few fields to search by, such as `result`, `lvl` and `secs`, and the whole log as JSON text in `log`. Its shape is `RunRecord` in [`src/types/saves.ts`](../src/types/saves.ts).
 
 The game never reads run logs, so their shape may change. Raise `GAME_VERSION` in [`src/save/log.ts`](../src/save/log.ts) when it does, and with every release.

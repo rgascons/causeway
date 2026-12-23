@@ -13,7 +13,7 @@ import {
   pricePaidFor,
   saveBank,
 } from '../save/bank.ts';
-import { store } from '../save/store.ts';
+import { hasLookedForStore, store } from '../save/store.ts';
 import { openNewRun } from './acts.ts';
 import { acceptInputAfter, openDialog } from './dialog.ts';
 import { buttonHtml, joinHtml } from './html.ts';
@@ -30,8 +30,8 @@ export function bankStatusText() {
   if (hasBankSaveFailed) {
     return 'Your gold could not be saved. It will be tried again after your next purchase or run.';
   }
-  if (!store) {
-    return 'Gold and upgrades last until you close this page. They are only saved when you play with npm start.';
+  if (!store && hasLookedForStore) {
+    return 'This browser does not let the game save, so your gold and upgrades are gone when you close the page.';
   }
   return '';
 }

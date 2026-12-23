@@ -4,6 +4,9 @@ export type PowerId = 'bolt' | 'scythes' | 'frost' | 'chain' | 'bells' | 'burnin
 /** Powers that can evolve. An evolution goes by the name of the power it came from. */
 export type EvolutionId = 'bolt' | 'scythes' | 'frost' | 'bells';
 
+/** Who the player is on a run. */
+export type ClassId = 'lamplighter' | 'reaper' | 'ringer' | 'winterling';
+
 export type SlotId = 'weapon' | 'armor' | 'ring' | 'amulet';
 /** The one effect every item has. See data/items.ts for what each does. */
 export type SpecialId =

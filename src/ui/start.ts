@@ -1,9 +1,9 @@
 /** The start screen. */
 import { keysOf } from '../core/utils.ts';
 import { createSampleBuild, startPractice } from '../game/practice.ts';
-import { startRun } from '../game/run.ts';
 import { state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
+import { openClassChoice, openNewRun } from './classes.ts';
 import { openDialog } from './dialog.ts';
 import { buttonHtml } from './html.ts';
 import { bankStatusText, openUpgradeScreen } from './upgrades.ts';
@@ -21,13 +21,14 @@ const INTRODUCTION = `
   </p>
   <p>
     Kill the elites at a gate to open it and gain a level. Stand on a shrine to call an elite that
-    carries double gold. Gold you bring back buys permanent upgrades. Dying costs half of it. Your
+    carries double gold. Gold you bring back buys permanent upgrades and unlocks classes. Dying costs half of it. Your
     runs are recorded privately for tuning.
   </p>`;
 
 /** The first screen: how to play, and where to begin. */
 export function openStartScreen() {
-  const hasProgress = bank.gold > 0 || keysOf(bank.upgrades).length > 0;
+  const hasProgress =
+    bank.gold > 0 || keysOf(bank.upgrades).length > 0 || bank.unlockedClasses.length > 0;
   openDialog(
     `<h1>Causeway</h1>
     ${INTRODUCTION}
@@ -38,10 +39,10 @@ export function openStartScreen() {
     ${buttonHtml('c', 'Practice the last two maps (C)', { isSecondary: true })}
     ${buttonHtml('b', 'Fight the boss (B)', { isSecondary: true })}`,
     {
-      g: startRun,
+      g: openNewRun,
       u: openUpgradeScreen,
-      c: () => startPractice(createSampleBuild()),
-      b: () => startPractice(createSampleBuild(true), true),
+      c: () => openClassChoice((id) => startPractice(createSampleBuild(false, id))),
+      b: () => openClassChoice((id) => startPractice(createSampleBuild(true, id), true)),
     },
   );
   state.openScreen = 'start';

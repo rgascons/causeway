@@ -1,7 +1,8 @@
 /** A run from start to finish: creating it, moving between stages, and ending it. */
-import type { Hero, PaceCounters, Route, RunState } from '../types/index.ts';
+import type { ClassId, Hero, PaceCounters, Route, RunState } from '../types/index.ts';
 import { pickRandom } from '../core/utils.ts';
 import { sounds } from '../core/sound.ts';
+import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
 import { GATE_GUARDS } from '../data/monsters.ts';
 import { BOONS, CAMP_STAGE, CURSES, LAST_STAGE, stageName } from '../data/routes.ts';
 import { MAP_TILE_IDS, TILESETS } from '../data/tiles.ts';
@@ -102,10 +103,10 @@ function createStageState(stage: number, time: number, level: number, kills: num
 }
 
 /** Everything a run starts with. The map and the totals are filled in by `startRun`. */
-function createRunState(): RunState {
+function createRunState(classId: ClassId): RunState {
   const upgrades = { ...bank.upgrades };
   const route: Route = { tile: pickRandom(MAP_TILE_IDS) };
-  const record = createRunRecord();
+  const record = createRunRecord(classId);
   record.upgrades = upgrades;
   return {
     ...createStageState(0, 0, 1, 0),
@@ -130,7 +131,8 @@ function createRunState(): RunState {
     goldSpent: 0,
     kills: 0,
     eliteKills: 0,
-    powers: { bolt: 1 },
+    classId,
+    powers: { [CLASSES[classId].startingPower]: 1 },
     evolutions: {},
     items: {},
     stats: {},
@@ -168,8 +170,8 @@ function createRunState(): RunState {
 }
 
 /** Starts a new run on the first map. */
-export function startRun() {
-  setState(createRunState());
+export function startRun(classId: ClassId = DEFAULT_CLASS) {
+  setState(createRunState(classId));
   recalculateTotals();
   state.hero.health = state.totals.maxHealth;
   enterStage(0);

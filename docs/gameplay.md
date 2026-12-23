@@ -15,6 +15,19 @@ Before maps 2 to 5 the player chooses one of three routes. Each leads to a diffe
 
 Winning banks all of the gold. Dying or giving up banks half.
 
+## Classes
+
+Before a run, the player chooses who they are. Classes look different, but play by the same rules: the only difference is the power they begin with. It is always one that can evolve.
+
+| Class       | Begins with      | Can become     | Price |
+| ----------- | ---------------- | -------------- | ----- |
+| Lamplighter | Ember bolt       | Comets         | Free  |
+| Reaper      | Circling scythes | Reaper's wheel | 650   |
+| Winterling  | Frost pulse      | Glass winter   | 650   |
+| Ringer      | Falling bells    | Storm bells    | 950   |
+
+A class is bought with banked gold, once, and cannot be refunded.
+
 ## On a map
 
 - **The path** winds from the start to the exit. The arrow points to the next goal.

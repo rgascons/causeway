@@ -3,10 +3,10 @@ import type { Actions, UpgradeId } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { keysOf } from '../core/utils.ts';
 import { UPGRADES } from '../data/upgrades.ts';
-import { startRun } from '../game/run.ts';
 import { state } from '../game/state.ts';
 import {
   bank,
+  canSpendGold,
   hasBankSaveFailed,
   isBankLoaded,
   nextRankPrice,
@@ -14,6 +14,7 @@ import {
   saveBank,
 } from '../save/bank.ts';
 import { store } from '../save/store.ts';
+import { openNewRun } from './classes.ts';
 import { acceptInputAfter, openDialog } from './dialog.ts';
 import { buttonHtml, joinHtml } from './html.ts';
 import { openStartScreen } from './start.ts';
@@ -30,7 +31,7 @@ export function bankStatusText() {
     return 'Your gold could not be saved. It will be tried again after your next purchase or run.';
   }
   if (!store) {
-    return 'Gold and upgrades last until you close this page. They are only saved on claude.ai while signed in, or when played with npm start.';
+    return 'Gold and upgrades last until you close this page. They are only saved when you play with npm start.';
   }
   return '';
 }
@@ -75,12 +76,13 @@ function upgradeCardHtml(id: UpgradeId, key: string, canBuy: boolean) {
 
 /** Where banked gold is spent on permanent upgrades. */
 export function openUpgradeScreen() {
-  const isShopOpen = !store || isBankLoaded;
   const canBuy = (id: UpgradeId) =>
-    isShopOpen && (bank.upgrades[id] ?? 0) < UPGRADES[id].maxRank && bank.gold >= nextRankPrice(id);
-  const canRefund = isShopOpen && totalSpent() > 0;
+    canSpendGold() &&
+    (bank.upgrades[id] ?? 0) < UPGRADES[id].maxRank &&
+    bank.gold >= nextRankPrice(id);
+  const canRefund = canSpendGold() && totalSpent() > 0;
 
-  const actions: Actions = { g: startRun, x: openStartScreen, p: openStartScreen };
+  const actions: Actions = { g: openNewRun, x: openStartScreen, p: openStartScreen };
   const upgradeIds = keysOf(UPGRADES);
   upgradeIds.forEach((id, index) => {
     if (canBuy(id)) {

@@ -15,6 +15,7 @@ import type {
 import type {
   AffixId,
   BoonId,
+  ClassId,
   CurseId,
   EliteKind,
   EvolutionId,
@@ -76,6 +77,7 @@ export interface Route {
 
 /** A ready-made player, for practice. */
 export interface Build {
+  classId: ClassId;
   level: number;
   gold: number;
   powers: Powers;
@@ -152,6 +154,7 @@ export interface RunState {
   startingPicks: number;
 
   // ---------- what the player owns ----------
+  classId: ClassId;
   level: number;
   xp: number;
   /** XP from this level to the next. */

@@ -1,5 +1,5 @@
 /** The shape of the tables in src/data/. */
-import type { BonusId, PowerId, Range } from './ids.ts';
+import type { BonusId, EvolutionId, PowerId, Range } from './ids.ts';
 import type { ObstacleKind, SceneryKind } from './map.ts';
 
 export interface Power {
@@ -18,6 +18,15 @@ export interface Evolution {
   partner: PowerId;
   name: string;
   description: string;
+}
+
+export interface HeroClass {
+  name: string;
+  description: string;
+  /** The power every run with this class begins with. It can always evolve. */
+  startingPower: EvolutionId;
+  /** Banked gold that unlocks it for good. Free ones cost 0. */
+  price: number;
 }
 
 export interface Affix {

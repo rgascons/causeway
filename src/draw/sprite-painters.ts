@@ -4,6 +4,7 @@
  */
 import { TAU } from '../core/utils.ts';
 import { drawEyes, drawPrism, shadeColor, type SpriteContext } from './blocks.ts';
+import { HERO_PAINTERS } from './hero-painters.ts';
 
 /** A painter for each sprite. `color` is only used by those that come in several colors. */
 export const SPRITE_PAINTERS = {
@@ -58,20 +59,7 @@ export const SPRITE_PAINTERS = {
     context.lineTo(26, -58);
     context.stroke();
   },
-  hero(context: SpriteContext) {
-    drawPrism(context, 0, 0, 13, 26, '#ff6b4a', 0.6);
-    drawPrism(context, 0, -24, 9, 13, '#f3ead8', 0.75);
-    context.fillStyle = '#2a1410';
-    context.beginPath();
-    context.ellipse(-1, -27, 5, 5, 0, 0, TAU);
-    context.fill();
-    context.fillStyle = '#ffe9b0';
-    context.fillRect(-4, -29, 2.4, 3.4);
-    context.fillRect(1, -28, 2.4, 3.4);
-    context.fillStyle = '#5b3a22';
-    context.fillRect(14, -40, 2.5, 40);
-    drawPrism(context, 15, -38, 4.5, 9, '#ffd98a', 0.8);
-  },
+  ...HERO_PAINTERS,
   column(context: SpriteContext) {
     drawPrism(context, 0, 2, 28, 10, '#c9c7b4');
     drawPrism(context, 0, -8, 19, 64, '#d9d6c3', 0.94);

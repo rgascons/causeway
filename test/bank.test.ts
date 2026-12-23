@@ -8,7 +8,7 @@ import type { Store, Upgrades } from '../src/types/index.ts';
 
 const bankModule = await import('../src/save/bank.ts');
 const { setStore } = await import('../src/save/store.ts');
-const { loadBank, nextRankPrice, pricePaidFor, replaceBank, saveBank } = bankModule;
+const { loadBank, nextRankPrice, pricePaidFor, replaceBank, saveBank, unlockClass } = bankModule;
 
 type Documents = Record<string, Record<string, unknown>>;
 
@@ -31,7 +31,7 @@ const allUpgradesAtMaximum: Upgrades = Object.fromEntries(
   keysOf(UPGRADES).map((id) => [id, UPGRADES[id].maxRank]),
 );
 
-beforeEach(() => replaceBank({ gold: 0, upgrades: {} }));
+beforeEach(() => replaceBank({ gold: 0, upgrades: {}, unlockedClasses: [] }));
 
 describe('prices', () => {
   test('ranks cost 1, 3, 6, 10 and 15 times the first', () => {
@@ -41,7 +41,7 @@ describe('prices', () => {
   });
 
   test('the whole shop costs 51,000 gold', () => {
-    replaceBank({ gold: 0, upgrades: allUpgradesAtMaximum });
+    replaceBank({ gold: 0, upgrades: allUpgradesAtMaximum, unlockedClasses: [] });
     const total = keysOf(UPGRADES).reduce((sum, id) => sum + pricePaidFor(id), 0);
     assert.equal(total, 51000);
   });
@@ -65,6 +65,13 @@ describe('loading and saving', () => {
     assert.deepEqual(writtenPaths, []);
   });
 
+  test('no gold can be spent before that either', () => {
+    bankModule.bank.gold = 5000;
+    unlockClass('reaper');
+    assert.equal(bankModule.isClassUnlocked('reaper'), false);
+    assert.equal(bankModule.bank.gold, 5000);
+  });
+
   test('a bank that cannot be read is left alone', async () => {
     let hasWritten = false;
     setStore({
@@ -81,7 +88,7 @@ describe('loading and saving', () => {
     assert.equal(bankModule.isBankLoaded, false);
   });
 
-  test('loads every upgrade by its stored name, up to its maximum, and adds gold owed', async () => {
+  test('loads everything by its stored name, up to its maximum, and adds gold owed', async () => {
     // these short names are in everyone's saves, so this list must never change
     const storedRanks = {
       dmg: 1,
@@ -96,7 +103,13 @@ describe('loading and saving', () => {
       wind: 1,
     };
     const { store } = createMemoryStore({
-      'save/bank': { gold: 500, up: storedRanks, got: '' },
+      'save/bank': {
+        gold: 500,
+        up: storedRanks,
+        // the free one and an unknown one change nothing
+        classes: ['reaper', 'winterling', 'ringer', 'lamplighter', 'jester'],
+        got: '',
+      },
       'save/owed': { id: 'refund-1', gold: 40 },
     });
     setStore(store);
@@ -117,19 +130,30 @@ describe('loading and saving', () => {
       headStart: 1,
       secondWind: 1,
     });
+    assert.deepEqual(bank.unlockedClasses, ['reaper', 'winterling', 'ringer']);
     assert.equal(bank.lastPaymentId, 'refund-1', 'remembers the payment, so it is paid once');
 
     await loadBank();
     assert.equal(bank.gold, 540, 'loading again adds nothing');
   });
 
-  test('saves upgrades under their stored names', async () => {
+  test('saves upgrades and classes under their stored names', async () => {
     const { store, documents } = createMemoryStore();
     setStore(store);
-    replaceBank({ gold: 7, upgrades: { damage: 2, secondWind: 1 }, lastPaymentId: 'refund-1' });
+    replaceBank({
+      gold: 7,
+      upgrades: { damage: 2, secondWind: 1 },
+      unlockedClasses: ['reaper'],
+      lastPaymentId: 'refund-1',
+    });
     await saveBank();
     const { at, ...saved } = documents['save/bank'];
-    assert.deepEqual(saved, { gold: 7, up: { dmg: 2, wind: 1 }, got: 'refund-1' });
+    assert.deepEqual(saved, {
+      gold: 7,
+      up: { dmg: 2, wind: 1 },
+      classes: ['reaper'],
+      got: 'refund-1',
+    });
     assert.equal(typeof at, 'number');
   });
 

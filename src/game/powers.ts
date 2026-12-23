@@ -29,7 +29,7 @@ interface PowerCast {
 
 const POWER_CASTS: Partial<Record<PowerId, PowerCast>> = {
   bolt: { cooldown: (rank) => 0.66 - 0.025 * rank, cast: castBolts },
-  frost: { cooldown: (rank) => 3.7 - 0.2 * rank, cast: castFrostPulse },
+  frost: { cooldown: (rank) => 2.9 - 0.1 * rank, cast: castFrostPulse },
   chain: { cooldown: (rank) => 2.1 - 0.11 * rank, cast: castChainLightning },
   bells: { cooldown: (rank) => 2.8 - 0.16 * rank, cast: castBells },
 };
@@ -99,7 +99,8 @@ function castFrostPulse(rank: number) {
     if (state.evolutions.frost) {
       freezeEnemy(target);
     }
-    damageEnemy(target, 9 + 3.5 * rank, { source: 'frost' });
+    // at rank 1 this is enough to kill any grunt early on the first map
+    damageEnemy(target, 16 + 3.2 * rank, { source: 'frost' });
   }
   return true;
 }

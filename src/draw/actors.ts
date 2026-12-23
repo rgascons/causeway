@@ -109,7 +109,7 @@ function drawHero(now: number) {
   if (hero.invulnerableSeconds > 0 && isBlinkedOff) {
     return;
   }
-  drawSprite(getSprite('hero'), hero.x, hero.y, {
+  drawSprite(getSprite(state.classId), hero.x, hero.y, {
     height: Math.abs(Math.sin(hero.walkCycle)) * 6,
     scale: HERO_SCALE,
     isFlipped: hero.facing < 0,
@@ -127,7 +127,7 @@ function drawHeroBehindBoss() {
   const gap = bossY - heroY;
   if (gap > 0 && gap < 230 * zoom && Math.abs(heroX - bossX) < 95 * zoom) {
     context.globalAlpha = 0.5;
-    drawSprite(getSprite('hero'), hero.x, hero.y, {
+    drawSprite(getSprite(state.classId), hero.x, hero.y, {
       scale: HERO_SCALE,
       isFlipped: hero.facing < 0,
     });

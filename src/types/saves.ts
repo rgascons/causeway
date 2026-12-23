@@ -1,6 +1,6 @@
 /** What is saved, and where to. */
 import type { Item, Pace, Powers, Route, Stats, Upgrades } from './run.ts';
-import type { Tally } from './ids.ts';
+import type { ClassId, Tally } from './ids.ts';
 
 export type RunResult = 'won' | 'died' | 'quit';
 
@@ -8,6 +8,8 @@ export type RunResult = 'won' | 'died' | 'quit';
 export interface Bank {
   gold: number;
   upgrades: Upgrades;
+  /** Classes that were bought. Free ones are not listed. */
+  unlockedClasses: ClassId[];
   /** The last extra payment collected, so that none is collected twice. */
   lastPaymentId?: string;
 }
@@ -51,6 +53,7 @@ export interface RunRecord {
   /** Milliseconds. */
   startedAt: number;
   startedFrom: 'start' | 'practice' | 'boss';
+  classId: ClassId;
   events: LogEvent[];
   /**
    * One row every few seconds: time, stage, progress in percent, health, maximum health, level,
@@ -77,12 +80,4 @@ export interface StoredDocument {
 export interface DocumentSnapshot {
   exists: boolean;
   data: () => unknown;
-  metadata?: { fromCache?: boolean };
-}
-
-declare global {
-  interface Window {
-    /** What claude.ai offers the page, when the game runs there. */
-    claude?: { use?: (what: 'db') => Promise<Store | null> };
-  }
 }

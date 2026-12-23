@@ -81,6 +81,11 @@ export function getSprite(kind: SpriteKind, look: SpriteLook = {}) {
   return sprite;
 }
 
+/** A picture of a sprite that a page can show, for menus. */
+export function spriteUrl(kind: SpriteKind) {
+  return getSprite(kind).toDataURL?.() ?? '';
+}
+
 interface SpritePlacement {
   /** Above the ground. */
   height?: number;

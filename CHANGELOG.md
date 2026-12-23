@@ -2,7 +2,27 @@
 
 Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run log.
 
-## 16, unreleased
+## 17, unreleased
+
+### Added
+
+- Four classes, chosen before every run: Lamplighter, Reaper, Winterling and Ringer. Each begins with a different power that can evolve, and has its own look. The Lamplighter is free, and banked gold unlocks the others for good.
+
+### Changed
+
+- Frost pulse hits harder and fires more often, most of all at low ranks. It used to be too weak to begin a run with.
+- Practice builds always improve the power of the chosen class.
+- The class is part of the run log.
+
+### Removed
+
+- Saving in the database of a claude.ai page. The game is played with `npm start`, which keeps saves as files.
+
+### Fixed
+
+- Evolving a power counts as a reward when a run log measures the pace.
+
+## 16
 
 The game plays exactly as before.
 

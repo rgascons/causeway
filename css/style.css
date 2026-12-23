@@ -589,6 +589,33 @@ button.card:focus-visible {
   border-radius: 6px 6px 0 0;
 }
 
+.class > i {
+  display: block;
+  height: 128px;
+  margin: -14px -14px 12px;
+  border-radius: 6px 6px 0 0;
+  background: no-repeat center -174px / 260px #0d2a2a;
+}
+
+.card .starting-power {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-weight: 800;
+}
+
+.card .starting-power svg {
+  position: static;
+  width: 26px;
+  height: 26px;
+}
+
+.card.class strong,
+.card.class > span:first-of-type {
+  padding-right: 0;
+}
+
 .card.route strong,
 .card.route > span:first-of-type {
   padding-right: 0;
@@ -630,12 +657,28 @@ button.card.evolution:focus-visible {
 
 /* ---------- The upgrade screen ---------- */
 
-.dialog-box:has(.upgrade-cards) {
+.dialog-box:has(.upgrade-cards, .class-cards) {
   width: min(980px, 100%);
 }
 
 .upgrade-cards {
   grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+}
+
+/* only a dark shape until it is unlocked */
+.card.class.is-locked > i {
+  filter: brightness(0.35);
+}
+
+/* four in a row, or two by two, but never three and a leftover */
+.class-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 860px) {
+  .class-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .upgrade-cards .card strong {

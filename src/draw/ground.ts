@@ -283,7 +283,7 @@ function drawDodgeGhosts() {
   for (const effect of state.effects) {
     if (effect.kind === 'ghost') {
       context.globalAlpha = (effect.secondsLeft / effect.totalSeconds) * 0.45;
-      drawSprite(getSprite('hero'), effect.x, effect.y, {
+      drawSprite(getSprite(state.classId), effect.x, effect.y, {
         scale: 1.12,
         isFlipped: effect.isFacingLeft,
       });

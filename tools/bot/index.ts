@@ -28,11 +28,11 @@ export type { BotOptions };
 const MAX_RUN_SECONDS = 2700;
 
 function startBotRun(options: BotOptions) {
-  replaceBank({ gold: 0, upgrades: { ...options.upgrades } });
+  replaceBank({ gold: 0, upgrades: { ...options.upgrades }, unlockedClasses: [] });
   if (options.startsAtBoss || options.startsAtCamp) {
-    startPractice(createSampleBuild(options.startsAtBoss), options.startsAtBoss);
+    startPractice(createSampleBuild(options.startsAtBoss, options.classId), options.startsAtBoss);
   } else {
-    startRun();
+    startRun(options.classId);
   }
   const { state } = game;
   if (options.powers) {

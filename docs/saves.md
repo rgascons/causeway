@@ -2,28 +2,34 @@
 
 The game stores small documents by path, through the `Store` interface in [`src/types/saves.ts`](../src/types/saves.ts). Where they end up depends on where the game runs:
 
-| Where                   | Store                                                               |
-| ----------------------- | ------------------------------------------------------------------- |
-| `npm start`             | Files in `saves/`, written by the local server                      |
-| As a claude.ai artifact | The artifact's own database                                         |
-| Any other web host      | None. Progress lasts until the page is closed, and the game says so |
+| Where              | Store                                                               |
+| ------------------ | ------------------------------------------------------------------- |
+| `npm start`        | Files in `saves/`, written by the local server                      |
+| Any other web host | None. Progress lasts until the page is closed, and the game says so |
 
 [`src/save/store.ts`](../src/save/store.ts) picks the store when the page loads.
 
 ## The bank: `save/bank`
 
 ```json
-{ "gold": 1200, "up": { "dmg": 2, "hp": 1 }, "got": "", "at": 1766440000000 }
+{
+  "gold": 1200,
+  "up": { "dmg": 2, "hp": 1 },
+  "classes": ["reaper"],
+  "got": "",
+  "at": 1766440000000
+}
 ```
 
-| Field  | What it is                                             |
-| ------ | ------------------------------------------------------ |
-| `gold` | Banked gold                                            |
-| `up`   | The rank of each permanent upgrade, by its stored name |
-| `got`  | The id of the last payment collected from `save/owed`  |
-| `at`   | When it was saved, in milliseconds                     |
+| Field     | What it is                                                                              |
+| --------- | --------------------------------------------------------------------------------------- |
+| `gold`    | Banked gold                                                                             |
+| `up`      | The rank of each permanent upgrade, by its stored name                                  |
+| `classes` | The classes that were unlocked, by stored name. Missing in saves from before version 17 |
+| `got`     | The id of the last payment collected from `save/owed`                                   |
+| `at`      | When it was saved, in milliseconds                                                      |
 
-**These names never change.** Players' progress is stored under them. The code uses longer names, and `STORED_UPGRADE_NAMES` in [`src/save/bank.ts`](../src/save/bank.ts) translates between the two.
+**These names never change.** Players' progress is stored under them. The code uses longer names, and `STORED_UPGRADE_NAMES` and `STORED_CLASS_NAMES` in [`src/save/bank.ts`](../src/save/bank.ts) translate between the two.
 
 Two rules protect a player's progress:
 

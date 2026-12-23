@@ -1,13 +1,15 @@
 /**
- * The bank: gold brought back from runs, and the permanent upgrades it bought.
+ * The bank: gold brought back from runs, and the permanent upgrades and classes it bought.
  *
  * It is stored in one document, `save/bank`. The stored copy is never written before it has been
  * read, so a page that cannot reach its store can never replace a player's progress.
  */
-import type { Bank, UpgradeId } from '../types/index.ts';
+import type { Bank, ClassId, UpgradeId } from '../types/index.ts';
 import { keysOf } from '../core/utils.ts';
+import { CLASSES } from '../data/classes.ts';
 import { UPGRADES, upgradeRankPrice } from '../data/upgrades.ts';
 import { state } from '../game/state.ts';
+import { refreshClassChoice } from '../ui/classes.ts';
 import { openStartScreen } from '../ui/start.ts';
 import { openUpgradeScreen } from '../ui/upgrades.ts';
 import { store } from './store.ts';
@@ -28,11 +30,21 @@ const STORED_UPGRADE_NAMES: Record<UpgradeId, string> = {
   secondWind: 'wind',
 };
 
+/** The names classes have in stored documents. Never change these either. */
+const STORED_CLASS_NAMES: Record<ClassId, string> = {
+  lamplighter: 'lamplighter',
+  reaper: 'reaper',
+  winterling: 'winterling',
+  ringer: 'ringer',
+};
+
 /** The bank as it is stored. */
 interface StoredBank {
   gold: number;
   /** Upgrade ranks, by stored name. */
   up: Record<string, number>;
+  /** Unlocked classes, by stored name. Missing in saves from before version 17. */
+  classes?: string[];
   /** Id of the last payment collected. */
   got: string;
   /** When it was saved, in milliseconds. */
@@ -45,7 +57,7 @@ interface StoredPayment {
   gold: number;
 }
 
-export let bank: Bank = { gold: 0, upgrades: {} };
+export let bank: Bank = { gold: 0, upgrades: {}, unlockedClasses: [] };
 
 /** Whether the stored bank has been read. Until then nothing may be bought or saved. */
 export let isBankLoaded = false;
@@ -75,6 +87,31 @@ export function pricePaidFor(id: UpgradeId) {
   return total;
 }
 
+/** Whether gold may be spent: not before the stored bank has been read. */
+export function canSpendGold() {
+  return !store || isBankLoaded;
+}
+
+/** Whether the player may play a class. */
+export function isClassUnlocked(id: ClassId) {
+  return CLASSES[id].price === 0 || bank.unlockedClasses.includes(id);
+}
+
+/** Whether the player could unlock a class right now. */
+export function canUnlockClass(id: ClassId) {
+  return canSpendGold() && !isClassUnlocked(id) && bank.gold >= CLASSES[id].price;
+}
+
+/** Buys a class for good. */
+export function unlockClass(id: ClassId) {
+  if (!canUnlockClass(id)) {
+    return;
+  }
+  bank.gold -= CLASSES[id].price;
+  bank.unlockedClasses.push(id);
+  void saveBank();
+}
+
 function toNumber(value: unknown) {
   return Number(value) || 0;
 }
@@ -89,6 +126,11 @@ function mergeStoredBank(stored: Partial<StoredBank>, payment: Partial<StoredPay
       bank.upgrades[id] = rank;
     }
   }
+  for (const id of keysOf(CLASSES)) {
+    if (stored.classes?.includes(STORED_CLASS_NAMES[id]) && !isClassUnlocked(id)) {
+      bank.unlockedClasses.push(id);
+    }
+  }
   bank.lastPaymentId = String(stored.got ?? '');
   if (payment.id && payment.id !== bank.lastPaymentId) {
     bank.gold += toNumber(payment.gold);
@@ -101,7 +143,13 @@ function toStoredBank(): StoredBank {
   for (const id of keysOf(bank.upgrades)) {
     ranks[STORED_UPGRADE_NAMES[id]] = bank.upgrades[id]!;
   }
-  return { gold: bank.gold, up: ranks, got: bank.lastPaymentId ?? '', at: Date.now() };
+  return {
+    gold: bank.gold,
+    up: ranks,
+    classes: bank.unlockedClasses.map((id) => STORED_CLASS_NAMES[id]),
+    got: bank.lastPaymentId ?? '',
+    at: Date.now(),
+  };
 }
 
 /** Shows the loaded gold if a screen that mentions it is already open. */
@@ -110,6 +158,8 @@ function refreshOpenScreen() {
     openStartScreen();
   } else if (state.openScreen === 'upgrades') {
     openUpgradeScreen();
+  } else if (state.openScreen === 'classes') {
+    refreshClassChoice();
   }
 }
 
@@ -121,9 +171,6 @@ export async function loadBank() {
   try {
     const storedBank = await store.doc('save/bank').get();
     const storedPayment = await store.doc('save/owed').get();
-    if (storedBank.metadata?.fromCache || storedPayment.metadata?.fromCache) {
-      throw new Error('Only a cached copy of the bank is available');
-    }
     const stored = (storedBank.exists ? storedBank.data() : {}) as Partial<StoredBank>;
     mergeStoredBank(
       stored,

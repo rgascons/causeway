@@ -18,6 +18,15 @@ Multiply sizes by `state.totals.area`. Hurt monsters with `damageEnemy` or `expl
 2. Add its partner and texts to [`src/data/evolutions.ts`](../src/data/evolutions.ts).
 3. Put its effect in [`src/game/evolutions.ts`](../src/game/evolutions.ts), and call it where the power checks `state.evolutions`.
 
+## A class
+
+1. Add its id to `ClassId`.
+2. Describe it in [`src/data/classes.ts`](../src/data/classes.ts), with its price and the power it begins with. That has to be one that can evolve.
+3. Give it a stored name in `STORED_CLASS_NAMES` in [`src/save/bank.ts`](../src/save/bank.ts). It [can never change](saves.md).
+4. Paint it in [`src/draw/hero-painters.ts`](../src/draw/hero-painters.ts). Stay away from the colors of monsters, so that the player is easy to find in a crowd.
+
+Compare it with the others: `npm run simulate -- 40 '{"mine": {"classId": "..."}, "lamplighter": {}}'`.
+
 ## An item effect
 
 1. Add its id to `SpecialId`.

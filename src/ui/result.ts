@@ -5,10 +5,10 @@ import { formatTime } from '../core/utils.ts';
 import { BOSS } from '../data/boss.ts';
 import { CAMP_STAGE, MAP_COUNT, stageName } from '../data/routes.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
-import { startRun } from '../game/run.ts';
 import { state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
 import { store } from '../save/store.ts';
+import { openNewRun } from './classes.ts';
 import { openDialog } from './dialog.ts';
 import { buttonHtml, joinHtml } from './html.ts';
 import { openUpgradeScreen } from './upgrades.ts';
@@ -105,7 +105,7 @@ export function openResultScreen(
 ) {
   const saveStatus = store
     ? 'Saving this run...'
-    : 'This run was not recorded. Runs are only saved on claude.ai while signed in, or when played with npm start.';
+    : 'This run was not recorded. Runs are only saved when you play with npm start.';
   openDialog(
     `<h1>${TITLES[result]}</h1>
     <p>${describeEnding(result)} ${goldHtml(result, goldKept, goldLost)}</p>
@@ -114,7 +114,7 @@ export function openResultScreen(
     <p id="save-status">${saveStatus}</p>
     ${buttonHtml('u', 'Spend gold (U)')}
     ${buttonHtml('r', 'New run (R)', { isSecondary: true })}`,
-    { u: openUpgradeScreen, g: openUpgradeScreen, r: startRun },
+    { u: openUpgradeScreen, g: openUpgradeScreen, r: openNewRun },
   );
   if (store) {
     void showSaveResult(saving);

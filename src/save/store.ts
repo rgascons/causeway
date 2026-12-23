@@ -1,7 +1,6 @@
 /**
- * Where saves go. Online that is the database the page is given; when the game runs from the
- * local server it is files on this computer. Anywhere else there is no store, and progress lasts
- * until the page is closed.
+ * Where saves go. When the game runs from the local server, that is files on this computer.
+ * Anywhere else there is no store, and progress lasts until the page is closed.
  */
 import type { Store } from '../types/index.ts';
 import { openLocalStore } from './local-store.ts';
@@ -15,9 +14,8 @@ export function setStore(newStore: Store | null) {
 
 /** Finds a store, and calls back once there is one. */
 export async function connectStore(onConnected: () => void) {
-  const openHostedStore = self.claude?.use;
   try {
-    store = await (openHostedStore ? openHostedStore('db') : openLocalStore());
+    store = await openLocalStore();
   } catch {
     store = null;
   }

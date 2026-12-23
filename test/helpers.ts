@@ -53,7 +53,7 @@ interface NewRunOptions {
 
 /** A new run on a map without monsters, and with no dialogs in the way. */
 export function startTestRun({ stage = 0, upgrades = {} }: NewRunOptions = {}): RunState {
-  replaceBank({ gold: 0, upgrades });
+  replaceBank({ gold: 0, upgrades, unlockedClasses: [] });
   startRun();
   if (stage > 0) {
     enterStage(stage, { tile: 'causeway' });

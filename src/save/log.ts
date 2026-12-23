@@ -2,13 +2,13 @@
  * The run log: what happened in a run, saved so that balance can be judged from real play.
  * One document per run, `runs/<id>`, with the whole log as a string in its `log` field.
  */
-import type { Item, Pace, RunRecord, SlimItem, Tally } from '../types/index.ts';
+import type { ClassId, Item, Pace, RunRecord, SlimItem, Tally } from '../types/index.ts';
 import { keysOf, random } from '../core/utils.ts';
 import { state } from '../game/state.ts';
 import { store } from './store.ts';
 
 /** Raise this with every release, so logs from different versions can be told apart. */
-export const GAME_VERSION = '16';
+export const GAME_VERSION = '17';
 
 const SECONDS_PER_SAMPLE = 5;
 const SAMPLES_PER_SAVE = 6;
@@ -21,7 +21,7 @@ const OPENING_SAMPLES = 12;
 const MIN_RUN_SECONDS = 3;
 
 /** Events that feel like a reward. The time between them is part of a map's pace. */
-const REWARD_EVENTS = new Set(['pick', 'stat', 'rest', 'item', 'pack', 'buy', 'gamble']);
+const REWARD_EVENTS = new Set(['pick', 'stat', 'rest', 'item', 'pack', 'buy', 'gamble', 'evolve']);
 
 let isSaving = false;
 let shouldSaveAgain = false;
@@ -31,13 +31,14 @@ function roundTo(value: number, decimals: number) {
 }
 
 /** An empty log for a new run. */
-export function createRunRecord(): RunRecord {
+export function createRunRecord(classId: ClassId): RunRecord {
   const uniquePart = Math.floor(random() * 1e6).toString(36);
   return {
     id: Date.now().toString(36) + uniquePart,
     version: GAME_VERSION,
     startedAt: Date.now(),
     startedFrom: 'start',
+    classId,
     events: [],
     samples: [],
     maps: [],
@@ -164,6 +165,7 @@ function toStoredRun(record: RunRecord) {
     at: record.startedAt,
     v: record.version,
     from: record.startedFrom,
+    class: record.classId,
     result: record.result ?? 'playing',
     lvl: state.level,
     secs: Math.round(state.time),

@@ -213,6 +213,16 @@ export const SPRITE_PAINTERS = {
     drawPrism(context, 0, -3, 16, 20, '#7d5d3e', 0.9);
     drawPrism(context, 0, -23, 13, 2, '#c9a472', 1);
   },
+  /** Crystals of the cavern, which glow from within. */
+  geode(context: SpriteContext) {
+    drawPrism(context, 0, 4, 25, 7, '#3b3a5e', 0.8);
+    drawPrism(context, -13, 1, 9, 34, '#5fc9d6', 0.15);
+    drawPrism(context, 14, 2, 8, 26, '#7a7fe0', 0.15);
+    drawPrism(context, 0, -2, 13, 58, '#8ff0ea', 0.18);
+    context.fillStyle = '#ffffff88';
+    context.fillRect(-5, -36, 3, 18);
+    context.fillRect(-15, -20, 2, 9);
+  },
   ore(context: SpriteContext) {
     drawPrism(context, 0, 2, 26, 22, '#5d5662', 0.7);
     drawPrism(context, -6, -16, 15, 18, '#6e6673', 0.5);

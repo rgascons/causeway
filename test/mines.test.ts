@@ -47,7 +47,7 @@ describe('choosing an act', () => {
     press('2');
     press('1');
     assert.equal(state.act, MINES);
-    assert.equal(state.route.tile, 'mine');
+    assert.ok(ACTS[MINES - 1].tiles.some((tile) => tile === state.route.tile));
   });
 });
 

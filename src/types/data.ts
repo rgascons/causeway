@@ -168,14 +168,20 @@ export interface Monster {
 export interface Tileset {
   name: string;
   description: string;
-  floorPattern: 'slab' | 'check' | 'plate' | 'hex' | 'leaf' | 'rubble';
+  floorPattern: 'slab' | 'check' | 'plate' | 'hex' | 'leaf' | 'rubble' | 'planks';
   pathHalfWidth: number;
   /** How sharply the path turns, in radians. */
   bendRange?: Range;
   /** How much wider the path is at its corners. Every third one is always wide. */
   cornerMargin?: number;
   obstaclesPerCorner: number;
+  /** Attempts to place more of them along each stretch between two corners. */
+  obstaclesPerSegment?: number;
   obstacleKinds: ObstacleKind[];
+  /** Whether molten metal runs across the path. */
+  hasStreams?: boolean;
+  /** Share of the ambushes that come from ahead. Three in four unless this is given. */
+  ambushesFromAhead?: number;
   /** Whether rows of columns stand along the path. */
   hasColumnRows?: boolean;
   /** Tall things beside the path. */
@@ -188,6 +194,8 @@ export interface Tileset {
   /** Top and bottom of the background. */
   waterColors: string[];
   tileColors: string[];
+  /** Of the specks in some floors. */
+  fleckColor?: string;
   /** Shows between the tiles. */
   groutColor: string;
   /** The side of the path from the bottom up, and then its rim. */

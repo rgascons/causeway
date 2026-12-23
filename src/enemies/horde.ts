@@ -6,6 +6,7 @@
 import type { EliteKind, HordeKind, Point } from '../types/index.ts';
 import { clamp, random, randomBetween } from '../core/utils.ts';
 import { MONSTERS } from '../data/monsters.ts';
+import { TILESETS } from '../data/tiles.ts';
 import {
   currentAct,
   currentMapIndex,
@@ -173,7 +174,8 @@ function sendAmbush(awakeCount: number) {
   if (state.reserves <= 0 || awakeCount >= wantedCount) {
     return;
   }
-  const spawnPoint = findSpawnPoint(28, random() < 0.75 ? 1 : -1);
+  const { ambushesFromAhead = 0.75 } = TILESETS[state.route.tile];
+  const spawnPoint = findSpawnPoint(28, random() < ambushesFromAhead ? 1 : -1);
   if (!spawnPoint) {
     return;
   }

@@ -69,7 +69,8 @@ export type CurseId = 'swift' | 'tough' | 'frail' | 'wither' | 'night' | 'zeal' 
 export type BoonId =
   'wrath' | 'tempo' | 'vast' | 'wings' | 'gilt' | 'wise' | 'balm' | 'luck' | 'light';
 
-export type MapTileId = 'causeway' | 'church' | 'foundry' | 'salt' | 'orchard' | 'mine';
+export type MapTileId =
+  'causeway' | 'church' | 'foundry' | 'salt' | 'orchard' | 'mine' | 'shaft' | 'cavern' | 'smelter';
 export type TileId = MapTileId | 'camp';
 
 export type HordeKind =

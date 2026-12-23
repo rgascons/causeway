@@ -19,13 +19,13 @@ export const ACTS: Act[] = [
   {
     name: 'The mines',
     description: 'Tunnels under the causeway, where the metal for the bells was dug',
-    tiles: ['mine'],
+    tiles: ['mine', 'shaft', 'cavern', 'smelter'],
     monsters: 'miners',
     mapCount: 4,
     mapsBeforeCamp: 2,
     boss: 'foreman',
     powerLimit: 5,
-    startProgress: 0.35,
+    startProgress: 0.2,
     lingerWarning: 'Something stirs in the dark behind you. Move on',
   },
 ];

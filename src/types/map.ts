@@ -13,9 +13,10 @@ export type ObstacleKind =
   | 'log'
   | 'cart'
   | 'ore'
-  | 'hole';
+  | 'hole'
+  | 'geode';
 export type SceneryKind =
-  'tree' | 'arch' | 'chimney' | 'crystal' | 'redtree' | 'timber' | 'stalagmite';
+  'tree' | 'arch' | 'chimney' | 'crystal' | 'redtree' | 'timber' | 'stalagmite' | 'geode';
 
 /** One piece of walkable ground: a line with rounded ends, `radius` wide on each side. */
 export interface Capsule {
@@ -30,6 +31,14 @@ export interface Obstacle extends Circle {
   kind: ObstacleKind;
   /** One of the boss arena's columns, which he can break. */
   isPillar?: boolean;
+}
+
+/** A channel across the path that fills with molten metal now and then. */
+export interface MoltenStream extends Capsule {
+  /** Shifts its rhythm, so that not all of them flow at once. */
+  offsetSeconds: number;
+  /** Until it burns monsters again. */
+  burnCooldown: number;
 }
 
 export interface Decoration extends Position {
@@ -83,6 +92,8 @@ export interface GameMap {
   gates: Gate[];
   shrines: Shrine[];
   obstacles: Obstacle[];
+  /** Only in the smelter. */
+  streams: MoltenStream[];
   decorations: Decoration[];
   /** Only on the last map. */
   arena?: Circle;

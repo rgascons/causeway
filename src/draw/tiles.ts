@@ -6,7 +6,7 @@ import type { Point, Tileset } from '../types/index.ts';
 import { context as pageContext } from '../core/dom.ts';
 import { TAU } from '../core/utils.ts';
 
-type Painter = (context: CanvasRenderingContext2D, colors: string[]) => void;
+type Painter = (context: CanvasRenderingContext2D, colors: string[], fleckColor: string) => void;
 
 /** Width and height of the picture. */
 const PATTERN_SIZE = 256;
@@ -26,6 +26,7 @@ const PAINTERS: Record<Tileset['floorPattern'], Painter> = {
   hex: paintHexagons,
   leaf: paintLeaves,
   rubble: paintRubble,
+  planks: paintPlanks,
 };
 
 /** The floor of a tileset, painted the first time it is needed. */
@@ -39,7 +40,7 @@ export function floorPatternOf(tileset: Tileset): CanvasPattern {
   const context = canvas.getContext('2d')!;
   context.fillStyle = tileset.groutColor;
   context.fillRect(0, 0, PATTERN_SIZE, PATTERN_SIZE);
-  PAINTERS[tileset.floorPattern](context, tileset.tileColors);
+  PAINTERS[tileset.floorPattern](context, tileset.tileColors, tileset.fleckColor ?? '#fff');
 
   tileset.previewUrl = canvas.toDataURL?.();
   tileset.cachedPattern = pageContext.createPattern(canvas, 'repeat')!;
@@ -124,8 +125,8 @@ function createPatternRandom(firstSeed: number) {
   };
 }
 
-/** Rough stones of many shapes, with a glint of copper here and there. */
-function paintRubble(context: CanvasRenderingContext2D, colors: string[]) {
+/** Rough stones of many shapes, with a glint of something here and there. */
+function paintRubble(context: CanvasRenderingContext2D, colors: string[], fleckColor: string) {
   const nextRandom = createPatternRandom(11);
   for (let row = 0; row < CELLS; row++) {
     for (let column = 0; column < CELLS; column++) {
@@ -137,10 +138,10 @@ function paintRubble(context: CanvasRenderingContext2D, colors: string[]) {
         return [Math.cos(angle) * reach, Math.sin(angle) * reach];
       });
       const color = colors[Math.floor(nextRandom() * colors.length)];
-      const hasOre = nextRandom() < 0.35;
+      const stoneFleck = nextRandom() < 0.35 ? fleckColor : null;
       for (const offsetX of [0, -PATTERN_SIZE]) {
         for (const offsetY of [-PATTERN_SIZE, 0, PATTERN_SIZE]) {
-          paintStone(context, x + offsetX, y + offsetY, corners, color, hasOre);
+          paintStone(context, x + offsetX, y + offsetY, corners, color, stoneFleck);
         }
       }
     }
@@ -153,7 +154,7 @@ function paintStone(
   y: number,
   corners: Point[],
   color: string,
-  hasOre: boolean,
+  fleckColor: string | null,
 ) {
   context.fillStyle = color;
   context.beginPath();
@@ -162,10 +163,34 @@ function paintStone(
   }
   context.closePath();
   context.fill();
-  if (hasOre) {
-    context.fillStyle = '#c98a4a';
+  if (fleckColor) {
+    context.fillStyle = fleckColor;
     context.fillRect(x - 8, y - 4, 6, 4);
     context.fillRect(x + 3, y + 5, 4, 4);
+  }
+}
+
+/** Long boards side by side, each made of pieces that end in different places. */
+function paintPlanks(context: CanvasRenderingContext2D, colors: string[]) {
+  const boardWidth = 32;
+  const pieceLength = 128;
+  for (let board = 0; board < PATTERN_SIZE / boardWidth; board++) {
+    const y = board * boardWidth;
+    const offset = ((board * 48) % pieceLength) - pieceLength;
+    for (let piece = 0; piece < 3; piece++) {
+      const x = offset + piece * pieceLength;
+      // the last piece continues as the first one on the other side
+      context.fillStyle = colors[(board * 3 + (piece % 2)) % colors.length];
+      context.fillRect(x + 2, y + 2, pieceLength - 4, boardWidth - 4);
+      context.fillStyle = '#00000018';
+      context.fillRect(x + 2, y + boardWidth - 9, pieceLength - 4, 7);
+      context.fillRect(x + 22, y + 11, 60, 2);
+      context.fillStyle = '#2b2119';
+      for (const nailX of [x + 7, x + pieceLength - 11]) {
+        context.fillRect(nailX, y + 8, 4, 4);
+        context.fillRect(nailX, y + 20, 4, 4);
+      }
+    }
   }
 }
 

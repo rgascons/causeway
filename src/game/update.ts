@@ -12,6 +12,7 @@ import { openLevelUp, openStartingPick } from '../ui/levelup.ts';
 import { updateCamp } from '../world/camp.ts';
 import { updateGoals } from '../world/goals.ts';
 import { updateFirePatches, updateTelegraphs } from '../world/hazards.ts';
+import { updateStreams } from '../world/streams.ts';
 import { updateHero } from './hero.ts';
 import { updateDrops } from './loot.ts';
 import { updatePowers } from './powers.ts';
@@ -33,6 +34,7 @@ const MAP_UPDATES: ((deltaSeconds: number) => void)[] = [
   updateShots,
   updateOrbs,
   updateFirePatches,
+  updateStreams,
   updateDrops,
   updateGoals,
 ];

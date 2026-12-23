@@ -31,6 +31,9 @@ const GATE_FRACTION = 0.62;
 /** How far in front of a gate its guards wait. */
 const GUARD_DISTANCE = 190;
 const COLUMN_RADIUS = 26;
+const STREAM_RADIUS = 36;
+/** Between scattered obstacles, so that nobody gets cornered between them. */
+const SCATTER_DISTANCE = 170;
 const CORNER_MARGIN = 45;
 const WIDE_CORNER_MARGIN = 105;
 /** The last segment, which has to be longer than the arena at its end is wide. */
@@ -73,6 +76,7 @@ function createEmptyMap(corners: Point[], halfWidth: number): GameMap {
     gates: [],
     shrines: [],
     obstacles: [],
+    streams: [],
     decorations: [],
     gridX: 0,
     gridY: 0,
@@ -122,6 +126,12 @@ function createPathMap(tileset: Tileset, boss?: Boss): GameMap {
   placeObstacles(map, tileset);
   if (tileset.hasColumnRows) {
     placeColumnRows(map);
+  }
+  if (tileset.obstaclesPerSegment) {
+    scatterAlongPath(map, tileset, tileset.obstaclesPerSegment);
+  }
+  if (tileset.hasStreams) {
+    placeStreams(map, halfWidth, boss !== undefined);
   }
   return map;
 }
@@ -323,6 +333,62 @@ function placeColumnRows(map: GameMap) {
           map.obstacles.push({ x, y, radius: COLUMN_RADIUS, kind: 'column' });
         }
       }
+    }
+  }
+}
+
+/** Obstacles all over the path and not only at its corners, always with room to pass between. */
+function scatterAlongPath(map: GameMap, tileset: Tileset, count: number) {
+  for (let segment = 0; segment < map.corners.length - 1; segment++) {
+    const { startX, startY, length, directionX, directionY } = describeSegment(map, segment);
+    for (let index = 0; index < count; index++) {
+      const along = length * randomBetween(segment === 0 ? 0.4 : 0.1, 0.9);
+      const across = randomBetween(-1, 1) * (tileset.pathHalfWidth - 35);
+      const x = startX + directionX * along - directionY * across;
+      const y = startY + directionY * along + directionX * across;
+      const isInArena =
+        map.arena && hypot(x - map.arena.x, y - map.arena.y) < map.arena.radius + 120;
+      if (
+        !isInArena &&
+        isFarFromGates(map, x, y, 250) &&
+        isFarFromObstacles(map, x, y, SCATTER_DISTANCE)
+      ) {
+        map.obstacles.push({
+          x,
+          y,
+          radius: COLUMN_RADIUS,
+          kind: pickRandom(tileset.obstacleKinds),
+        });
+      }
+    }
+  }
+}
+
+/**
+ * Channels for molten metal, straight across the path. Never on a segment with a gate: nobody
+ * should have to fight its guards in one.
+ */
+function placeStreams(map: GameMap, halfWidth: number, hasBoss: boolean) {
+  const segmentCount = map.corners.length - 1;
+  for (let segment = 0; segment < segmentCount; segment++) {
+    const hasGate = segment % SEGMENTS_PER_GATE === SEGMENTS_PER_GATE - 1;
+    if (hasGate || (hasBoss && segment === segmentCount - 1)) {
+      continue;
+    }
+    const { startX, startY, length, directionX, directionY } = describeSegment(map, segment);
+    for (const fraction of segment === 0 ? [0.62] : [0.38, 0.64]) {
+      const x = startX + directionX * length * fraction;
+      const y = startY + directionY * length * fraction;
+      const reach = halfWidth - STREAM_RADIUS - 10;
+      map.streams.push({
+        startX: x - directionY * reach,
+        startY: y + directionX * reach,
+        endX: x + directionY * reach,
+        endY: y - directionX * reach,
+        radius: STREAM_RADIUS,
+        offsetSeconds: randomBetween(0, 10),
+        burnCooldown: 0,
+      });
     }
   }
 }

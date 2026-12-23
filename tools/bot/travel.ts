@@ -2,6 +2,8 @@
 import type { Leap, Position } from '../../src/types/index.ts';
 import { startDodge } from '../../src/game/dodge.ts';
 import { state } from '../../src/game/state.ts';
+import { closestPointInCapsule } from '../../src/world/geometry.ts';
+import { streamState } from '../../src/world/streams.ts';
 import type { BotOptions } from './options.ts';
 import { distanceToHero, steer } from './steering.ts';
 
@@ -109,6 +111,12 @@ class Threats {
     for (const patch of state.firePatches) {
       if (!patch.isFriendly) {
         this.avoid(patch, patch.radius + 35, 2);
+      }
+    }
+    for (const stream of state.map.streams) {
+      if (streamState(stream).phase !== 'dry') {
+        const { x, y } = closestPointInCapsule(stream, state.hero.x, state.hero.y);
+        this.avoid({ x, y }, stream.radius + 45, 3);
       }
     }
     for (const telegraph of state.telegraphs) {

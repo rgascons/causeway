@@ -1,5 +1,14 @@
 /** The floor and everything painted on it: the path, warnings, fire, rings and shadows. */
-import type { Enemy, MonsterKind, Shrine, Station, Telegraph, Tileset } from '../types/index.ts';
+import type {
+  Enemy,
+  MoltenStream,
+  MonsterKind,
+  Point,
+  Shrine,
+  Station,
+  Telegraph,
+  Tileset,
+} from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, TAU } from '../core/utils.ts';
 import { MODIFIERS } from '../data/modifiers.ts';
@@ -13,6 +22,7 @@ import { lanternRadius, wispRadius } from '../game/lantern.ts';
 import { smokeRadius } from '../game/powers.ts';
 import { state } from '../game/state.ts';
 import { SHRINE_CHARGE_SECONDS, SHRINE_RADIUS } from '../world/goals.ts';
+import { streamState } from '../world/streams.ts';
 import { drawBossGround } from './boss.ts';
 import { drawDisc, strokeArc, strokeLine, traceSlice } from './shapes.ts';
 import { drawSprite, getSprite } from './sprites.ts';
@@ -210,8 +220,40 @@ function drawShrineCircle({ x, y, chargeSeconds, isUsed }: Shrine) {
   }
 }
 
+/** A channel across the path: dark when it is dry, and glowing more and more before it fills. */
+function drawStream(stream: MoltenStream, now: number) {
+  const { startX, startY, endX, endY, radius } = stream;
+  const { phase, fraction } = streamState(stream);
+  const start: Point = [startX, startY];
+  const end: Point = [endX, endY];
+  strokeLine(start, end, '#1d1516', radius * 2 + 8);
+  strokeLine(start, end, '#3a2623', radius * 2 - 6);
+  if (phase === 'dry') {
+    strokeLine(start, end, '#6b2f1c', 6); // the last of it, still warm
+    return;
+  }
+  if (phase === 'warning') {
+    context.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(now / 90));
+    strokeLine(start, end, '#ff5a1f', (radius * 2 - 6) * (0.25 + 0.75 * fraction));
+    context.globalAlpha = 1;
+    return;
+  }
+  context.globalAlpha = Math.min(1, (1 - fraction) * 5);
+  strokeLine(start, end, '#e8431a', radius * 2 - 2);
+  strokeLine(start, end, '#ff8a2e', radius * 1.4);
+  strokeLine(start, end, '#ffd98a', radius * 0.6);
+  for (let blob = 0; blob < 6; blob++) {
+    const share = (now / 900 + blob / 6) % 1;
+    const x = startX + (endX - startX) * share;
+    const y = startY + (endY - startY) * share;
+    drawDisc(x, y, 7 + (blob % 3) * 3, '#fff1c9cc');
+  }
+  context.globalAlpha = 1;
+}
+
 function drawPlaces(now: number) {
   const { map } = state;
+  map.streams.forEach((stream) => drawStream(stream, now));
   drawArena();
   drawCollapse(now);
   drawHoles();

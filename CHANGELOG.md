@@ -6,7 +6,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 
 ### Added
 
-- Act 2, the mines. It opens once you have defeated the Drowned Bellringer, and you choose the act before every run. It has four maps with the camp after the second, and monsters start out tougher. This is a first version, with one place.
+- Act 2, the mines. It opens once you have defeated the Drowned Bellringer, and you choose the act before every run. It has four maps with the camp after the second, and monsters start out tougher. It has four places: the old workings, the flooded shaft, the crystal cavern, and the smelter, where molten metal runs across the floor and burns monsters as well as you.
 - Three powers that only appear from act 2 on: powder kegs, pickaxes and the lantern. Each is the missing partner of a power that could not evolve before: Burning wake becomes Chain blast, Arc chain becomes Lightning rods, and Censer smoke becomes Will-o'-wisps.
 - Beating the Foreman lets you keep one item when you lose a run, and begin the next one with it. Each item can be kept only once.
 - Five item effects that are only found from act 2 on: Ruthless, Blastproof, Collapsing, Gilded and Plated.

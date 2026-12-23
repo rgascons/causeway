@@ -56,7 +56,8 @@ Compare it with the others: `npm run simulate -- 40 '{"mine": {"classId": "..."}
 2. Describe it in [`src/data/tiles.ts`](../src/data/tiles.ts): the width and bends of its path, its obstacles and its colors.
 3. A new floor pattern also needs a painter in [`src/draw/tiles.ts`](../src/draw/tiles.ts).
 
-4. Add it to the `tiles` of an act in [`src/data/acts.ts`](../src/data/acts.ts).
+4. If its floor does something, look at how the streams of the smelter work: [`src/world/streams.ts`](../src/world/streams.ts).
+5. Add it to the `tiles` of an act in [`src/data/acts.ts`](../src/data/acts.ts).
 
 The map tests pick up new places by themselves, and check that the player can always get through.
 

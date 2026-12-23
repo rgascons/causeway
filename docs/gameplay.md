@@ -18,7 +18,7 @@ flowchart LR
   map1[Map 1] --> map2[Map 2] --> map3[Map 3] --> camp[Camp] --> map4[Map 4] --> boss[Boss]
 ```
 
-Before maps 2 to 4 the player chooses one of three routes. Each leads to a different place, if the act has enough of them, and has a **curse** and a **boon** that last for that map only.
+Before maps 2 to 4 the player chooses one of three routes. Each leads to a different place, and has a **curse** and a **boon** that last for that map only.
 
 Winning brings back all of the gold, and dying or giving up half of it. It has to be spent before the next full run begins: what is left then is lost. That way one long run is worth more than many short ones.
 
@@ -41,6 +41,15 @@ A class is bought with gold, once, and stays unlocked for good.
 - **Gates** close it off in four places. Each is guarded by a pack of elites. Killing them opens the gate and grants a level. On the last map, the fourth gate leads into the boss arena.
 - **Shrines** stand in nooks beside the path. Standing on one calls an elite pack that carries double gold and a better chance of rare items.
 - **Lingering** has a price: after a while without progress, the drowned rise from the water.
+
+Every place plays differently. These are the ones in the mines:
+
+| Place              | What makes it different                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| The old workings   | Narrow tunnels between wide caverns                                                                              |
+| The flooded shaft  | Thin walkways with sharp turns, and little room to dodge                                                         |
+| The crystal cavern | Wide halls where crystals stop orbs. Ambushes come from behind about as often as from ahead                      |
+| The smelter        | Channels across the path fill with molten metal on a rhythm. They glow before they do, and burn monsters as well |
 
 ## Getting stronger
 

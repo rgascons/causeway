@@ -81,9 +81,9 @@ export function drawBossGround() {
     const fraction = isCharging ? 1 : clamp(1 - fight.stateSeconds / 0.95, 0, 1);
     drawChargeLane(boss, chargeAngle, fraction);
   }
-  for (const { x, y, radius, secondsLeft, totalSeconds } of fight.hazards) {
+  for (const { x, y, radius, secondsLeft, totalSeconds, isBell } of fight.hazards) {
     if (secondsLeft <= totalSeconds) {
-      drawWarning(x, y, radius, 1 - secondsLeft / totalSeconds);
+      drawWarning(x, y, radius, 1 - secondsLeft / totalSeconds, isBell ? 'bell' : 'slam');
     }
   }
   context.lineCap = 'butt'; // so the edges of the gap are straight

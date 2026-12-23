@@ -217,10 +217,14 @@ function landSlam(boss: BossEnemy, fight: BossFight, x: number, y: number, gapAn
   }
 }
 
-/** The first wave has its gap where the warning showed it, and later ones a little beside it. */
+/**
+ * The first wave has its gap where the warning showed it, and a second one a little beside it.
+ * Only the last slam of a chain sends two, so the player can take the waves one at a time.
+ */
 function sendShockwaves(fight: BossFight, x: number, y: number, firstGapAngle: number) {
   let gapAngle = firstGapAngle;
-  const count = BOSS.shockwaveCounts[fight.phase];
+  const isLastSlam = fight.repeatsLeft <= 1;
+  const count = isLastSlam ? BOSS.lastSlamShockwaves[fight.phase] : 1;
   for (let index = 0; index < count; index++) {
     fight.shockwaves.push({
       x,

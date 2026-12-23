@@ -84,7 +84,7 @@ test('every gap in a shockwave can be reached without leaving the arena', () => 
     assert.ok(distance < arena.radius, `${what} is ${Math.round(distance)} from the middle`);
   };
 
-  fight.phase = 2; // two waves from each slam
+  fight.phase = 2;
   for (let attempt = 0; attempt < 60; attempt++) {
     // all around the arena, and mostly right at its edge
     const heroAngle = attempt * 0.7;
@@ -92,20 +92,38 @@ test('every gap in a shockwave can be reached without leaving the arena', () => 
     run.hero.x = arena.x + Math.cos(heroAngle) * heroDistance;
     run.hero.y = arena.y + Math.sin(heroAngle) * heroDistance;
     fight.shockwaves = [];
-    fight.repeatsLeft = 0;
     BOSS_ATTACKS.slam(boss, fight);
+    fight.repeatsLeft = 1; // the last slam of a chain sends two waves
     const leap = boss.leap!;
     assertReachable(leap.x, leap.y, leap.gapAngle!, 'the warned gap');
 
     while (fight.shockwaves.length === 0) {
       passTime(TICK_SECONDS);
     }
+    assert.equal(fight.shockwaves.length, 2);
     assert.equal(fight.shockwaves[0].gapAngle, leap.gapAngle, 'the warning is true');
     for (const wave of fight.shockwaves) {
       assertReachable(wave.x, wave.y, wave.gapAngle, 'the gap of a wave');
     }
     boss.leap = null;
   }
+});
+
+test('only the last slam of a chain sends more than one shockwave', () => {
+  const { fight, boss } = startTestFight();
+  fight.phase = 2;
+  BOSS_ATTACKS.slam(boss, fight);
+  const wavesPerSlam: number[] = [];
+  while (fight.state === 'slam') {
+    const waveCount = fight.shockwaves.length;
+    fight.shockwaves = [];
+    if (waveCount > 0) {
+      wavesPerSlam.push(waveCount);
+    }
+    passTime(TICK_SECONDS);
+  }
+  wavesPerSlam.push(fight.shockwaves.length);
+  assert.deepEqual(wavesPerSlam, [1, 1, 2]);
 });
 
 const BOT_RUNS = [

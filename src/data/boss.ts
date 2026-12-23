@@ -33,8 +33,8 @@ export const BOSS = {
   /** How many slams and charges follow each other. */
   slamCounts: [2, 2, 3],
   chargeCounts: [1, 2, 3],
-  /** Shockwaves from each slam. */
-  shockwaveCounts: [1, 2, 2],
+  /** Shockwaves from the last slam of a chain. The ones before it send one each. */
+  lastSlamShockwaves: [1, 2, 2],
   bellCounts: [8, 11, 14],
   orbRingCounts: [2, 3, 3],
   /** How many of the drowned may be in the arena before he stops calling for more. */

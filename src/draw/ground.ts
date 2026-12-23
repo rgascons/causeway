@@ -23,15 +23,34 @@ import {
   zoom,
 } from './view.ts';
 
-/** Marked spots on the ground where something is about to land. */
-const WARNING_BASE = '#5a0f0a55';
-const WARNING_EDGE = '#fff3e0';
-const WARNING_FILL = '#ff3b2a99';
+interface WarningStyle {
+  /** Under the whole spot. */
+  shade: string;
+  outline: string;
+  outlineWidth: number;
+  /** Grows from the middle until it lands. */
+  fill: string;
+}
 
-/** Fills a marked spot from its middle outwards. It is full when the attack lands. */
-export function drawWarning(x: number, y: number, radius: number, fraction: number) {
-  drawDisc(x, y, radius, WARNING_BASE, WARNING_EDGE, 4);
-  drawDisc(x, y, radius * fraction, WARNING_FILL);
+/** Every kind of warning has its own look, so the player can tell where a hit will come from. */
+const WARNING_STYLES = {
+  slam: { shade: '#5a0f0a55', outline: '#fff3e0', outlineWidth: 4, fill: '#ff3b2a99' },
+  bell: { shade: '#06343466', outline: '#7fd6c8', outlineWidth: 4, fill: '#12968abb' },
+  /** Runners leap often and hurt least, so theirs stay in the background. */
+  runner: { shade: '#3a1a1433', outline: '#f0c9a888', outlineWidth: 2, fill: '#b8604a77' },
+} satisfies Record<string, WarningStyle>;
+
+/** Marks a spot where something is about to land. It fills up until it does. */
+export function drawWarning(
+  x: number,
+  y: number,
+  radius: number,
+  fraction: number,
+  kind: keyof typeof WARNING_STYLES = 'slam',
+) {
+  const { shade, outline, outlineWidth, fill } = WARNING_STYLES[kind];
+  drawDisc(x, y, radius, shade, outline, outlineWidth);
+  drawDisc(x, y, radius * fraction, fill);
 }
 
 // ---------- the path ----------
@@ -197,7 +216,7 @@ function drawFire(now: number) {
 }
 
 function drawLeapWarnings() {
-  for (const { leap } of state.enemies) {
+  for (const { leap, kind } of state.enemies) {
     if (leap) {
       const airSeconds = leap.phase === 'windUp' ? leap.type.airSeconds : 0;
       const secondsToLanding = airSeconds + Math.max(0, leap.secondsLeft);
@@ -206,6 +225,7 @@ function drawLeapWarnings() {
         leap.y,
         leap.type.landingRadius,
         1 - secondsToLanding / leap.totalSeconds,
+        kind === 'runner' ? 'runner' : 'slam',
       );
     }
   }

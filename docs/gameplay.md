@@ -65,7 +65,7 @@ A class is bought with banked gold, once, and cannot be refunded.
 | Brute   | Is slow and tough, and leaps for a heavy slam                            |
 | Acolyte | Keeps its distance and throws orbs, which scythes can cut out of the air |
 
-Whatever is about to land is marked on the ground first. A leap that misses leaves the monster stuck for a moment.
+Whatever is about to land is marked on the ground first. The color shows what it is: red for slams, teal for the boss's bells, light blue for frost, and purple for a blink. The leaps of runners are only marked faintly. A leap that misses leaves the monster stuck for a moment.
 
 **Elites** come in blue packs and as single yellow ones. They have up to four modifiers: Burning, Freezing, Blinking and Leeching. Yellow elites without Blinking leap instead, several times in a row.
 
@@ -73,7 +73,7 @@ Whatever is about to land is marked on the ground first. A leap that misses leav
 
 His health has three phases. No hit can skip one, and each new phase grants a level. He has five attacks:
 
-- **Slam:** two or three leaps in a row, each of which sends out a shockwave with one safe gap. The gap is always somewhere the player can stand.
+- **Slam:** two or three leaps in a row, each of which sends out a shockwave with one safe gap. The gap is always somewhere the player can stand. From the second phase on, the last slam sends two.
 - **Charge:** a run across the arena. If he hits a column, it breaks, and he is stunned and takes more damage.
 - **Bells:** bells fall on marked spots, and he starts his next attack while they are still falling.
 - **Orbs:** rings of orbs in every direction. The first has one aimed at the player, and the next fills its gaps.

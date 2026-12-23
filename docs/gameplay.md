@@ -52,6 +52,8 @@ A class is bought with banked gold, once, and cannot be refunded.
 
 **Items** come from elites and from gambling at the camp. There are four slots. Blue items have one bonus and yellow ones have two, and each item has one effect that changes how the player fights.
 
+**The pause screen** shows what all of this adds up to, next to the player's items and recipes.
+
 **The camp** has a healing pool that works once, and a store that sells one power per visit, plus unknown items for as long as the gold lasts.
 
 **Permanent upgrades** are bought between runs with banked gold, and can be refunded in full at any time.

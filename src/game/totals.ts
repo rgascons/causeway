@@ -7,7 +7,8 @@ import { UPGRADES } from '../data/upgrades.ts';
 import { TUNING } from '../tuning.ts';
 import { state } from './state.ts';
 
-const BASE_CRITICAL_CHANCE = 4;
+/** Percent. */
+export const BASE_CRITICAL_CHANCE = 4;
 
 type BonusSums = Record<BonusId, number>;
 

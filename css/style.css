@@ -752,6 +752,49 @@ dd {
   line-height: 1.1;
 }
 
+/* ---------- Stats, on the pause screen ---------- */
+
+.dialog-box:has(.stat-totals) {
+  width: min(980px, 100%);
+}
+
+.stat-totals {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.stat-totals > div {
+  padding: 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  opacity: 0.55;
+}
+
+.stat-totals > .is-raised {
+  background: var(--panel);
+  opacity: 1;
+}
+
+.stat-totals dt {
+  line-height: 1.2;
+}
+
+.stat-totals dd {
+  font-size: 22px;
+}
+
+.stat-totals .is-raised dd {
+  color: var(--xp);
+}
+
+.stat-totals .stat-name,
+.stat-totals .is-raised .stat-name {
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 500;
+}
+
 /* ---------- Small screens ---------- */
 
 @media (max-width: 560px) {

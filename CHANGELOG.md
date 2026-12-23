@@ -7,6 +7,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 ### Added
 
 - The pause screen has a recipe panel that shows what each evolution needs, and how far you are.
+- The pause screen shows your stats: what level-ups, items, permanent upgrades and the boon add up to.
 
 ### Changed
 

@@ -1,0 +1,365 @@
+/** Everything that moves or happens on a map. */
+import type { LeapType, MonsterLeapType } from './data.ts';
+import type {
+  BossAttackId,
+  Circle,
+  EliteKind,
+  HordeKind,
+  ModifierId,
+  Point,
+  Position,
+} from './ids.ts';
+import type { Capsule, Gate } from './map.ts';
+import type { Item } from './run.ts';
+
+// ---------- the player ----------
+
+export interface Hero extends Position {
+  health: number;
+  /** Seconds during which nothing can hurt the player. */
+  invulnerableSeconds: number;
+  slowSeconds: number;
+  /** 1 to the right, and -1 to the left. */
+  facing: number;
+  /** Drives the walking animation. */
+  walkCycle: number;
+
+  /** Seconds left of the current dodge, and its direction. */
+  dashSeconds: number;
+  dashX: number;
+  dashY: number;
+  dodgesReady: number;
+  /** Seconds until the next dodge is back, and how long that takes in full. */
+  dodgeCooldown: number;
+  dodgeCooldownTotal: number;
+  /** Whether the current dodge has already avoided something. */
+  hasDodgedHit: boolean;
+
+  /** The last direction pressed. */
+  lastInputX?: number;
+  lastInputY?: number;
+  previousX?: number;
+  previousY?: number;
+  velocityX: number;
+  velocityY: number;
+  /** When burning ground may hurt the player again. */
+  nextFireHitAt: number;
+  lastGround?: Capsule;
+}
+
+// ---------- monsters ----------
+
+export interface Leap<T extends LeapType = LeapType> extends Position {
+  type: T;
+  phase: 'windUp' | 'air';
+  /** Seconds left of this phase. */
+  secondsLeft: number;
+  /** Seconds the whole leap takes. */
+  totalSeconds: number;
+  velocityX: number;
+  velocityY: number;
+  /** How many more leaps follow this one. */
+  leapsLeft: number;
+  /** Only for the boss: the direction of the shockwave's safe gap. */
+  gapAngle?: number;
+}
+
+/** Elites that were sent together. Their loot comes when the last one dies. */
+export interface Pack {
+  kind: EliteKind;
+  modifiers: ModifierId[];
+  aliveCount: number;
+  /** The gate it guards. */
+  gate?: Gate;
+  goldMultiplier?: number;
+  source: 'gate' | 'shrine' | 'roam';
+  dropsRareItems: boolean;
+  /** When the fight began. */
+  startedAt?: number;
+  /** The one whose name tag is shown. */
+  leader?: Enemy;
+}
+
+export interface PackOptions {
+  modifierCount?: number;
+  isAsleep?: boolean;
+  gate?: Gate;
+  goldMultiplier?: number;
+  dropsRareItems?: boolean;
+  /** Replaces the health scale of the current point in the run. */
+  healthLevel?: number;
+}
+
+/** What all monsters have. Seconds count down; the moments are on the run's clock. */
+export interface EnemyBase extends Position {
+  health: number;
+  maxHealth: number;
+  speed: number;
+  damage: number;
+  radius: number;
+  xp: number;
+  /** Size on screen, compared to an ordinary monster of its kind. */
+  scale: number;
+  /** Drives the walking animation. */
+  walkCycle: number;
+  knockbackX: number;
+  knockbackY: number;
+  isAsleep?: boolean;
+  isDead?: boolean;
+  /** Rose from the water, and is not part of the map's own horde. */
+  isDrowned?: boolean;
+  leap?: Leap<MonsterLeapType> | null;
+
+  /** Until it may hurt the player by touching them again. */
+  contactCooldown: number;
+  /** Until its next leap or orb. Unset until it has woken up. */
+  abilityCooldown?: number;
+  slowSeconds: number;
+  stunSeconds: number;
+  castSeconds: number;
+  /** Shows white for a moment after being hit. */
+  flashSeconds: number;
+  burnSeconds: number;
+  burnTickCooldown: number;
+  /** Damage of each tick. */
+  burnDamage: number;
+
+  nextScytheHitAt: number;
+  nextFireHitAt: number;
+  /** Smoke makes its hits weaker until then. */
+  weakenedUntil: number;
+  frozenUntil: number;
+
+  lastGround?: Capsule;
+}
+
+export interface HordeEnemy extends EnemyBase {
+  kind: HordeKind;
+  isBoss?: undefined;
+  elite?: undefined;
+  pack?: undefined;
+  modifiers?: undefined;
+}
+
+export interface EliteEnemy extends EnemyBase {
+  kind: HordeKind;
+  isBoss?: undefined;
+  elite: EliteKind;
+  pack: Pack;
+  modifiers: ModifierId[];
+  freezeCooldown: number;
+  blinkCooldown: number;
+  fireTrailCooldown: number;
+  /** How many more times it can call for help. */
+  reinforcementCalls?: number;
+}
+
+export interface BossEnemy extends Omit<EnemyBase, 'leap'> {
+  kind: 'boss';
+  isBoss: true;
+  elite?: undefined;
+  pack?: undefined;
+  modifiers?: undefined;
+  leap?: Leap | null;
+}
+
+export type Enemy = HordeEnemy | EliteEnemy | BossEnemy;
+
+// ---------- the boss fight ----------
+
+/** What the boss is doing. See enemies/boss-attacks.ts. */
+export type BossState =
+  /** He has not landed yet. */
+  | 'fall'
+  | 'walk'
+  /** Unable to move after an attack, or after running into a column. */
+  | 'stuck'
+  | 'crash'
+  /** Calling the drowned at the start of a phase. */
+  | 'call'
+  | 'slam'
+  /** Aiming a charge, and then charging. */
+  | 'aim'
+  | 'charge'
+  /** Ringing for falling bells. */
+  | 'ring'
+  | 'orbs'
+  /** Appearing beside the player, and then bursting with frost. */
+  | 'blink'
+  | 'frost';
+
+export interface Shockwave extends Circle {
+  speed: number;
+  delaySeconds: number;
+  /** The direction of its safe gap, and half its width in radians. */
+  gapAngle: number;
+  gapHalfWidth: number;
+  hasHit?: boolean;
+}
+
+/** A marked spot that something is about to land on. */
+export interface Hazard extends Circle {
+  secondsLeft: number;
+  /** Seconds it is marked for. It is not shown while more than this is left. */
+  totalSeconds: number;
+  damage: number;
+  /** What the run log calls it. */
+  name: string;
+  isBell?: boolean;
+}
+
+export interface BossFight {
+  /** 0, 1 or 2. */
+  phase: number;
+  state: BossState;
+  stateSeconds: number;
+  startedAt: number;
+  endedAt: number;
+  isWon: boolean;
+  /** Set once he has landed. */
+  boss?: BossEnemy;
+
+  /** Attacks still to come before the bag is filled again. */
+  attackBag: BossAttackId[];
+  lastAttack: BossAttackId | null;
+  /** How often the current attack still happens. */
+  repeatsLeft: number;
+  shockwaves: Shockwave[];
+  hazards: Hazard[];
+  reinforcementCooldown: number;
+  /** Where the next ring of orbs begins. */
+  orbAngle: number;
+  /** The direction he is about to charge in. */
+  chargeAngle: number | null;
+  hasChargeHit: boolean;
+}
+
+// ---------- things in flight and on the ground ----------
+
+export interface Shot extends Position {
+  velocityX: number;
+  velocityY: number;
+  secondsLeft: number;
+  damage: number;
+  /** How many more enemies it can pass through. */
+  pierceLeft: number;
+  alreadyHit: Set<Enemy>;
+  /** If set, it splits on its first hit, and each part does this share of its damage. */
+  forkDamage?: number;
+  /** If set, it leaves fire behind; this counts the distance since the last patch. */
+  distanceSinceFire?: number;
+  isIceShard?: boolean;
+  /** What the run log calls it. */
+  source?: string;
+}
+
+export interface Orb extends Position {
+  velocityX: number;
+  velocityY: number;
+  secondsLeft: number;
+  damage: number;
+  /** What the run log calls it. */
+  name?: string;
+  shooter?: Enemy;
+}
+
+export interface FirePatch extends Circle {
+  secondsLeft: number;
+  /** The player's own fire hurts monsters, and all other fire hurts the player. */
+  isFriendly: boolean;
+  damage?: number;
+  tickCooldown?: number;
+  /** What the run log calls it. */
+  source?: string;
+}
+
+/** A blink or a freezing burst that is about to happen. */
+export interface Telegraph extends Circle {
+  kind: 'frost' | 'blink';
+  enemy: Enemy;
+  secondsLeft: number;
+  totalSeconds: number;
+}
+
+export interface DelayedAction {
+  secondsLeft: number;
+  run: () => void;
+}
+
+export type DropContents =
+  { kind: 'xp' | 'gold' | 'heal'; amount: number } | { kind: 'item'; item: Item };
+
+export type Drop = DropContents &
+  Position & {
+    velocityX: number;
+    velocityY: number;
+    /** Seconds since it fell. */
+    age: number;
+    /** Flying to the player. */
+    isPulled?: boolean;
+    isCollected?: boolean;
+  };
+
+// ---------- things that only look nice ----------
+
+interface TimedEffect {
+  secondsLeft: number;
+  totalSeconds: number;
+}
+
+export interface RingEffect extends Circle, TimedEffect {
+  kind: 'ring';
+  color: string;
+  isFilled: boolean;
+}
+
+export interface BellEffect extends Circle, TimedEffect {
+  kind: 'bell';
+}
+
+/** A fading copy of the player, left behind by a dodge. */
+export interface GhostEffect extends Position, TimedEffect {
+  kind: 'ghost';
+  isFacingLeft: boolean;
+}
+
+export interface ArcEffect extends TimedEffect {
+  kind: 'arc';
+  points: Point[];
+}
+
+export interface ParticleEffect extends Position {
+  kind: 'particle';
+  height: number;
+  velocityX: number;
+  velocityY: number;
+  velocityZ: number;
+  secondsLeft: number;
+  color: string;
+}
+
+export type Effect = RingEffect | BellEffect | GhostEffect | ArcEffect | ParticleEffect;
+
+/** A number or word that floats up. */
+export interface FloatingText extends Position {
+  height: number;
+  text: string | number;
+  secondsLeft: number;
+  isCritical?: boolean;
+  isHealing?: boolean;
+}
+
+/** How a hit on an enemy behaves. */
+export interface HitOptions {
+  /** What the run log calls it. */
+  source?: string;
+  /** Cannot be critical, and triggers no item effects. */
+  isRaw?: boolean;
+  /** The damage already includes the player's bonuses. */
+  ignoresBonuses?: boolean;
+  knockbackX?: number;
+  knockbackY?: number;
+  /** Only for explosions: how hard they push things away, and how long they stun. */
+  pushForce?: number;
+  stunSeconds?: number;
+}

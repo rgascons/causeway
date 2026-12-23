@@ -1,0 +1,83 @@
+# Architecture
+
+Causeway is a single page. Modules import each other directly, there is no framework, and the current run is one plain object that everything reads and changes.
+
+## The main loop
+
+[`src/main.ts`](../src/main.ts) runs once per screen refresh:
+
+```mermaid
+flowchart LR
+  input[Read input] --> tick[Update the game<br>in fixed ticks] --> effects[Update effects<br>and camera] --> draw[Draw] --> hud[Update the page<br>10 times a second]
+```
+
+The game moves in ticks of exactly 1/60 second, however fast the screen is. A slow frame runs several ticks, and a fast one may run none. This way the game plays the same everywhere, and tests and bots can play it without a screen.
+
+[`src/game/update.ts`](../src/game/update.ts) is one tick, and the best place to start reading. It calls every system in a fixed order. **The order matters:** moving a step can change how hard the game is.
+
+## State
+
+The run lives in one object, `state`, exported by [`src/game/state.ts`](../src/game/state.ts). Its fields are explained in [`src/types/run.ts`](../src/types/run.ts).
+
+- Any system may read and change it. Only `startRun` replaces it.
+- `enterStage` in [`src/game/run.ts`](../src/game/run.ts) resets the part that belongs to one map.
+- `state.totals` holds the player's stats after all bonuses. It is worked out from what they own, so call `recalculateTotals` after changing any of that.
+- Times that end in `Seconds` or `Cooldown` count down. Those that end in `At` or `Until` are moments on the run's clock, `state.time`.
+
+What outlasts a run, gold and permanent upgrades, is in [`src/save/bank.ts`](../src/save/bank.ts).
+
+## Layers
+
+| Layer                             | May change the run?                              |
+| --------------------------------- | ------------------------------------------------ |
+| `types`, `core`, `data`, `tuning` | No. Descriptions, helpers and numbers            |
+| `game`, `enemies`, `world`        | Yes. This is the game                            |
+| `draw`                            | No. It only shows what is there                  |
+| `ui`                              | Only through what the player chooses in a dialog |
+| `save`                            | Only the run's log                               |
+
+Systems import each other in circles in a few places: hurting the player can end the run, which opens a dialog, which can start a run. That is fine as long as a module only _uses_ the others inside functions, and not while it is loading.
+
+## Coordinates
+
+There are three systems of coordinates:
+
+- **Ground:** `x` and `y` on the flat map. All rules use these. One unit is about one pixel at normal zoom.
+- **Screen:** pixels on the canvas. `toScreen` in [`src/draw/view.ts`](../src/draw/view.ts) turns the ground into the tilted view.
+- **Input:** the direction the player presses, as seen on screen. `screenToGround` in [`src/game/dodge.ts`](../src/game/dodge.ts) turns it back.
+
+## Maps
+
+[`src/world/map.ts`](../src/world/map.ts) builds a map from _capsules_: thick lines with rounded ends. Together they are the ground. Gates, shrines, obstacles and scenery are placed on and around them.
+
+Then a grid is laid over it. Several times a second, [`src/world/paths.ts`](../src/world/paths.ts) spreads out from the player's cell and notes how many steps away every other cell is. Monsters simply walk to a neighbor with fewer steps, so finding the way costs the same for ten monsters as for a hundred.
+
+## Monsters
+
+- [`horde.ts`](../src/enemies/horde.ts) fills each zone with sleeping groups, and sends ambushes and the drowned.
+- [`director.ts`](../src/enemies/director.ts) saves up credits over time and spends them on roaming elite packs.
+- [`enemies.ts`](../src/enemies/enemies.ts) moves everyone. What only some of them do is in `leaps.ts`, `acolyte.ts` and `modifiers.ts`.
+- [`boss.ts`](../src/enemies/boss.ts) runs the boss fight, and [`boss-attacks.ts`](../src/enemies/boss-attacks.ts) is a state machine with one function per state.
+
+## Drawing
+
+[`src/draw/draw.ts`](../src/draw/draw.ts) paints from the ground up: water, path, warnings and shadows, then everything that stands up from back to front, then things in the air, and labels last.
+
+Characters are built from simple blocks in [`sprite-painters.ts`](../src/draw/sprite-painters.ts). Each look is painted once and kept as a picture.
+
+## Dialogs
+
+Every menu is some HTML plus a list of actions by key; see [`src/ui/dialog.ts`](../src/ui/dialog.ts). Buttons name their key in `data-action`. While a dialog is open, the game stands still.
+
+## Running the TypeScript
+
+There is no build step while developing. The browser asks the local server for `/js/main.js`, and [`tools/server.ts`](../tools/server.ts) removes the types from `src/main.ts` as it sends it. Node runs the tests and tools the same way.
+
+This only works for TypeScript that disappears when its types are removed, so features like `enum` are not allowed. The compiler checks this (`erasableSyntaxOnly`).
+
+## Tests and bots
+
+[`tools/fake-browser.ts`](../tools/fake-browser.ts) pretends to be a page, so the real game runs in Node. Two things build on that:
+
+- **Tests** in `test/` check the rules, maps, saves and the local server.
+- **The bot** in `tools/bot/` plays whole runs. `npm run simulate` uses it to compare balance, and the tests use it to make sure that nothing gets stuck.

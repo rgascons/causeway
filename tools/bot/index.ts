@@ -1,0 +1,107 @@
+/**
+ * A bot that plays whole runs, to check balance and to find crashes.
+ *
+ * It reacts faster than people do but reads orbs badly, so compare its results with each other
+ * rather than with a person's.
+ */
+import '../fake-browser.ts';
+import type { BossFight } from '../../src/types/index.ts';
+import type { BotOptions } from './options.ts';
+
+// the game needs the fake page, so it can only be loaded after that
+await import('../../src/main.ts');
+const { camera } = await import('../../src/draw/view.ts');
+const { updateEffects } = await import('../../src/game/effects.ts');
+const { readyEvolutions } = await import('../../src/game/evolutions.ts');
+const { createSampleBuild, startPractice } = await import('../../src/game/practice.ts');
+const { startRun } = await import('../../src/game/run.ts');
+const game = await import('../../src/game/state.ts');
+const { TICK_SECONDS, updateGame } = await import('../../src/game/update.ts');
+const { replaceBank } = await import('../../src/save/bank.ts');
+const { BossFighter } = await import('./boss-fight.ts');
+const { answerDialog } = await import('./menus.ts');
+const { crossMap, walkThroughCamp } = await import('./travel.ts');
+
+export type { BotOptions };
+
+/** A bot that is still playing after this long is stuck. */
+const MAX_RUN_SECONDS = 2700;
+
+function startBotRun(options: BotOptions) {
+  replaceBank({ gold: 0, upgrades: { ...options.upgrades } });
+  if (options.startsAtBoss || options.startsAtCamp) {
+    startPractice(createSampleBuild(options.startsAtBoss), options.startsAtBoss);
+  } else {
+    startRun();
+  }
+  const { state } = game;
+  if (options.powers) {
+    state.powers = { ...options.powers };
+    for (const id of readyEvolutions()) {
+      state.evolutions[id] = true;
+    }
+  }
+  if (options.canEvolve === false) {
+    state.evolutions = {};
+  }
+}
+
+function playTick(options: BotOptions, fighter: InstanceType<typeof BossFighter>) {
+  const { state } = game;
+  const { hero, bossFight } = state;
+  if (state.map.isCamp) {
+    walkThroughCamp();
+  } else if (bossFight && !bossFight.isWon) {
+    fighter.act(bossFight);
+  } else {
+    crossMap(options);
+  }
+
+  const healthBefore = hero.health;
+  updateGame(TICK_SECONDS);
+  const healthLost = healthBefore - hero.health;
+  if (healthLost > 0 && !state.isOver) {
+    hero.health += healthLost * (options.damageForgiven ?? 0);
+  }
+  updateEffects(TICK_SECONDS);
+  camera.x = hero.x;
+  camera.y = hero.y;
+}
+
+function summarizeBossFight(fight: BossFight, time: number) {
+  return {
+    isWon: fight.isWon,
+    seconds: (fight.isWon ? fight.endedAt : time) - fight.startedAt,
+  };
+}
+
+/** Plays one run from start to finish. */
+export function playRun(options: BotOptions = {}) {
+  startBotRun(options);
+  const { state } = game;
+  const fighter = new BossFighter(options);
+  while (!state.isOver && state.time < MAX_RUN_SECONDS) {
+    if (state.dialogActions) {
+      answerDialog(options);
+    } else {
+      playTick(options, fighter);
+    }
+  }
+  const { record, bossFight } = state;
+  return {
+    isWon: record.result === 'won',
+    /** False if it got stuck. */
+    isFinished: state.isOver,
+    stage: state.stage,
+    level: state.level,
+    seconds: state.time,
+    goldKept: record.goldKept ?? 0,
+    maps: record.maps,
+    evolutions: record.events
+      .filter(({ kind }) => kind === 'evolve')
+      .map(({ picked, level }) => ({ id: String(picked), level: Number(level) })),
+    bossFight: bossFight && summarizeBossFight(bossFight, state.time),
+  };
+}
+
+export type BotRun = ReturnType<typeof playRun>;

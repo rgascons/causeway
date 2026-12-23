@@ -1,28 +1,47 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Causeway prototype</title>
-<meta name="claude:search" content="A playable prototype of an isometric horde roguelite in plain shapes. You cross a ruined causeway while attacks fire automatically, kill blue and yellow elites for items and gold, evolve powers by pairing them, choose your way through five maps, and bank gold for permanent upgrades. Dark teal water, pale stone, survivors-like action game.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<canvas id="c" aria-label="Game view"></canvas>
-<div id="hud">
-  <div id="xp"><i></i></div>
-  <div id="top">
-    <div><div class="hp"><i></i><b></b></div><div id="lvl"></div></div>
-    <div id="road"></div>
-    <div id="right"><div id="stats"></div><button id="pause" aria-label="Pause">Pause</button></div>
-  </div>
-  <div id="boss" hidden><b></b><div><i></i></div></div>
-  <div id="msg" role="status"></div>
-  <button id="dodge" aria-label="Dodge">Dodge</button>
-  <div id="bar"><div id="pw"></div><div id="it"></div></div>
-</div>
-<div id="modal"></div>
-<script type="module" src="js/main.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Causeway</title>
+    <meta
+      name="claude:search"
+      content="An isometric horde roguelite in plain shapes. You cross a ruined causeway while attacks fire automatically, kill blue and yellow elites for items and gold, evolve powers by pairing them, choose your way through five maps, and bank gold for permanent upgrades. Dark teal water, pale stone, survivors-like action game."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600&display=swap"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body class="is-loading">
+    <canvas id="game-canvas" aria-label="Game view"></canvas>
+    <div id="hud">
+      <div id="xp-bar"><i></i></div>
+      <div id="top-bar">
+        <div>
+          <div class="health-bar"><i></i><b></b></div>
+          <div id="stage-info"></div>
+        </div>
+        <div id="progress-bar"></div>
+        <div id="top-right">
+          <div id="run-info"></div>
+          <button id="pause-button" aria-label="Pause">Pause</button>
+        </div>
+      </div>
+      <div id="boss-bar" hidden>
+        <b></b>
+        <div><i></i></div>
+      </div>
+      <div id="message" role="status"></div>
+      <button id="dodge-button" aria-label="Dodge">Dodge</button>
+      <div id="loadout-bar">
+        <div id="power-icons"></div>
+        <div id="item-icons"></div>
+      </div>
+    </div>
+    <div id="dialog"></div>
+    <script type="module" src="js/main.js"></script>
+  </body>
 </html>

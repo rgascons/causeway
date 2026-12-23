@@ -1,0 +1,63 @@
+# Adding content
+
+Start by adding the new name to its list in [`src/types/ids.ts`](../src/types/ids.ts). Then run `npm run typecheck`: it points at most of the places that have to know about it. The rest is listed here.
+
+Try things out with "Practice the last two maps" and "Fight the boss" on the start screen, and run `npm run simulate` before and after if balance could change.
+
+## A power
+
+1. Add its id to `PowerId`.
+2. Describe it in [`src/data/powers.ts`](../src/data/powers.ts).
+3. Make it work in [`src/game/powers.ts`](../src/game/powers.ts). A power that fires now and then goes into `POWER_CASTS`. One that is always there gets its own function, called from `updatePowers`.
+
+Multiply sizes by `state.totals.area`. Hurt monsters with `damageEnemy` or `explode`, which take care of bonuses, critical hits and item effects, and pass a `source` so that the run log knows what did it.
+
+## An evolution
+
+1. Add the power's id to `EvolutionId`. An evolution goes by the name of the power it came from.
+2. Add its partner and texts to [`src/data/evolutions.ts`](../src/data/evolutions.ts).
+3. Put its effect in [`src/game/evolutions.ts`](../src/game/evolutions.ts), and call it where the power checks `state.evolutions`.
+
+## An item effect
+
+1. Add its id to `SpecialId`.
+2. Describe it in `SPECIAL_EFFECTS` in [`src/data/items.ts`](../src/data/items.ts), with its strength on blue and on yellow items.
+3. Read `state.totals.<id>` where it should matter. It is the strength of the effect, or `undefined` if the player does not wear it.
+
+## A curse or a boon
+
+1. Add its id to `CurseId` or `BoonId`.
+2. Describe it in [`src/data/routes.ts`](../src/data/routes.ts). A boon that only gives `bonuses` is done now.
+3. For anything else, check `hasRouteEffect('<id>')` where it should matter.
+4. If a boon would simply cancel a curse, add the pair to `CONFLICTING_BOONS`.
+
+## A monster
+
+1. Add its id to `HordeKind`.
+2. Give it numbers in [`src/data/monsters.ts`](../src/data/monsters.ts). If it leaps, add its leap to `LEAP_TYPES` as well.
+3. Paint it in [`src/draw/sprite-painters.ts`](../src/draw/sprite-painters.ts).
+4. Let it appear, in [`src/enemies/horde.ts`](../src/enemies/horde.ts).
+5. If it does more than walk at the player, add that to [`src/enemies/enemies.ts`](../src/enemies/enemies.ts).
+
+## A place
+
+1. Add its id to `MapTileId`.
+2. Describe it in [`src/data/tiles.ts`](../src/data/tiles.ts): the width and bends of its path, its obstacles and its colors.
+3. A new floor pattern also needs a painter in [`src/draw/tiles.ts`](../src/draw/tiles.ts).
+
+The map tests pick up new places by themselves, and check that the player can always get through.
+
+## A permanent upgrade
+
+1. Add its id to `UpgradeId`.
+2. Describe it in [`src/data/upgrades.ts`](../src/data/upgrades.ts).
+3. Give it a stored name in `STORED_UPGRADE_NAMES` in [`src/save/bank.ts`](../src/save/bank.ts). Choose well: it [can never change](saves.md).
+
+The upgrade screen has keys for ten upgrades, which are all in use. An eleventh needs a new way to choose it with the keyboard.
+
+## A boss attack
+
+1. Add its id to `BossAttackId`, and a name for each of its steps to `BossState` in [`src/types/entities.ts`](../src/types/entities.ts).
+2. In [`src/enemies/boss-attacks.ts`](../src/enemies/boss-attacks.ts), add how it begins to `BOSS_ATTACKS`, and what happens in each state to `STATE_UPDATES`.
+3. Add it to the bag in `refillAttackBag`.
+4. Mark where it will land. `fight.hazards` are drawn without any more work; anything else goes into [`src/draw/boss.ts`](../src/draw/boss.ts).

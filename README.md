@@ -1,32 +1,74 @@
 # Causeway
 
-An isometric, act-based horde roguelite for the browser. Plain JavaScript and canvas: no libraries and no build step.
+An isometric, act-based horde roguelite for the browser. Your attacks fire on their own; where you stand and when you move is up to you. Cross five ruined maps, fight through the elites at every gate, evolve your powers, and beat the Drowned Bellringer.
 
-- **Play locally:** `npm start`, then open http://localhost:8791. Opening `index.html` directly won't work, because browsers only load separate script files from a server.
-- **Saves:** played locally, your gold, upgrades and run logs are files in `saves/`, which git ignores. They are separate from your online save. Copy that folder to back them up, or delete it to start over.
-- **Check the balance:** `npm run sim` has bots play a few setups and prints how they did. Options are listed at the top of `tools/bot.mjs`.
-- **Play online:** https://claude.ai/artifact/TMP41svAV3oFEUdabXwXos
-- **Design doc:** https://claude.ai/artifact/661irTxzGTBuPUcTmBdYci
+Written in TypeScript and drawn on a plain canvas, with no libraries in the game itself.
 
-## Where things are
+![The player surrounded by a crowd of monsters and a yellow elite in the sunken church](docs/images/crowd.png)
 
-| To change... | Look in |
-| --- | --- |
-| Difficulty, speeds, prices | `js/tuning.js` |
-| Names, texts and numbers of powers, evolutions, items, curses, tilesets | `js/data/` |
-| What powers do | `js/casting.js`, and `js/evolutions.js` once evolved |
-| Monsters: spawning, movement, attacks, the boss | `js/enemies/` |
-| Damage, dodging, drops | `js/combat.js`, `js/hero.js`, `js/loot.js` |
-| Map layout, gates, shrines, fire | `js/world/` |
-| Menus and what is on screen | `js/ui/` and `css/style.css` |
-| How it looks | `js/draw/` |
-| Permanent upgrades and saved gold | `js/bank.js` |
+## Playing
 
-`js/step.js` is the best place to start reading: it runs 60 times a second and calls everything else in order. The current run lives in one object, `S`, from `js/state.js`.
+You need [Node.js](https://nodejs.org) 22.18 or newer. There is nothing to install or build:
 
-## Adding things
+```sh
+npm start
+```
 
-- **A power:** describe it in `js/data/powers.js`, then add what it does to `CAST` in `js/casting.js`.
-- **An evolution:** add its recipe to `js/data/evolutions.js`, then its effect to `js/evolutions.js`.
-- **A tileset:** add it to `js/data/tiles.js`. A new floor pattern also needs a few lines in `js/draw/tiles.js`.
-- **A release:** raise `VERSION` in `js/log.js`, so run logs show which version was played.
+Then open <http://localhost:8791>.
+
+| Control                               | What it does                                                     |
+| ------------------------------------- | ---------------------------------------------------------------- |
+| WASD, arrow keys, or hold and drag    | Move                                                             |
+| Space, or the button on touch screens | Dodge: nothing can hurt you during it, then it needs 2.5 seconds |
+| P or Escape                           | Pause                                                            |
+| M                                     | Turn the sound off or on                                         |
+
+Gold you bring back from a run buys permanent upgrades. Your progress and a log of each run are kept as files in `saves/`, which git ignores. Copy that folder to back them up, or delete it to start over.
+
+The rules are explained in [docs/gameplay.md](docs/gameplay.md).
+
+![The boss fight against the Drowned Bellringer](docs/images/boss.png)
+
+## Developing
+
+```sh
+npm install      # the compiler, linter and formatter; the game itself needs none of them
+npm run check    # everything that has to pass before a change is merged
+```
+
+| Command            | What it does                                                         |
+| ------------------ | -------------------------------------------------------------------- |
+| `npm start`        | Runs the game on this computer. Reload the page to see a change.     |
+| `npm run check`    | Types, lint rules, formatting and tests                              |
+| `npm test`         | Only the tests                                                       |
+| `npm run format`   | Formats every file                                                   |
+| `npm run simulate` | Lets bots play for a while and prints how they did, to check balance |
+| `npm run build`    | Makes `dist/`: plain JavaScript that any web host can serve          |
+
+### Where things are
+
+| Folder          | What is in it                                                       |
+| --------------- | ------------------------------------------------------------------- |
+| `src/tuning.ts` | The numbers behind the difficulty, pace and prices                  |
+| `src/data/`     | Names, texts and numbers of powers, items, monsters, maps and so on |
+| `src/game/`     | The rules: a run, the player, damage, powers, evolutions, drops     |
+| `src/enemies/`  | What monsters, elites and the boss do, and when they appear         |
+| `src/world/`    | Building maps, finding the way, gates, shrines, fire and the camp   |
+| `src/draw/`     | Everything on the canvas                                            |
+| `src/ui/`       | Menus and everything around the canvas, styled by `css/style.css`   |
+| `src/save/`     | Banked gold, permanent upgrades and run logs                        |
+| `src/types/`    | What every object in the game is made of                            |
+| `tools/`        | The local server, the build, and the bot that plays the game        |
+| `test/`         | The tests                                                           |
+
+### Documentation
+
+- [Architecture](docs/architecture.md): how the parts fit together, and what happens in one frame
+- [Adding content](docs/adding-content.md): new powers, evolutions, items, monsters, maps and more
+- [Saves](docs/saves.md): what is stored, and the promises that keep old saves working
+- [Contributing](CONTRIBUTING.md): how to propose a change, and the code style
+- [Changelog](CHANGELOG.md)
+
+## License
+
+[MIT](LICENSE). The fonts, [Alegreya Sans](https://fonts.google.com/specimen/Alegreya+Sans) and [Grenze Gotisch](https://fonts.google.com/specimen/Grenze+Gotisch), are loaded from Google Fonts and have their own open license.

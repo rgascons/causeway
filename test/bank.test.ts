@@ -1,0 +1,145 @@
+/** Banked gold and permanent upgrades. A mistake here costs players real progress. */
+import './helpers.ts';
+import assert from 'node:assert/strict';
+import { beforeEach, describe, test } from 'node:test';
+import { keysOf } from '../src/core/utils.ts';
+import { upgradeRankPrice, UPGRADES } from '../src/data/upgrades.ts';
+import type { Store, Upgrades } from '../src/types/index.ts';
+
+const bankModule = await import('../src/save/bank.ts');
+const { setStore } = await import('../src/save/store.ts');
+const { loadBank, nextRankPrice, pricePaidFor, replaceBank, saveBank } = bankModule;
+
+type Documents = Record<string, Record<string, unknown>>;
+
+/** A store that keeps its documents in memory. */
+function createMemoryStore(documents: Documents = {}) {
+  const writtenPaths: string[] = [];
+  const store: Store = {
+    doc: (path) => ({
+      get: async () => ({ exists: path in documents, data: () => documents[path] }),
+      set: async (data) => {
+        documents[path] = structuredClone(data) as Record<string, unknown>;
+        writtenPaths.push(path);
+      },
+    }),
+  };
+  return { store, documents, writtenPaths };
+}
+
+const allUpgradesAtMaximum: Upgrades = Object.fromEntries(
+  keysOf(UPGRADES).map((id) => [id, UPGRADES[id].maxRank]),
+);
+
+beforeEach(() => replaceBank({ gold: 0, upgrades: {} }));
+
+describe('prices', () => {
+  test('ranks cost 1, 3, 6, 10 and 15 times the first', () => {
+    const prices = [1, 2, 3, 4, 5].map((rank) => upgradeRankPrice('damage', rank));
+    const multiples = prices.map((price) => price / UPGRADES.damage.basePrice);
+    assert.deepEqual(multiples, [1, 3, 6, 10, 15]);
+  });
+
+  test('the whole shop costs 51,000 gold', () => {
+    replaceBank({ gold: 0, upgrades: allUpgradesAtMaximum });
+    const total = keysOf(UPGRADES).reduce((sum, id) => sum + pricePaidFor(id), 0);
+    assert.equal(total, 51000);
+  });
+
+  test('a refund pays back exactly what the ranks cost', () => {
+    let paid = 0;
+    for (let rank = 1; rank <= UPGRADES.health.maxRank; rank++) {
+      paid += nextRankPrice('health');
+      bankModule.bank.upgrades.health = rank;
+      assert.equal(pricePaidFor('health'), paid);
+    }
+  });
+});
+
+// The stored bank is only read once per page, so these share one page and run in this order.
+describe('loading and saving', () => {
+  test('nothing is written before the stored bank has been read', async () => {
+    const { store, writtenPaths } = createMemoryStore({ 'save/bank': { gold: 500, up: {} } });
+    setStore(store);
+    await saveBank();
+    assert.deepEqual(writtenPaths, []);
+  });
+
+  test('a bank that cannot be read is left alone', async () => {
+    let hasWritten = false;
+    setStore({
+      doc: () => ({
+        get: () => Promise.reject(new Error('offline')),
+        set: async () => {
+          hasWritten = true;
+        },
+      }),
+    });
+    await loadBank();
+    await saveBank();
+    assert.equal(hasWritten, false);
+    assert.equal(bankModule.isBankLoaded, false);
+  });
+
+  test('loads every upgrade by its stored name, up to its maximum, and adds gold owed', async () => {
+    // these short names are in everyone's saves, so this list must never change
+    const storedRanks = {
+      dmg: 1,
+      hp: 99,
+      cd: 2,
+      area: 1,
+      spd: 1,
+      regen: 3,
+      gold: 1,
+      xp: 2,
+      head: 1,
+      wind: 1,
+    };
+    const { store } = createMemoryStore({
+      'save/bank': { gold: 500, up: storedRanks, got: '' },
+      'save/owed': { id: 'refund-1', gold: 40 },
+    });
+    setStore(store);
+    await loadBank();
+
+    const { bank, isBankLoaded } = bankModule;
+    assert.equal(isBankLoaded, true);
+    assert.equal(bank.gold, 540);
+    assert.deepEqual(bank.upgrades, {
+      damage: 1,
+      health: UPGRADES.health.maxRank,
+      cooldown: 2,
+      area: 1,
+      speed: 1,
+      regeneration: 3,
+      gold: 1,
+      xp: 2,
+      headStart: 1,
+      secondWind: 1,
+    });
+    assert.equal(bank.lastPaymentId, 'refund-1', 'remembers the payment, so it is paid once');
+
+    await loadBank();
+    assert.equal(bank.gold, 540, 'loading again adds nothing');
+  });
+
+  test('saves upgrades under their stored names', async () => {
+    const { store, documents } = createMemoryStore();
+    setStore(store);
+    replaceBank({ gold: 7, upgrades: { damage: 2, secondWind: 1 }, lastPaymentId: 'refund-1' });
+    await saveBank();
+    const { at, ...saved } = documents['save/bank'];
+    assert.deepEqual(saved, { gold: 7, up: { dmg: 2, wind: 1 }, got: 'refund-1' });
+    assert.equal(typeof at, 'number');
+  });
+
+  test('a save made during another save is not lost', async () => {
+    const { store, documents } = createMemoryStore();
+    setStore(store);
+    bankModule.bank.gold = 1;
+    const firstSave = saveBank();
+    bankModule.bank.gold = 2;
+    await Promise.all([firstSave, saveBank()]);
+    assert.equal(documents['save/bank'].gold, 2);
+  });
+});

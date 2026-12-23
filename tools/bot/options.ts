@@ -1,0 +1,27 @@
+/** The settings of the bot. */
+import type { Powers, Upgrades } from '../../src/types/index.ts';
+
+/** How the bot starts, and how well it plays. Everything is optional. */
+export interface BotOptions {
+  /** Start at the boss, or at the camp, with a sample build. */
+  startsAtBoss?: boolean;
+  startsAtCamp?: boolean;
+  /** Permanent upgrades, and powers to start with. */
+  upgrades?: Upgrades;
+  powers?: Powers;
+  /** Set to false to never evolve a power. */
+  canEvolve?: boolean;
+
+  /** Share of all damage that is given back, from 0 to 1. Makes up for what the bot cannot do. */
+  damageForgiven?: number;
+  /** Chance to dodge an attack in time. */
+  dodgeChance?: number;
+  /** Chance to notice each of the boss's warnings at all. */
+  noticeChance?: number;
+  /** Fight up close. */
+  staysClose?: boolean;
+  /** Always heal when a level-up offers it. */
+  alwaysHeals?: boolean;
+  /** Powers and stats to pick whenever they are offered, best first. */
+  favorites?: string[];
+}

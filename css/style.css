@@ -1,3 +1,7 @@
+/* Styles for the page around the game. The game itself is drawn on a canvas by src/draw/. */
+
+/* ---------- Colors ---------- */
+
 :root {
   color-scheme: dark;
   --bg: #0f2a2a;
@@ -10,17 +14,37 @@
   --hot: #ff6b4a;
   --xp: #7be0a3;
 }
-* { box-sizing: border-box; min-width: 0; }
-html,body { height: 100%; }
+
+/* ---------- The page ---------- */
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 500 16px/1.4 "Alegreya Sans",system-ui,sans-serif;
+  font:
+    500 16px/1.4 'Alegreya Sans',
+    system-ui,
+    sans-serif;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* until the fonts are there; see src/ui/fonts.ts */
+.is-loading > * {
+  visibility: hidden;
+}
+
 canvas {
   position: fixed;
   inset: 0;
@@ -29,25 +53,61 @@ canvas {
   display: block;
   touch-action: none;
 }
-#hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; }
-#xp { height: 8px; background: #0a1d1d; }
-#xp i { display: block; height: 100%; width: 0; background: var(--xp); }
-#top {
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- Always on screen: XP, health, progress, time ---------- */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
+
+#xp-bar {
+  height: 8px;
+  background: #0a1d1d;
+}
+
+#xp-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--xp);
+}
+
+#top-bar {
   display: grid;
-  grid-template-columns: minmax(0,210px) minmax(0,1fr) auto;
+  grid-template-columns: minmax(0, 210px) minmax(0, 1fr) auto;
   gap: 16px;
   padding: 10px 16px;
   align-items: start;
 }
-.hp {
+
+.health-bar {
   height: 20px;
   background: #0a1d1d;
   border-radius: 4px;
   overflow: hidden;
   position: relative;
 }
-.hp i { display: block; height: 100%; background: var(--hot); }
-.hp b {
+
+.health-bar i {
+  display: block;
+  height: 100%;
+  background: var(--hot);
+}
+
+.health-bar b {
   position: absolute;
   inset: 0;
   text-align: center;
@@ -55,17 +115,25 @@ canvas {
   line-height: 20px;
   text-shadow: 0 1px 2px #000;
 }
-#lvl {
-  white-space: pre-line;
+
+#stage-info {
   line-height: 1.25;
   font-weight: 800;
   font-size: 15px;
   margin-top: 2px;
   text-shadow: 0 1px 3px #000;
 }
-#road { height: 20px; position: relative; max-width: 420px; width: 100%; justify-self: center; }
-#road::before {
-  content: "";
+
+#progress-bar {
+  height: 20px;
+  position: relative;
+  max-width: 420px;
+  width: 100%;
+  justify-self: center;
+}
+
+#progress-bar::before {
+  content: '';
   position: absolute;
   left: 0;
   right: 0;
@@ -74,7 +142,8 @@ canvas {
   background: #f3ead855;
   border-radius: 2px;
 }
-#road span {
+
+#progress-bar span {
   position: absolute;
   top: 3px;
   width: 5px;
@@ -83,8 +152,12 @@ canvas {
   background: var(--yellow);
   border-radius: 1px;
 }
-#road span.open { background: #f3ead866; }
-#road .boss {
+
+#progress-bar span.open {
+  background: #f3ead866;
+}
+
+#progress-bar .boss {
   background: var(--hot);
   width: 13px;
   height: 13px;
@@ -92,7 +165,8 @@ canvas {
   margin-left: -2px;
   transform: rotate(45deg);
 }
-#road em {
+
+#progress-bar em {
   position: absolute;
   top: 4px;
   width: 13px;
@@ -102,17 +176,55 @@ canvas {
   background: var(--hot);
   border: 2px solid var(--ink);
 }
-#stats {
+
+#run-info {
   text-align: right;
   font-weight: 700;
   text-shadow: 0 1px 3px #000;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
-#stats .g { color: var(--yellow); }
-#boss { width: min(520px,calc(100% - 32px)); margin: 4px auto 0; text-align: center; }
-#boss b { font: 600 24px/1.1 "Grenze Gotisch",serif; text-shadow: 0 2px 5px #000; }
-#boss div {
+
+#run-info .gold {
+  color: var(--yellow);
+}
+
+#top-right {
+  text-align: right;
+}
+
+#pause-button {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 0 0 0 24px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 15px/1 inherit;
+  font-family: inherit;
+  text-shadow: 0 1px 3px #000;
+}
+
+#pause-button:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+/* ---------- The boss's health ---------- */
+
+#boss-bar {
+  width: min(520px, calc(100% - 32px));
+  margin: 4px auto 0;
+  text-align: center;
+}
+
+#boss-bar b {
+  font:
+    600 24px/1.1 'Grenze Gotisch',
+    serif;
+  text-shadow: 0 2px 5px #000;
+}
+
+#boss-bar div {
   height: 14px;
   margin-top: 3px;
   background: #0a1d1d;
@@ -120,9 +232,16 @@ canvas {
   overflow: hidden;
   position: relative;
 }
-#boss i { display: block; height: 100%; background: #e2502f; }
-#boss div::before,#boss div::after {
-  content: "";
+
+#boss-bar i {
+  display: block;
+  height: 100%;
+  background: #e2502f;
+}
+
+#boss-bar div::before,
+#boss-bar div::after {
+  content: '';
   position: absolute;
   top: 0;
   bottom: 0;
@@ -130,17 +249,37 @@ canvas {
   left: 33.33%;
   background: #0a1d1d;
 }
-#boss div::after { left: 66.66%; }
-#msg {
+
+#boss-bar div::after {
+  left: 66.66%;
+}
+
+/* ---------- Messages ---------- */
+
+#message {
   margin: 8px auto;
-  font: 600 28px/1.1 "Grenze Gotisch",serif;
+  font:
+    600 28px/1.1 'Grenze Gotisch',
+    serif;
   text-shadow: 0 2px 6px #000;
   opacity: 0;
-  transition: opacity .3s;
+  transition: opacity 0.3s;
   text-align: center;
   padding: 0 16px;
 }
-#dodge {
+
+#message span {
+  display: block;
+  font:
+    700 18px/1.3 'Alegreya Sans',
+    sans-serif;
+  color: var(--yellow);
+  margin-top: 4px;
+}
+
+/* ---------- The dodge button, for touch screens ---------- */
+
+#dodge-button {
   display: none;
   position: absolute;
   right: 18px;
@@ -151,20 +290,22 @@ canvas {
   border: 3px solid var(--ink);
   background: #0a1d1da0;
   color: var(--ink);
-  font: 800 17px/1 "Alegreya Sans",sans-serif;
+  font:
+    800 17px/1 'Alegreya Sans',
+    sans-serif;
   pointer-events: auto;
   touch-action: none;
 }
-@media(pointer:coarse) {
-  #dodge { display: block; }
+
+@media (pointer: coarse) {
+  #dodge-button {
+    display: block;
+  }
 }
-#msg span {
-  display: block;
-  font: 700 18px/1.3 "Alegreya Sans",sans-serif;
-  color: var(--yellow);
-  margin-top: 4px;
-}
-#bar {
+
+/* ---------- Powers and items at the bottom ---------- */
+
+#loadout-bar {
   margin-top: auto;
   display: flex;
   flex-wrap: wrap;
@@ -172,8 +313,13 @@ canvas {
   padding: 12px 16px;
   justify-content: center;
 }
-#bar div { display: flex; gap: 5px; }
-.ic {
+
+#loadout-bar div {
+  display: flex;
+  gap: 5px;
+}
+
+.icon {
   width: 38px;
   height: 38px;
   border-radius: 6px;
@@ -183,19 +329,44 @@ canvas {
   position: relative;
   border: 2px solid #0000;
 }
-.ic svg { width: 24px; height: 24px; }
-.ic small {
+
+.icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.icon small {
   position: absolute;
   right: 2px;
   bottom: -2px;
   font-size: 13px;
   font-weight: 800;
-  text-shadow: 0 0 3px #000,0 0 3px #000;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000;
 }
-.ic.none { opacity: .45; }
-.ic.blue { border-color: var(--blue); }
-.ic.yellow { border-color: var(--yellow); }
-#modal {
+
+.icon.empty {
+  opacity: 0.45;
+}
+
+.icon.blue {
+  border-color: var(--blue);
+}
+
+.icon.yellow {
+  border-color: var(--yellow);
+}
+
+.icon.evolved {
+  border-color: var(--yellow);
+  box-shadow: 0 0 10px #ffd23f99;
+  background: #3a2c08;
+}
+
+/* ---------- Dialogs ---------- */
+
+#dialog {
   position: fixed;
   inset: 0;
   display: none;
@@ -204,19 +375,115 @@ canvas {
   padding: 16px;
   overflow: auto;
 }
-#modal.on { display: grid; }
-.box { width: min(760px,100%); text-align: center; }
-h1,h2 { font: 600 clamp(40px,8vw,64px)/1.02 "Grenze Gotisch",serif; margin: 0 0 8px; }
-h2 { font-size: 40px; }
-.box p { margin: 0 auto 16px; max-width: 54ch; color: var(--dim); }
-.box p b { color: var(--ink); }
+
+#dialog.is-open {
+  display: grid;
+}
+
+.dialog-box {
+  width: min(760px, 100%);
+  text-align: center;
+}
+
+h1,
+h2 {
+  font:
+    600 clamp(40px, 8vw, 64px)/1.02 'Grenze Gotisch',
+    serif;
+  margin: 0 0 8px;
+}
+
+h2 {
+  font-size: 40px;
+}
+
+.dialog-box p {
+  margin: 0 auto 16px;
+  max-width: 54ch;
+  color: var(--dim);
+}
+
+.dialog-box p b {
+  color: var(--ink);
+}
+
+.button {
+  font:
+    800 18px/1 'Alegreya Sans',
+    sans-serif;
+  min-height: 48px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hot);
+  color: #240a04;
+  margin: 4px;
+  cursor: pointer;
+}
+
+.button.secondary {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--ink);
+}
+
+h3 {
+  font-size: 17px;
+  margin: 14px 0 4px;
+}
+
+.gold,
+.cost {
+  color: var(--yellow);
+}
+
+.dialog-box p b.gold {
+  color: var(--yellow);
+}
+
+.cost {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.button-row .button {
+  font-size: 16px;
+  padding: 0 16px;
+}
+
+#dialog .dialog-box {
+  margin: auto;
+}
+
+.curse b,
+.curse-text {
+  color: #ff9a7e !important;
+}
+
+.boon b,
+.boon-text {
+  color: var(--xp) !important;
+}
+
+/* ---------- Cards ---------- */
+
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
   margin: 16px 0;
   text-align: left;
 }
+
 .card {
   background: var(--panel);
   border: 2px solid var(--line);
@@ -231,103 +498,239 @@ h2 { font-size: 40px; }
   position: relative;
   width: 100%;
 }
-button.card:hover,button.card:focus-visible {
+
+button.card:hover,
+button.card:focus-visible {
   border-color: var(--ink);
   outline: 0;
   background: #1d4543;
 }
-.card svg { width: 36px; height: 36px; position: absolute; right: 12px; top: 12px; }
-.card strong,.card>span:first-of-type { padding-right: 44px; }
-.card strong { display: block; font-size: 20px; line-height: 1.15; }
-.card span { color: var(--dim); display: block; }
-.card.blue { border-color: var(--blue); }
-.card.yellow { border-color: var(--yellow); }
-.card.blue strong { color: var(--blue); }
-.card.yellow strong { color: var(--yellow); }
-.go {
-  font: 800 18px/1 "Alegreya Sans",sans-serif;
-  min-height: 48px;
-  padding: 0 26px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--hot);
-  color: #240a04;
-  margin: 4px;
-  cursor: pointer;
+
+.card svg {
+  width: 36px;
+  height: 36px;
+  position: absolute;
+  right: 12px;
+  top: 12px;
 }
-.go.alt { background: var(--line); color: var(--ink); }
-.go:focus-visible { outline: 3px solid var(--ink); }
-button { cursor: pointer; }
-#right { text-align: right; }
-#pause {
-  pointer-events: auto;
-  min-height: 44px;
-  padding: 0 0 0 24px;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: 700 15px/1 inherit;
-  font-family: inherit;
-  text-shadow: 0 1px 3px #000;
+
+.card strong,
+.card > span:first-of-type {
+  padding-right: 44px;
 }
-#pause:focus-visible { outline: 2px solid var(--ink); }
-h3 { font-size: 17px; margin: 14px 0 4px; }
-.gold,.cost { color: var(--yellow); }
-.box p b.gold { color: var(--yellow); }
-.cost { margin-top: auto; padding-top: 8px; }
-.stats .card { text-align: center; align-items: center; }
-.stats .card strong { padding: 0; font-size: 24px; }
-.stats .card>span:first-of-type { padding: 0; }
-.card.rest {
+
+.card strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.card span {
+  color: var(--dim);
+  display: block;
+}
+
+.card.blue {
+  border-color: var(--blue);
+}
+
+.card.yellow {
+  border-color: var(--yellow);
+}
+
+.card.blue strong {
+  color: var(--blue);
+}
+
+.card.yellow strong {
+  color: var(--yellow);
+}
+
+.stat-cards .card {
+  text-align: center;
+  align-items: center;
+}
+
+.stat-cards .card strong {
+  padding: 0;
+  font-size: 24px;
+}
+
+.stat-cards .card > span:first-of-type {
+  padding: 0;
+}
+
+.card.heal {
   border-color: var(--hot);
   margin-bottom: 14px;
   text-align: center;
   align-items: center;
 }
-.card.rest strong { color: var(--hot); padding: 0; }
-.card.rest>span:first-of-type { padding: 0; }
-.row { display: flex; flex-wrap: wrap; justify-content: center; }
-.row .go { font-size: 16px; padding: 0 16px; }
-.one { grid-template-columns: minmax(0,320px); justify-content: center; }
-button:disabled { opacity: .45; cursor: default; }
-#modal .box { margin: auto; }
-.route>i {
+
+.card.heal strong {
+  color: var(--hot);
+  padding: 0;
+}
+
+.card.heal > span:first-of-type {
+  padding: 0;
+}
+
+.single-card {
+  grid-template-columns: minmax(0, 320px);
+  justify-content: center;
+}
+
+.route > i {
   display: block;
   height: 74px;
   margin: -14px -14px 12px;
   border-bottom: 8px solid;
   border-radius: 6px 6px 0 0;
 }
-.card.route strong,.card.route>span:first-of-type { padding-right: 0; }
-.curse,.boon { margin-top: 10px; }
-.curse b,.bad { color: #ff9a7e!important; }
-.boon b,.good { color: var(--xp)!important; }
-.box:has(.ups) { width: min(980px,100%); }
-.ups { grid-template-columns: repeat(auto-fit,minmax(168px,1fr)); }
-.ups .card strong { padding: 0; }
-.pips { display: flex!important; gap: 5px; margin: 10px 0 0; }
-.pips i { width: 13px; height: 13px; border: 2px solid var(--yellow); border-radius: 3px; }
-.pips .full { background: var(--yellow); }
-.wide { overflow-x: auto; }
-.box:has(.wide) { width: min(860px,100%); }
-table { margin: 16px auto; border-collapse: collapse; font-size: 17px; }
-td,th { padding: 5px 13px; border-bottom: 1px solid var(--line); }
-tbody th { text-align: left; font-weight: 500; color: var(--dim); }
-td { font-weight: 800; }
-dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 20px 0; }
-dt { color: var(--dim); }
-dd { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.1; }
-@media(max-width:560px) {
-  #top { grid-template-columns: minmax(0,1fr) auto; }
-  #road { grid-row: 2; grid-column: 1/3; }
-  .ic { width: 33px; height: 33px; }
-  .cards { gap: 8px; margin: 10px 0; }
-  .card { padding: 10px; }
-  h2 { font-size: 32px; }
+
+.card.route strong,
+.card.route > span:first-of-type {
+  padding-right: 0;
 }
-.ic.evo { border-color: var(--yellow); box-shadow: 0 0 10px #ffd23f99; background: #3a2c08; }
-.card .hint { display: block; margin-top: 8px; color: var(--yellow); font-style: normal; font-size: 15px; line-height: 1.25; }
-.card.evolve { border-color: var(--yellow); background: #3a2c08; box-shadow: 0 0 22px #ffd23f55; }
-.card.evolve strong { color: var(--yellow); }
-.card.evolve span { color: var(--ink); }
-button.card.evolve:hover,button.card.evolve:focus-visible { border-color: var(--ink); background: #4d3b0c; }
+
+.curse,
+.boon {
+  margin-top: 10px;
+}
+
+.card .hint {
+  display: block;
+  margin-top: 8px;
+  color: var(--yellow);
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.card.evolution {
+  border-color: var(--yellow);
+  background: #3a2c08;
+  box-shadow: 0 0 22px #ffd23f55;
+}
+
+.card.evolution strong {
+  color: var(--yellow);
+}
+
+.card.evolution span {
+  color: var(--ink);
+}
+
+button.card.evolution:hover,
+button.card.evolution:focus-visible {
+  border-color: var(--ink);
+  background: #4d3b0c;
+}
+
+/* ---------- The upgrade screen ---------- */
+
+.dialog-box:has(.upgrade-cards) {
+  width: min(980px, 100%);
+}
+
+.upgrade-cards {
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+}
+
+.upgrade-cards .card strong {
+  padding: 0;
+}
+
+.pips {
+  display: flex !important;
+  gap: 5px;
+  margin: 10px 0 0;
+}
+
+.pips i {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--yellow);
+  border-radius: 3px;
+}
+
+.pips .full {
+  background: var(--yellow);
+}
+
+/* ---------- The result screen ---------- */
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.dialog-box:has(.table-wrapper) {
+  width: min(860px, 100%);
+}
+
+table {
+  margin: 16px auto;
+  border-collapse: collapse;
+  font-size: 17px;
+}
+
+td,
+th {
+  padding: 5px 13px;
+  border-bottom: 1px solid var(--line);
+}
+
+tbody th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--dim);
+}
+
+td {
+  font-weight: 800;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+dt {
+  color: var(--dim);
+}
+
+dd {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 560px) {
+  #top-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #progress-bar {
+    grid-row: 2;
+    grid-column: 1/3;
+  }
+  .icon {
+    width: 33px;
+    height: 33px;
+  }
+  .cards {
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .card {
+    padding: 10px;
+  }
+  h2 {
+    font-size: 32px;
+  }
+}

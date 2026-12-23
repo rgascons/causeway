@@ -1,0 +1,48 @@
+/** The start screen. */
+import { keysOf } from '../core/utils.ts';
+import { createSampleBuild, startPractice } from '../game/practice.ts';
+import { startRun } from '../game/run.ts';
+import { state } from '../game/state.ts';
+import { bank } from '../save/bank.ts';
+import { openDialog } from './dialog.ts';
+import { buttonHtml } from './html.ts';
+import { bankStatusText, openUpgradeScreen } from './upgrades.ts';
+
+const INTRODUCTION = `
+  <p>
+    Cross five maps, each harder than the last, with one camp after map 3 and a boss at the end.
+    Attacks fire on their own, so your job is where to stand and when to move. Between maps you
+    choose the way on: a place, a curse and a boon. A power at rank 5 can evolve if you also own
+    its partner.
+  </p>
+  <p>
+    <b>WASD, arrow keys, or hold and drag</b> to move. <b>Space</b> dodges: you can't be hurt while
+    dashing, then it needs 2.5 seconds. <b>P</b> pauses, <b>M</b> mutes.
+  </p>
+  <p>
+    Kill the elites at a gate to open it and gain a level. Stand on a shrine to call an elite that
+    carries double gold. Gold you bring back buys permanent upgrades. Dying costs half of it. Your
+    runs are recorded privately for tuning.
+  </p>`;
+
+/** The first screen: how to play, and where to begin. */
+export function openStartScreen() {
+  const hasProgress = bank.gold > 0 || keysOf(bank.upgrades).length > 0;
+  openDialog(
+    `<h1>Causeway</h1>
+    ${INTRODUCTION}
+    ${hasProgress ? `<p><b class="gold">${bank.gold} gold banked</b></p>` : ''}
+    <p>${bankStatusText()}</p>
+    ${buttonHtml('g', 'Start (Enter)')}
+    ${hasProgress ? buttonHtml('u', 'Upgrades (U)', { isSecondary: true }) : ''}
+    ${buttonHtml('c', 'Practice the last two maps (C)', { isSecondary: true })}
+    ${buttonHtml('b', 'Fight the boss (B)', { isSecondary: true })}`,
+    {
+      g: startRun,
+      u: openUpgradeScreen,
+      c: () => startPractice(createSampleBuild()),
+      b: () => startPractice(createSampleBuild(true), true),
+    },
+  );
+  state.openScreen = 'start';
+}

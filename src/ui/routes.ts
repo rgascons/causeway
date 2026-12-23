@@ -1,0 +1,91 @@
+/** Choosing the way to the next map. */
+import type { Actions, MapTileId, Route } from '../types/index.ts';
+import { keysOf, random } from '../core/utils.ts';
+import { BOONS, CONFLICTING_BOONS, CURSES, mapIndexOf } from '../data/routes.ts';
+import { MAP_TILE_IDS, TILESETS } from '../data/tiles.ts';
+import { floorPatternOf } from '../draw/tiles.ts';
+import { enterStage } from '../game/run.ts';
+import { state } from '../game/state.ts';
+import { logEvent, secondsSince } from '../save/log.ts';
+import { openDialog } from './dialog.ts';
+import { joinHtml } from './html.ts';
+
+const ROUTE_COUNT = 3;
+
+type FullRoute = Required<Route>;
+
+/** A copy of the list in random order. */
+function shuffle<T>(list: readonly T[]): T[] {
+  return list
+    .map((value) => ({ value, order: random() }))
+    .sort((first, second) => first.order - second.order)
+    .map(({ value }) => value);
+}
+
+/** Different places, new ones first, and never the one just crossed. */
+function pickTiles(): MapTileId[] {
+  const lastTile = state.visitedTiles.at(-1);
+  const candidates = MAP_TILE_IDS.filter((id) => id !== lastTile);
+  const newTiles = candidates.filter((id) => !state.visitedTiles.includes(id));
+  const knownTiles = candidates.filter((id) => state.visitedTiles.includes(id));
+  return [...shuffle(newTiles), ...shuffle(knownTiles)].slice(0, ROUTE_COUNT);
+}
+
+/** Every route has its own curse and boon, and no boon simply cancels its curse. */
+function generateRoutes(): FullRoute[] {
+  const tiles = pickTiles();
+  const curses = shuffle(keysOf(CURSES));
+  const boons = shuffle(keysOf(BOONS));
+  return tiles.map((tile) => {
+    const curse = curses.pop()!;
+    const conflicts = CONFLICTING_BOONS[curse] ?? [];
+    const boonIndex = boons.findIndex((boon) => !conflicts.includes(boon));
+    const [boon] = boons.splice(boonIndex, 1);
+    return { tile, curse, boon };
+  });
+}
+
+function routeCardHtml({ tile, curse, boon }: FullRoute, key: number) {
+  const tileset = TILESETS[tile];
+  floorPatternOf(tileset); // painting the floor also makes its preview picture
+  const background = tileset.previewUrl
+    ? `url(${tileset.previewUrl}) 0 0/84px`
+    : tileset.groutColor;
+  return `
+    <button class="card route" data-action="${key}">
+      <i style="background:${background};border-color:${tileset.waterColors[0]}"></i>
+      <strong>${tileset.name}</strong>
+      <span>${tileset.description}</span>
+      <div class="curse"><b>${CURSES[curse].name}</b><br>${CURSES[curse].description}</div>
+      <div class="boon"><b>${BOONS[boon].name}</b><br>${BOONS[boon].description}</div>
+    </button>`;
+}
+
+/** Offers three routes to the given stage, and enters it by the one that is chosen. */
+export function openRouteChoice(stage: number) {
+  const routes = generateRoutes();
+  const openedAt = performance.now();
+  const mapNumber = mapIndexOf(stage) + 1;
+  const actions: Actions = {};
+  routes.forEach((route, index) => {
+    actions[index + 1] = () => {
+      logEvent('route', {
+        to: mapNumber,
+        picked: route,
+        offered: routes,
+        secondsToChoose: secondsSince(openedAt),
+      });
+      enterStage(stage, route);
+    };
+  });
+  openDialog(
+    `<h2>Choose the way to map ${mapNumber}</h2>
+    <div class="cards">${joinHtml(routes, (route, index) => routeCardHtml(route, index + 1))}</div>
+    <p>
+      The curse and the boon last for that map only. You have ${Math.ceil(state.hero.health)} of
+      ${state.totals.maxHealth} health. Pick one, or press 1, 2 or 3
+    </p>`,
+    actions,
+  );
+  state.routeOffers = routes;
+}

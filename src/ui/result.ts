@@ -1,0 +1,133 @@
+/** The screen at the end of a run. */
+import type { MapSummary, RunResult } from '../types/index.ts';
+import { getElement } from '../core/dom.ts';
+import { formatTime } from '../core/utils.ts';
+import { BOSS } from '../data/boss.ts';
+import { CAMP_STAGE, MAP_COUNT, stageName } from '../data/routes.ts';
+import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
+import { startRun } from '../game/run.ts';
+import { state } from '../game/state.ts';
+import { bank } from '../save/bank.ts';
+import { store } from '../save/store.ts';
+import { openDialog } from './dialog.ts';
+import { buttonHtml, joinHtml } from './html.ts';
+import { openUpgradeScreen } from './upgrades.ts';
+
+const TITLES: Record<RunResult, string> = {
+  won: 'You beat the act',
+  died: 'You fell',
+  quit: 'Run ended',
+};
+
+/** The rows of the table that compares the maps of this run. */
+const MAP_ROWS: [label: string, value: (summary: MapSummary) => string | number][] = [
+  ['Time', (map) => formatTime(map.seconds)],
+  ['Levels gained', (map) => map.levelsGained],
+  ['Average gate fight', (map) => describeGateFight(map.averageGateFight)],
+  ['Kills per second', (map) => map.pace.killsPerSecond],
+  ['Quiet time', (map) => `${map.pace.quietPercent}%`],
+  ['Longest wait for a reward', (map) => `${map.pace.longestRewardGap} s`],
+];
+
+function describeGateFight(seconds: number) {
+  return seconds ? `${Math.round(seconds)} s` : 'none won';
+}
+
+/** One sentence about how far the run got. */
+function describeEnding(result: RunResult) {
+  if (result === 'won') {
+    const { startedAt, endedAt } = state.bossFight!;
+    return `${BOSS.name} fell in ${formatTime(endedAt - startedAt)}.`;
+  }
+  if (isBossFightActive()) {
+    return `${BOSS.name} had ${Math.ceil(bossHealthShare() * 100)}% of his health left.`;
+  }
+  if (state.stage === CAMP_STAGE) {
+    return 'You stopped at the camp.';
+  }
+  const percent = Math.round(state.bestProgress * 100);
+  const map = stageName(state.stage).toLowerCase();
+  return `You got ${percent}% of the way across ${map} of ${MAP_COUNT}.`;
+}
+
+function mapTableHtml() {
+  const maps = state.mapSummaries;
+  return `
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr><th></th>${joinHtml(maps, (map) => `<th>${map.name}</th>`)}</tr>
+        </thead>
+        <tbody>
+          ${joinHtml(
+            MAP_ROWS,
+            ([label, value]) =>
+              `<tr><th>${label}</th>${joinHtml(maps, (map) => `<td>${value(map)}</td>`)}</tr>`,
+          )}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function factsHtml(goldKept: number) {
+  const facts: [label: string, value: string | number][] = [
+    ['Final level', state.level],
+    ['Kills', state.kills],
+    ['Elites killed', state.eliteKills],
+    ['Gold spent', state.goldSpent],
+    ['Gold banked', goldKept],
+    ['Total time', formatTime(state.time)],
+  ];
+  return `<dl>${joinHtml(
+    facts,
+    ([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`,
+  )}</dl>`;
+}
+
+function goldHtml(result: RunResult, goldKept: number, goldLost: number) {
+  const rest = result === 'won' ? ', all of it' : `, ${goldLost} lost`;
+  const notes = [
+    state.starterGold ? 'Leftover starter gold from practice does not count.' : '',
+    state.record.startedFrom === 'boss'
+      ? 'The boss drops a quarter of his usual gold in practice.'
+      : '',
+  ];
+  return `<b class="gold">${goldKept} gold banked</b>${rest}.
+    You now have ${bank.gold} to spend. ${notes.join(' ')}`;
+}
+
+/** Shows how the run went. `saving` is the last save of its log, which may still be running. */
+export function openResultScreen(
+  result: RunResult,
+  goldKept: number,
+  goldLost: number,
+  saving: Promise<boolean>,
+) {
+  const saveStatus = store
+    ? 'Saving this run...'
+    : 'This run was not recorded. Runs are only saved on claude.ai while signed in, or when played with npm start.';
+  openDialog(
+    `<h1>${TITLES[result]}</h1>
+    <p>${describeEnding(result)} ${goldHtml(result, goldKept, goldLost)}</p>
+    ${mapTableHtml()}
+    ${factsHtml(goldKept)}
+    <p id="save-status">${saveStatus}</p>
+    ${buttonHtml('u', 'Spend gold (U)')}
+    ${buttonHtml('r', 'New run (R)', { isSecondary: true })}`,
+    { u: openUpgradeScreen, g: openUpgradeScreen, r: startRun },
+  );
+  if (store) {
+    void showSaveResult(saving);
+  }
+}
+
+async function showSaveResult(saving: Promise<boolean>) {
+  const hasSaved = await saving;
+  const status = getElement('#save-status');
+  // the player may have moved on to another screen by now
+  if (status) {
+    status.textContent = hasSaved
+      ? 'This run was recorded for tuning.'
+      : 'This run could not be saved.';
+  }
+}

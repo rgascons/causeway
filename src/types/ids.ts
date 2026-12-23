@@ -1,0 +1,70 @@
+/** The names of everything the game has a fixed set of, and a few basic shapes. */
+
+export type PowerId = 'bolt' | 'scythes' | 'frost' | 'chain' | 'bells' | 'burningWake' | 'smoke';
+/** Powers that can evolve. An evolution goes by the name of the power it came from. */
+export type EvolutionId = 'bolt' | 'scythes' | 'frost' | 'bells';
+
+export type SlotId = 'weapon' | 'armor' | 'ring' | 'amulet';
+/** The one effect every item has. See data/items.ts for what each does. */
+export type SpecialId =
+  | 'fork'
+  | 'ignite'
+  | 'volatile'
+  | 'echo'
+  | 'brittle'
+  | 'stride'
+  | 'spite'
+  | 'grit'
+  | 'toll'
+  | 'reap'
+  | 'pall'
+  | 'fleet'
+  | 'harvest';
+
+/** Bonuses an item can have. */
+export type AffixId =
+  'damage' | 'cooldown' | 'area' | 'speed' | 'health' | 'critical' | 'armor' | 'gold';
+/** Bonuses offered on odd levels. */
+export type StatId =
+  'damage' | 'cooldown' | 'area' | 'health' | 'speed' | 'critical' | 'armor' | 'dodge';
+/** Permanent upgrades, bought between runs. */
+export type UpgradeId =
+  | 'damage'
+  | 'health'
+  | 'cooldown'
+  | 'area'
+  | 'speed'
+  | 'regeneration'
+  | 'gold'
+  | 'xp'
+  | 'headStart'
+  | 'secondWind';
+/** Everything that adds to the player's totals, wherever it comes from. */
+export type BonusId = AffixId | 'regeneration' | 'xp' | 'dodge';
+
+export type ModifierId = 'burning' | 'freezing' | 'blinking' | 'leeching';
+export type CurseId = 'swift' | 'tough' | 'frail' | 'wither' | 'night' | 'zeal' | 'heavy' | 'choir';
+export type BoonId =
+  'wrath' | 'tempo' | 'vast' | 'wings' | 'gilt' | 'wise' | 'balm' | 'luck' | 'light';
+
+export type MapTileId = 'causeway' | 'church' | 'foundry' | 'salt' | 'orchard';
+export type TileId = MapTileId | 'camp';
+
+export type HordeKind = 'grunt' | 'runner' | 'brute' | 'acolyte';
+export type MonsterKind = HordeKind | 'boss';
+export type EliteKind = 'blue' | 'yellow';
+export type BossAttackId = 'slam' | 'charge' | 'bells' | 'orbs' | 'frost';
+
+export type Point = [x: number, y: number];
+export type Range = [min: number, max: number];
+/** A count or an amount for each of a set of names. */
+export type Tally = Record<string, number>;
+
+export interface Position {
+  x: number;
+  y: number;
+}
+
+export interface Circle extends Position {
+  radius: number;
+}

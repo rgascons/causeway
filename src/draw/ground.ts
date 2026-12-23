@@ -1,0 +1,312 @@
+/** The floor and everything painted on it: the path, warnings, fire, rings and shadows. */
+import type { Enemy, Shrine, Station } from '../types/index.ts';
+import { context } from '../core/dom.ts';
+import { clamp, TAU } from '../core/utils.ts';
+import { MODIFIERS } from '../data/modifiers.ts';
+import { TILESETS } from '../data/tiles.ts';
+import { isExitOpen } from '../enemies/boss.ts';
+import { reaperPullRadius } from '../game/evolutions.ts';
+import { smokeRadius } from '../game/powers.ts';
+import { state } from '../game/state.ts';
+import { SHRINE_CHARGE_SECONDS, SHRINE_RADIUS } from '../world/goals.ts';
+import { drawBossGround } from './boss.ts';
+import { drawDisc, strokeArc, traceSlice } from './shapes.ts';
+import { drawSprite, getSprite } from './sprites.ts';
+import { floorPatternOf } from './tiles.ts';
+import {
+  isOnScreen,
+  toScreen,
+  useGroundTransform,
+  useScreenTransform,
+  viewHeight,
+  viewWidth,
+  zoom,
+} from './view.ts';
+
+/** Marked spots on the ground where something is about to land. */
+const WARNING_BASE = '#5a0f0a55';
+const WARNING_EDGE = '#fff3e0';
+const WARNING_FILL = '#ff3b2a99';
+
+/** Fills a marked spot from its middle outwards. It is full when the attack lands. */
+export function drawWarning(x: number, y: number, radius: number, fraction: number) {
+  drawDisc(x, y, radius, WARNING_BASE, WARNING_EDGE, 4);
+  drawDisc(x, y, radius * fraction, WARNING_FILL);
+}
+
+// ---------- the path ----------
+
+/** Paints all of the ground in one style, widened by a margin. */
+function strokeGround(style: string | CanvasPattern, margin: number) {
+  context.strokeStyle = style;
+  for (const { startX, startY, endX, endY, radius } of state.map.ground) {
+    const halfWidth = radius + margin;
+    const start = toScreen(startX, startY);
+    const end = toScreen(endX, endY);
+    const reach = halfWidth * zoom + 60;
+    const isVisible =
+      Math.max(start[0], end[0]) >= -reach &&
+      Math.min(start[0], end[0]) <= viewWidth + reach &&
+      Math.max(start[1], end[1]) >= -reach &&
+      Math.min(start[1], end[1]) <= viewHeight + reach;
+    if (!isVisible) {
+      continue;
+    }
+    context.lineWidth = halfWidth * 2;
+    context.beginPath();
+    context.moveTo(startX, startY);
+    context.lineTo(endX + 0.01, endY); // a line of no length would not be drawn
+    context.stroke();
+  }
+}
+
+function drawLilyPads(colors: string[]) {
+  const [largeColor, smallColor, shadowColor] = [colors[0], colors[1], colors[2]];
+  for (const { kind, x, y, scale } of state.map.decorations) {
+    if (kind !== 'pad' || !isOnScreen(toScreen(x, y), { side: 60, top: 60, bottom: 60 })) {
+      continue;
+    }
+    drawDisc(x + 6, y + 6, 24 * scale, shadowColor);
+    traceSlice(x, y, 24 * scale, 0.4, TAU - 0.2);
+    context.fillStyle = scale > 1 ? largeColor : smallColor;
+    context.fill();
+  }
+}
+
+/** The path is a thick slab: three layers from the bottom up, a rim, and the floor. */
+function drawPath() {
+  const tileset = TILESETS[state.route.tile];
+  const [bottomColor, lowerColor, upperColor, rimColor] = tileset.slabColors;
+  useGroundTransform();
+  drawLilyPads(tileset.lilyPadColors);
+  useGroundTransform(52);
+  strokeGround(bottomColor, 16);
+  useGroundTransform(38);
+  strokeGround(lowerColor, 4);
+  useGroundTransform(18);
+  strokeGround(upperColor, 4);
+  useGroundTransform();
+  strokeGround(rimColor, 4);
+  strokeGround(floorPatternOf(tileset), -6);
+}
+
+// ---------- places ----------
+
+/** Rings carved into the floor of the boss arena. */
+function drawArena() {
+  const { arena } = state.map;
+  if (!arena) {
+    return;
+  }
+  const { x, y, radius } = arena;
+  drawDisc(x, y, radius - 34, null, '#0000002e', 10);
+  drawDisc(x, y, radius - 52, null, '#ffffff30', 4);
+  drawDisc(x, y, 150, '#00000014', '#0000002e', 8);
+  for (let index = 0; index < 12; index++) {
+    const angle = (index * TAU) / 12;
+    const distance = radius - 86;
+    drawDisc(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, 7, '#00000033');
+  }
+}
+
+function drawExit(now: number) {
+  if (!isExitOpen()) {
+    return;
+  }
+  const [x, y] = state.map.exit;
+  drawDisc(x, y, 75, '#f3ead833', '#f3ead8', 5);
+  drawDisc(x, y, 45 + Math.sin(now / 300) * 8, '#ffe9b0aa');
+}
+
+function drawStation({ kind, x, y, radius, isUsed }: Station, now: number) {
+  if (kind === 'shop') {
+    drawDisc(x, y, radius, '#ffd23f22', '#ffd23f', 3);
+    return;
+  }
+  drawDisc(x, y, radius, '#6f6248');
+  drawDisc(x, y, radius - 12, isUsed ? '#4d4634' : '#3fb6c9', isUsed ? null : '#c9f6ff', 4);
+  if (!isUsed) {
+    drawDisc(x, y, 20 + ((now / 40) % 46), null, '#c9f6ff', 2);
+  }
+}
+
+function drawShrineCircle({ x, y, chargeSeconds, isUsed }: Shrine) {
+  const fill = isUsed ? '#00000022' : '#b6402f55';
+  drawDisc(x, y, SHRINE_RADIUS, fill, isUsed ? '#6b7567' : '#ff6b4a', 4);
+  if (chargeSeconds > 0 && !isUsed) {
+    const angle = (TAU * chargeSeconds) / SHRINE_CHARGE_SECONDS;
+    traceSlice(x, y, SHRINE_RADIUS, -1.57, -1.57 + angle);
+    context.fillStyle = '#ff6b4aaa';
+    context.fill();
+  }
+}
+
+function drawPlaces(now: number) {
+  const { map } = state;
+  drawArena();
+  drawExit(now);
+  for (const station of map.stations ?? []) {
+    drawStation(station, now);
+  }
+  if (map.isCamp) {
+    drawDisc(425, -235, 150 + Math.sin(now / 130) * 5, '#ffb04a2e'); // the glow of the camp fire
+  }
+  map.shrines.forEach(drawShrineCircle);
+}
+
+// ---------- powers and attacks ----------
+
+function drawSmoke(now: number) {
+  if (!state.powers.smoke) {
+    return;
+  }
+  const { x, y } = state.hero;
+  const radius = smokeRadius();
+  drawDisc(x, y, radius, '#b5dc6230', '#d8f59a99', 3);
+  if (state.evolutions.scythes) {
+    // rings closing in from as far as the Reaper's wheel pulls
+    const pulse = (now / 700) % 1;
+    const pullRadius = reaperPullRadius();
+    drawDisc(x, y, pullRadius, null, '#d8f59a44', 2);
+    drawDisc(x, y, pullRadius + (radius - pullRadius) * pulse, null, '#d8f59a55', 3);
+  }
+  for (let puff = 0; puff < 9; puff++) {
+    const angle = (now / 1500) * (puff % 2 ? 1 : -0.8) + puff * 0.7;
+    const distance = radius * (0.35 + 0.5 * (((puff * 37) % 10) / 10));
+    const puffX = x + Math.cos(angle) * distance;
+    const puffY = y + Math.sin(angle) * distance;
+    drawDisc(puffX, puffY, radius * 0.2, '#cdee8433');
+  }
+}
+
+function drawFire(now: number) {
+  for (const { x, y, radius, secondsLeft, isFriendly } of state.firePatches) {
+    const flickering = radius * (0.92 + 0.08 * Math.sin(now / 90 + x));
+    context.globalAlpha = clamp(secondsLeft, 0, 1) * 0.75;
+    drawDisc(
+      x,
+      y,
+      flickering,
+      isFriendly ? '#ffb04a' : '#e2331c',
+      isFriendly ? null : '#5a0f0a',
+      4,
+    );
+    drawDisc(x, y, flickering * 0.5, isFriendly ? '#ffe28a' : '#ff8a3d');
+  }
+  context.globalAlpha = 1;
+}
+
+function drawLeapWarnings() {
+  for (const { leap } of state.enemies) {
+    if (leap) {
+      const airSeconds = leap.phase === 'windUp' ? leap.type.airSeconds : 0;
+      const secondsToLanding = airSeconds + Math.max(0, leap.secondsLeft);
+      drawWarning(
+        leap.x,
+        leap.y,
+        leap.type.landingRadius,
+        1 - secondsToLanding / leap.totalSeconds,
+      );
+    }
+  }
+}
+
+function drawTelegraphs() {
+  for (const { kind, x, y, radius, secondsLeft, totalSeconds } of state.telegraphs) {
+    const color = kind === 'frost' ? '#9be8ff' : MODIFIERS.blinking.color;
+    drawDisc(x, y, radius, `${color}33`, color, 4);
+    drawDisc(x, y, radius * (1 - secondsLeft / totalSeconds), `${color}66`);
+  }
+}
+
+function drawGroundEffects() {
+  for (const effect of state.effects) {
+    if (effect.kind === 'ring') {
+      const { x, y, radius, color, isFilled } = effect;
+      const fraction = effect.secondsLeft / effect.totalSeconds;
+      context.globalAlpha = fraction;
+      const fill = isFilled ? `${color}88` : null;
+      drawDisc(x, y, radius * (1 - fraction * 0.6), fill, color, 9 * fraction + 2);
+      context.globalAlpha = 1;
+    } else if (effect.kind === 'bell') {
+      drawDisc(effect.x, effect.y, effect.radius * 0.9, '#00000033', '#ffd98a88', 3);
+    }
+  }
+}
+
+// ---------- under everyone's feet ----------
+
+function drawEnemyShadow(enemy: Enemy) {
+  const { x, y, radius } = enemy;
+  if (enemy.isBoss) {
+    drawDisc(x, y, radius + 14, '#c8442e44', '#ff6b4a', 5);
+  } else if (enemy.elite === 'blue') {
+    drawDisc(x, y, radius + 13, '#1f6fe055', '#5aa9ff', 4);
+  } else if (enemy.elite === 'yellow') {
+    drawDisc(x, y, radius + 13, '#e0a80055', '#ffd23f', 4);
+  } else {
+    drawDisc(x + 4, y + 4, radius * 1.05, '#1c2b2855');
+  }
+}
+
+/** The ring at the player's feet has one arc per dodge: white if ready, and gold on its way. */
+function drawDodgeRing() {
+  const { hero, totals } = state;
+  const { maxDodges } = totals;
+  const dodgesReady = Math.min(hero.dodgesReady, maxDodges);
+  const gap = maxDodges > 1 ? 0.22 : 0;
+  const firstAngle = maxDodges > 1 ? -1.57 : -2.36;
+  const span = TAU / maxDodges;
+  const length = span - gap * 2;
+  const readyColor = hero.slowSeconds > 0 ? '#9be8ff' : '#ffffff';
+  drawDisc(hero.x + 3, hero.y + 3, 17, '#1c2b2877');
+
+  for (let index = 0; index < maxDodges; index++) {
+    const start = firstAngle + index * span + gap;
+    const drawArc = (fraction: number, color: string, lineWidth: number) => {
+      strokeArc(hero.x, hero.y, 24, start, start + length * fraction, color, lineWidth);
+    };
+    if (index < dodgesReady) {
+      drawArc(1, readyColor, 3.5);
+      continue;
+    }
+    drawArc(1, '#00000055', 4);
+    const isRecharging = index === dodgesReady;
+    const recharged = 1 - hero.dodgeCooldown / (hero.dodgeCooldownTotal || 1);
+    if (isRecharging && recharged > 0) {
+      drawArc(recharged, '#ffd98a', 5);
+    }
+  }
+}
+
+function drawDodgeGhosts() {
+  for (const effect of state.effects) {
+    if (effect.kind === 'ghost') {
+      context.globalAlpha = (effect.secondsLeft / effect.totalSeconds) * 0.45;
+      drawSprite(getSprite('hero'), effect.x, effect.y, {
+        scale: 1.12,
+        isFlipped: effect.isFacingLeft,
+      });
+    }
+  }
+  context.globalAlpha = 1;
+}
+
+/** Draws the floor and everything on it, in ground coordinates. */
+export function drawGround(now: number) {
+  drawPath();
+  drawPlaces(now);
+  drawSmoke(now);
+  drawFire(now);
+  drawLeapWarnings();
+  drawBossGround();
+  drawTelegraphs();
+  drawGroundEffects();
+  state.enemies.forEach(drawEnemyShadow);
+  drawDodgeRing();
+  useScreenTransform();
+  drawDodgeGhosts();
+  for (const orb of state.orbs) {
+    drawDisc(orb.x + 3, orb.y + 3, 10, '#00000055');
+  }
+}

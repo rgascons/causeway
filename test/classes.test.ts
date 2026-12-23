@@ -1,15 +1,17 @@
 /** Classes, and choosing one before a run. */
-import './helpers.ts';
+import { setAddress } from './helpers.ts';
 import assert from 'node:assert/strict';
-import { beforeEach, describe, test } from 'node:test';
+import { beforeEach, describe, test, type TestContext } from 'node:test';
 import { keysOf } from '../src/core/utils.ts';
 import { CLASSES } from '../src/data/classes.ts';
-import { startRun } from '../src/game/run.ts';
+import { EVOLUTIONS } from '../src/data/evolutions.ts';
+import { MAX_POWER_RANK } from '../src/data/powers.ts';
+import { finishRun, startRun } from '../src/game/run.ts';
 import { createSampleBuild, startPractice } from '../src/game/practice.ts';
 import { TICK_SECONDS, updateGame } from '../src/game/update.ts';
 import type { ClassId } from '../src/types/index.ts';
 import { openClassChoice, openNewRun } from '../src/ui/classes.ts';
-import { acceptInputAfter, chooseAction } from '../src/ui/dialog.ts';
+import { acceptInputAfter, chooseAction, dialogElement } from '../src/ui/dialog.ts';
 import { openStartScreen } from '../src/ui/start.ts';
 
 const game = await import('../src/game/state.ts');
@@ -20,6 +22,12 @@ const PAID_CLASSES: ClassId[] = ['reaper', 'winterling', 'ringer'];
 
 function ownNothing(gold = 0) {
   replaceBank({ ...createEmptyBank(), gold });
+}
+
+/** Shows the start screen as if the page had this after its address, for one test. */
+function openWithAddress(context: TestContext, search: string) {
+  setAddress(context, search);
+  openStartScreen();
 }
 
 function pressKey(key: string) {
@@ -102,7 +110,8 @@ describe('the class choice', () => {
     assert.equal(game.state.classId, 'ringer');
   });
 
-  test('comes before practice too', () => {
+  test('comes before practice too', (context) => {
+    openWithAddress(context, '?practice');
     pressKey('b');
     pressKey('3');
     assert.equal(game.state.classId, 'winterling');
@@ -132,5 +141,33 @@ describe('the class choice', () => {
 
     pressKey('g');
     assert.deepEqual(begun, ['reaper'], 'and suggests the new class');
+  });
+});
+
+describe('practice', () => {
+  test('is only on the start screen when the address asks for it', (context) => {
+    openStartScreen();
+    assert.doesNotMatch(dialogElement.innerHTML, /Fight the boss/);
+    pressKey('b');
+    assert.equal(game.state.openScreen, 'start', 'its keys do nothing either');
+
+    openWithAddress(context, '?practice');
+    assert.match(dialogElement.innerHTML, /Fight the boss/);
+  });
+
+  test('has a busted build with everything, which earns no gold', (context) => {
+    ownNothing(100);
+    openWithAddress(context, '?practice');
+    pressKey('x');
+    pressKey('1');
+    const { state } = game;
+    assert.equal(state.record.startedFrom, 'busted');
+    assert.ok(Object.values(state.powers).every((rank) => rank === MAX_POWER_RANK));
+    assert.deepEqual(Object.keys(state.evolutions).sort(), Object.keys(EVOLUTIONS).sort());
+    assert.equal(state.hero.health, state.totals.maxHealth);
+
+    state.gold = 5000;
+    finishRun('quit');
+    assert.equal(bankModule.bank.gold, 100);
   });
 });

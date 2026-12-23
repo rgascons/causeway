@@ -2,7 +2,7 @@
 
 Start by adding the new name to its list in [`src/types/ids.ts`](../src/types/ids.ts). Then run `npm run typecheck`: it points at most of the places that have to know about it. The rest is listed here.
 
-Try things out with "Practice from the camp" and "Fight the boss" on the start screen, and run `npm run simulate` before and after if balance could change.
+Try things out by opening <http://localhost:8791/?practice>: the start screen then has buttons to start at the camp or at the boss, with an ordinary build or a busted one. Run `npm run simulate` before and after if balance could change.
 
 ## A power
 

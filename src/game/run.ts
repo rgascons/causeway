@@ -288,7 +288,8 @@ export function finishRun(result: 'won' | 'died' | 'quit') {
   state.isOver = true;
   const hasWon = result === 'won';
   const unspentStarterGold = Math.max(0, state.starterGold - state.goldSpent);
-  const goldEarned = state.gold - unspentStarterGold;
+  const earnsGold = state.record.startedFrom !== 'busted';
+  const goldEarned = earnsGold ? state.gold - unspentStarterGold : 0;
   const goldLost = hasWon ? 0 : Math.ceil(goldEarned / 2);
   const goldKept = goldEarned - goldLost;
 

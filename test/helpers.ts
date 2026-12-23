@@ -1,5 +1,6 @@
 /** Sets up a game without a page or a player, for tests. */
 import '../tools/fake-browser.ts';
+import type { TestContext } from 'node:test';
 import type { Enemy, RunState, Upgrades } from '../src/types/index.ts';
 
 // the game needs the fake page, so it can only be loaded after that
@@ -91,4 +92,10 @@ export function hitExactly(enemy: Enemy, damage: number) {
 /** Kills an enemy no matter how much health it has. */
 export function kill(enemy: Enemy) {
   hitExactly(enemy, enemy.health + 1);
+}
+
+/** Pretends that the page has this after its address, such as `?practice`, for one test. */
+export function setAddress(context: TestContext, search: string) {
+  Object.assign(globalThis, { location: { search } });
+  context.after(() => Reflect.deleteProperty(globalThis, 'location'));
 }

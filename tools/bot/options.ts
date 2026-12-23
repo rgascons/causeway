@@ -7,6 +7,8 @@ export interface BotOptions {
   /** Start at the boss, or at the camp, with a sample build. */
   startsAtBoss?: boolean;
   startsAtCamp?: boolean;
+  /** Fight the boss with the busted build. */
+  isBusted?: boolean;
   /** Permanent upgrades, and powers to start with. */
   upgrades?: Upgrades;
   powers?: Powers;

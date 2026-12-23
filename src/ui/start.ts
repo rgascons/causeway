@@ -1,9 +1,11 @@
 /** The start screen. */
+import type { Actions } from '../types/index.ts';
+import { isPracticeEnabled } from '../core/flags.ts';
 import { keysOf } from '../core/utils.ts';
 import { CAMP_STAGE, MAP_COUNT } from '../data/acts.ts';
 import { BOSS } from '../data/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
-import { createSampleBuild, startPractice } from '../game/practice.ts';
+import { createBustedBuild, createSampleBuild, startPractice } from '../game/practice.ts';
 import { state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
 import { openClassChoice, openNewRun } from './classes.ts';
@@ -34,6 +36,20 @@ function introductionHtml() {
   </p>`;
 }
 
+const PRACTICE_ACTIONS: Actions = {
+  c: () => openClassChoice((id) => startPractice(createSampleBuild(false, id))),
+  b: () => openClassChoice((id) => startPractice(createSampleBuild(true, id), true)),
+  x: () => openClassChoice((id) => startPractice(createBustedBuild(id), true)),
+};
+
+function practiceButtonsHtml() {
+  return `
+    <h3>Practice</h3>
+    ${buttonHtml('c', 'Start at the camp (C)', { isSecondary: true })}
+    ${buttonHtml('b', 'Fight the boss (B)', { isSecondary: true })}
+    ${buttonHtml('x', 'Fight him with a busted build (X)', { isSecondary: true })}`;
+}
+
 /** The first screen: how to play, and where to begin. */
 export function openStartScreen() {
   const hasProgress =
@@ -45,13 +61,11 @@ export function openStartScreen() {
     <p>${bankStatusText()}</p>
     ${buttonHtml('g', 'Start (Enter)')}
     ${hasProgress ? buttonHtml('u', 'Upgrades (U)', { isSecondary: true }) : ''}
-    ${buttonHtml('c', 'Practice from the camp (C)', { isSecondary: true })}
-    ${buttonHtml('b', 'Fight the boss (B)', { isSecondary: true })}`,
+    ${isPracticeEnabled() ? practiceButtonsHtml() : ''}`,
     {
       g: openNewRun,
       u: openUpgradeScreen,
-      c: () => openClassChoice((id) => startPractice(createSampleBuild(false, id))),
-      b: () => openClassChoice((id) => startPractice(createSampleBuild(true, id), true)),
+      ...(isPracticeEnabled() ? PRACTICE_ACTIONS : {}),
     },
   );
   state.openScreen = 'start';

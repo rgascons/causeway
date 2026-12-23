@@ -126,6 +126,20 @@ test('only the last slam of a chain sends more than one shockwave', () => {
   assert.deepEqual(wavesPerSlam, [1, 1, 2]);
 });
 
+test('nothing he was about to do stays on the ground when he falls', () => {
+  for (const attack of ['slam', 'charge', 'bells', 'orbs', 'frost'] as const) {
+    const { run, fight, boss } = startTestFight();
+    fight.phase = 2; // so that the next hit can kill him
+    BOSS_ATTACKS[attack](boss, fight);
+    passTime(0.3);
+    kill(boss);
+    assert.equal(fight.isWon, true);
+    assert.equal(boss.leap, null, `${attack}: a leap and its safe gap`);
+    assert.equal(fight.chargeAngle, null, `${attack}: the lane of a charge`);
+    assert.deepEqual([...fight.hazards, ...fight.shockwaves, ...run.telegraphs, ...run.orbs], []);
+  }
+});
+
 const BOT_RUNS = [
   { name: 'the boss from a distance', options: { startsAtBoss: true } },
   { name: 'the boss up close', options: { startsAtBoss: true, staysClose: true } },

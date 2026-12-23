@@ -1,8 +1,18 @@
 /** Practice: starting late in the act with a made-up build. */
-import type { Build, ClassId, Items, PowerId, Powers } from '../types/index.ts';
+import type {
+  Build,
+  ClassId,
+  Item,
+  Items,
+  PowerId,
+  Powers,
+  SlotId,
+  SpecialId,
+} from '../types/index.ts';
 import { keysOf, pickRandom, random, takeRandom } from '../core/utils.ts';
 import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
-import { ITEM_SLOTS } from '../data/items.ts';
+import { EVOLUTIONS } from '../data/evolutions.ts';
+import { ITEM_SLOTS, SPECIAL_EFFECTS } from '../data/items.ts';
 import { MAX_POWER_RANK, POWERS } from '../data/powers.ts';
 import { CAMP_STAGE, LAST_STAGE } from '../data/acts.ts';
 import { MAP_TILE_IDS } from '../data/tiles.ts';
@@ -49,6 +59,34 @@ export function createSampleBuild(atBoss = false, classId: ClassId = DEFAULT_CLA
   return { classId, level: 27, gold: 2500, powers, items, health: 90, stats };
 }
 
+/** A yellow item with the given effect at full strength. */
+function makeBustedItem(slot: SlotId, effect: SpecialId, bonuses: Item['bonuses']): Item {
+  const { prefix, strengths } = SPECIAL_EFFECTS[effect];
+  const noun = ITEM_SLOTS[slot].nouns[0].toLowerCase();
+  return { slot, effect, bonuses, name: `${prefix} ${noun}`, isRare: true, strength: strengths[1] };
+}
+
+/** Everything at once: every power at its highest rank, every evolution, and matching items. */
+export function createBustedBuild(classId: ClassId = DEFAULT_CLASS): Build {
+  const powers = Object.fromEntries(keysOf(POWERS).map((id) => [id, MAX_POWER_RANK])) as Powers;
+  return {
+    classId,
+    level: 60,
+    gold: 0,
+    powers,
+    evolutions: keysOf(EVOLUTIONS),
+    items: {
+      weapon: makeBustedItem('weapon', 'echo', { damage: 13, critical: 10 }),
+      ring: makeBustedItem('ring', 'ignite', { damage: 13, cooldown: 10 }),
+      amulet: makeBustedItem('amulet', 'brittle', { cooldown: 10, area: 18 }),
+      armor: makeBustedItem('armor', 'pall', { health: 29, armor: 3 }),
+    },
+    health: Infinity,
+    stats: { damage: 8, cooldown: 6, health: 6, area: 4, armor: 3, critical: 4, dodge: 1 },
+    isBusted: true,
+  };
+}
+
 /** Starts a run with the given build, at the camp or just before the boss. */
 export function startPractice(build: Build, atBoss = false) {
   startRun(build.classId);
@@ -60,12 +98,13 @@ export function startPractice(build: Build, atBoss = false) {
   state.powers = build.powers;
   state.items = build.items;
   state.stats = build.stats;
-  for (const id of readyEvolutions()) {
+  for (const id of build.evolutions ?? readyEvolutions()) {
     state.evolutions[id] = true;
   }
   recalculateTotals();
   state.hero.health = Math.min(build.health, state.totals.maxHealth);
-  state.record.startedFrom = atBoss ? 'boss' : 'practice';
+  const startingPoint = atBoss ? 'boss' : 'practice';
+  state.record.startedFrom = build.isBusted ? 'busted' : startingPoint;
   if (atBoss) {
     enterStage(LAST_STAGE, { tile: pickRandom(MAP_TILE_IDS) });
     skipToBoss();

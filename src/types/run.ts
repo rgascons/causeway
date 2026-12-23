@@ -84,6 +84,10 @@ export interface Build {
   items: Items;
   health: number;
   stats: Stats;
+  /** Evolved from the start, even if the player has not unlocked evolutions yet. */
+  evolutions?: EvolutionId[];
+  /** Far beyond what a run can give, so it does not earn gold. */
+  isBusted?: boolean;
 }
 
 export interface PowerOffer {

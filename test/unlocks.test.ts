@@ -64,6 +64,9 @@ describe('evolutions', () => {
     assert.deepEqual(game.state.evolutions, {}, 'practice builds have none either');
     defeatBoss();
     assert.equal(bankModule.bank.actsBeaten, 0);
+    finishRun('won');
+    assert.match(dialogElement.innerHTML, /Practice does not unlock anything/);
+    assert.doesNotMatch(dialogElement.innerHTML, /New: your powers can evolve/);
   });
 });
 

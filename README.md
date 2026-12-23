@@ -23,6 +23,8 @@ Then open <http://localhost:8791>.
 | P or Escape                           | Pause                                                            |
 | M                                     | Turn the sound off or on                                         |
 
+To practice without playing a whole run, open <http://localhost:8791/?practice>.
+
 Gold you bring back from a run buys permanent upgrades. Your progress and a log of each run are kept as files in `saves/`, which git ignores. Copy that folder to back them up, or delete it to start over.
 
 The rules are explained in [docs/gameplay.md](docs/gameplay.md).

@@ -1,11 +1,13 @@
 /** The screen at the end of a run. */
 import type { MapSummary, RunResult } from '../types/index.ts';
 import { getElement } from '../core/dom.ts';
+import { isPracticeEnabled } from '../core/flags.ts';
 import { formatTime } from '../core/utils.ts';
 import { BOSS } from '../data/boss.ts';
 import { EVOLUTION_RANK } from '../data/evolutions.ts';
 import { CAMP_STAGE, MAP_COUNT, stageName } from '../data/acts.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
+import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
 import { store } from '../save/store.ts';
@@ -20,7 +22,7 @@ const TITLES: Record<RunResult, string> = {
   quit: 'Run ended',
 };
 
-/** The rows of the table that compares the maps of this run. */
+/** The rows of the table that compares the maps of this run, for tuning. */
 const MAP_ROWS: [label: string, value: (summary: MapSummary) => string | number][] = [
   ['Time', (map) => formatTime(map.seconds)],
   ['Levels gained', (map) => map.levelsGained],
@@ -85,8 +87,13 @@ function factsHtml(goldKept: number) {
   )}</dl>`;
 }
 
-/** What the player unlocked with this run, if anything. */
-function rewardHtml() {
+/** What the player unlocked with this run, or why a win in practice unlocked nothing. */
+function rewardHtml(result: RunResult) {
+  const isPracticeWin = result === 'won' && state.record.startedFrom !== 'start';
+  if (isPracticeWin && !areEvolutionsUnlocked()) {
+    return `<p>Practice does not unlock anything. Defeat ${BOSS.nameInText} in a full run, and your
+      powers can evolve.</p>`;
+  }
   if (!state.isFirstActWin) {
     return '';
   }
@@ -101,15 +108,25 @@ function rewardHtml() {
 }
 
 function goldHtml(result: RunResult, goldKept: number, goldLost: number) {
+  const { startedFrom } = state.record;
+  if (startedFrom === 'busted') {
+    return 'A busted build earns no gold.';
+  }
   const rest = result === 'won' ? ', all of it' : `, ${goldLost} lost`;
   const notes = [
     state.starterGold ? 'Leftover starter gold from practice does not count.' : '',
-    state.record.startedFrom === 'boss'
-      ? 'The boss drops a quarter of his usual gold in practice.'
-      : '',
+    startedFrom === 'boss' ? 'The boss drops a quarter of his usual gold in practice.' : '',
   ];
   return `<b class="gold">${goldKept} gold banked</b>${rest}.
     You now have ${bank.gold} to spend. ${notes.join(' ')}`;
+}
+
+/** Numbers for tuning the game, which would only be in the way after an ordinary run. */
+function tuningHtml() {
+  const saveStatus = store
+    ? 'Saving this run...'
+    : 'This run was not recorded. Runs are only saved when you play with npm start.';
+  return `${mapTableHtml()}<p id="save-status">${saveStatus}</p>`;
 }
 
 /** Shows how the run went. `saving` is the last save of its log, which may still be running. */
@@ -119,21 +136,18 @@ export function openResultScreen(
   goldLost: number,
   saving: Promise<boolean>,
 ) {
-  const saveStatus = store
-    ? 'Saving this run...'
-    : 'This run was not recorded. Runs are only saved when you play with npm start.';
+  const showsTuning = isPracticeEnabled();
   openDialog(
     `<h1>${TITLES[result]}</h1>
     <p>${describeEnding(result)} ${goldHtml(result, goldKept, goldLost)}</p>
-    ${rewardHtml()}
-    ${mapTableHtml()}
+    ${rewardHtml(result)}
     ${factsHtml(goldKept)}
-    <p id="save-status">${saveStatus}</p>
+    ${showsTuning ? tuningHtml() : ''}
     ${buttonHtml('u', 'Spend gold (U)')}
     ${buttonHtml('r', 'New run (R)', { isSecondary: true })}`,
     { u: openUpgradeScreen, g: openUpgradeScreen, r: openNewRun },
   );
-  if (store) {
+  if (store && showsTuning) {
     void showSaveResult(saving);
   }
 }

@@ -54,7 +54,7 @@ export interface RunRecord {
   version: string;
   /** Milliseconds. */
   startedAt: number;
-  startedFrom: 'start' | 'practice' | 'boss';
+  startedFrom: 'start' | 'practice' | 'boss' | 'busted';
   classId: ClassId;
   events: LogEvent[];
   /**

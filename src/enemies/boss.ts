@@ -170,6 +170,9 @@ export function finishBossFight(boss: BossEnemy) {
   const fight = state.bossFight!;
   fight.isWon = true;
   fight.endedAt = state.time;
+  // whatever he was about to do, he no longer will
+  boss.leap = null;
+  fight.chargeAngle = null;
   fight.shockwaves = [];
   fight.hazards = [];
   state.orbs = [];

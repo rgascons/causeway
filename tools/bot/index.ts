@@ -14,7 +14,8 @@ const { EVOLUTION_UNLOCK_ACT } = await import('../../src/data/evolutions.ts');
 const { camera } = await import('../../src/draw/view.ts');
 const { updateEffects } = await import('../../src/game/effects.ts');
 const { readyEvolutions } = await import('../../src/game/evolutions.ts');
-const { createSampleBuild, startPractice } = await import('../../src/game/practice.ts');
+const { createBustedBuild, createSampleBuild, startPractice } =
+  await import('../../src/game/practice.ts');
 const { startRun } = await import('../../src/game/run.ts');
 const game = await import('../../src/game/state.ts');
 const { TICK_SECONDS, updateGame } = await import('../../src/game/update.ts');
@@ -34,7 +35,9 @@ function startBotRun(options: BotOptions) {
     upgrades: { ...options.upgrades },
     actsBeaten: options.canEvolve === false ? 0 : EVOLUTION_UNLOCK_ACT,
   });
-  if (options.startsAtBoss || options.startsAtCamp) {
+  if (options.isBusted) {
+    startPractice(createBustedBuild(options.classId), true);
+  } else if (options.startsAtBoss || options.startsAtCamp) {
     startPractice(createSampleBuild(options.startsAtBoss, options.classId), options.startsAtBoss);
   } else {
     startRun(options.classId);

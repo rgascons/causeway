@@ -30,8 +30,9 @@ const GATE_FRACTION = 0.62;
 /** How far in front of a gate its guards wait. */
 const GUARD_DISTANCE = 190;
 const COLUMN_RADIUS = 26;
-/** The boss arena's columns: distance from the middle, and angles compared to the way in. */
-const ARENA_COLUMN_DISTANCE = 255;
+/** The last segment, which has to be longer than the arena at its end is wide. */
+const WAY_TO_BOSS_LENGTH = 1140;
+/** The angles of the boss arena's columns, compared to the way in. */
 const ARENA_COLUMN_ANGLES = [0.25, 0.75, 1.25, 1.75];
 
 const CAMP_PATH: Point[] = [
@@ -131,7 +132,7 @@ function generateCorners(bend: Range, isLastMap: boolean): Point[] {
     // the way to the boss is long and nearly straight, so his arena never overlaps the path
     const isWayToBoss = isLastMap && segment === segmentCount - 1;
     const turn = isWayToBoss ? 0.2 : randomBetween(...bend);
-    const length = isWayToBoss ? 1050 : randomBetween(820, 960);
+    const length = isWayToBoss ? WAY_TO_BOSS_LENGTH : randomBetween(820, 960);
     const angle = MAIN_DIRECTION + side * turn;
     const [x, y] = corners[segment];
     corners.push([x + Math.cos(angle) * length, y + Math.sin(angle) * length]);
@@ -250,8 +251,8 @@ function placeArena(map: GameMap) {
   map.arena = { x, y, radius: BOSS.arenaRadius };
   for (const angle of ARENA_COLUMN_ANGLES) {
     map.obstacles.push({
-      x: x + Math.cos(wayIn + angle * Math.PI) * ARENA_COLUMN_DISTANCE,
-      y: y + Math.sin(wayIn + angle * Math.PI) * ARENA_COLUMN_DISTANCE,
+      x: x + Math.cos(wayIn + angle * Math.PI) * BOSS.columnDistance,
+      y: y + Math.sin(wayIn + angle * Math.PI) * BOSS.columnDistance,
       radius: COLUMN_RADIUS,
       kind: 'column',
       isPillar: true,

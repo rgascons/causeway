@@ -2,6 +2,7 @@
 import type { EliteEnemy, HordeKind, Point, Station } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, hypot } from '../core/utils.ts';
+import { CAMP_STAGE, stageName } from '../data/acts.ts';
 import { LEAPING, MODIFIERS } from '../data/modifiers.ts';
 import { isBossFightActive } from '../enemies/boss.ts';
 import { state } from '../game/state.ts';
@@ -110,7 +111,7 @@ function drawHints() {
     }
   }
   if (map.isCamp) {
-    drawLabel('To map 4', toScreen(...map.exit, 50));
+    drawLabel(`To ${stageName(CAMP_STAGE + 1).toLowerCase()}`, toScreen(...map.exit, 50));
   }
   const shrine = map.shrines.find(
     ({ x, y, isUsed }) => !isUsed && hypot(x - hero.x, y - hero.y) < SHRINE_HINT_DISTANCE,

@@ -73,12 +73,6 @@ export const GATE_GUARDS: GuardPlan[] = [
   [
     ['yellow', 3],
     ['blue', 3],
-    ['yellow', 3],
-    ['yellow', 4],
-  ],
-  [
-    ['blue', 3],
-    ['yellow', 3],
     ['yellow', 4],
   ],
 ];

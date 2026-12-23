@@ -4,14 +4,16 @@ This describes the rules. The exact numbers are in [`src/tuning.ts`](../src/tuni
 
 ## A run
 
-A run is one act: five maps, with a camp after the third and a boss at the end of the fifth.
+A run is one act: four maps, with a camp after the third and a boss at the end of the fourth.
 
 ```mermaid
 flowchart LR
-  map1[Map 1] --> map2[Map 2] --> map3[Map 3] --> camp[Camp] --> map4[Map 4] --> map5[Map 5] --> boss[Boss]
+  map1[Map 1] --> map2[Map 2] --> map3[Map 3] --> camp[Camp] --> map4[Map 4] --> boss[Boss]
 ```
 
-Before maps 2 to 5 the player chooses one of three routes. Each leads to a different place and has a **curse** and a **boon** that last for that map only.
+Every act can have its own length. This one is the first, and the only one so far.
+
+Before maps 2 to 4 the player chooses one of three routes. Each leads to a different place and has a **curse** and a **boon** that last for that map only.
 
 Winning banks all of the gold. Dying or giving up banks half.
 
@@ -71,10 +73,10 @@ Whatever is about to land is marked on the ground first. A leap that misses leav
 
 His health has three phases. No hit can skip one, and each new phase grants a level. He has five attacks:
 
-- **Slam:** a leap that sends out a shockwave with one safe gap.
+- **Slam:** two or three leaps in a row, each of which sends out a shockwave with one safe gap. The gap is always somewhere the player can stand.
 - **Charge:** a run across the arena. If he hits a column, it breaks, and he is stunned and takes more damage.
-- **Bells:** bells fall on marked spots.
-- **Orbs:** rings of orbs in every direction.
+- **Bells:** bells fall on marked spots, and he starts his next attack while they are still falling.
+- **Orbs:** rings of orbs in every direction. The first has one aimed at the player, and the next fills its gaps.
 - **Frost:** from the second phase on, he appears beside the player and bursts with frost.
 
 ## What bosses unlock

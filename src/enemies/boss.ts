@@ -6,7 +6,7 @@ import type { BossEnemy, BossFight, BossState } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { hypot, randomBetween } from '../core/utils.ts';
 import { BOSS, BOSS_SLAM } from '../data/boss.ts';
-import { CURRENT_ACT } from '../data/routes.ts';
+import { CURRENT_ACT } from '../data/acts.ts';
 import { damageHero } from '../game/combat.ts';
 import { emitParticles, emitRing } from '../game/effects.ts';
 import { gainLevel } from '../game/levels.ts';
@@ -134,7 +134,7 @@ function landBoss(fight: BossFight) {
   fight.state = 'stuck';
   fight.stateSeconds = 0.9;
   emitParticles(x, y, BELL_COLOR, 20);
-  raiseDrowned(8);
+  raiseDrowned(12);
 }
 
 /** He stops whatever he was doing, calls more of the drowned, and the player gains a level. */
@@ -153,7 +153,7 @@ function startNextPhase(boss: BossEnemy, fight: BossFight) {
   state.telegraphs = state.telegraphs.filter((telegraph) => telegraph.enemy !== boss);
 
   for (let group = 0; group < 3; group++) {
-    raiseDrowned(4 + fight.phase * 2);
+    raiseDrowned(6 + fight.phase * 2);
   }
   spawnDrop({ kind: 'heal', amount: 20 }, boss.x, boss.y);
   spawnDrop({ kind: 'heal', amount: 20 }, boss.x, boss.y);
@@ -220,7 +220,7 @@ function sendReinforcements(fight: BossFight, deltaSeconds: number) {
   const enemyCount = state.enemies.filter((enemy) => !enemy.isBoss && !enemy.isDead).length;
   const missingCount = BOSS.maxReinforcements[fight.phase] - enemyCount;
   if (missingCount > 0) {
-    raiseDrowned(Math.min(missingCount, 5 + fight.phase * 2));
+    raiseDrowned(Math.min(missingCount, BOSS.reinforcementGroups[fight.phase]));
   }
 }
 

@@ -18,13 +18,18 @@ type StateUpdate = (boss: BossEnemy, fight: BossFight, deltaSeconds: number) => 
 
 /** His feet need this much room at the edge and around columns. */
 const FOOT_RADIUS = 34;
-const CHARGE_SPEED = 840;
+const CHARGE_SPEED = 900;
 /** The line he will charge along stops following the player this long before he goes. */
-const CHARGE_LOCK_SECONDS = 0.42;
+const CHARGE_LOCK_SECONDS = 0.35;
 const FROST_SECONDS = 1.05;
-const ORBS_PER_RING = 12;
-/** By phase. */
-const BELL_COUNTS = [7, 10, 14];
+/** A gap counts as safe if its middle, this far from the slam, is well inside the arena. */
+const GAP_REACH = 230;
+const GAP_EDGE_MARGIN = 45;
+const GAP_SEARCH_STEP = 0.2;
+const ORBS_PER_RING = 16;
+const ORB_SPEED = 210;
+/** How often a bell that is aimed falls where the player is heading, and not where they are. */
+const BELL_LEAD_CHANCE = 0.8;
 
 function setBossState(fight: BossFight, newState: BossState, seconds: number) {
   fight.state = newState;
@@ -47,10 +52,10 @@ function hasRepeatsLeft(fight: BossFight) {
   return fight.repeatsLeft > 0;
 }
 
-/** Where to aim. Half the time that is where the player is heading. */
-function pickTarget(leadSeconds: number) {
+/** Where to aim: at the player, or by the given chance at where they are heading. */
+function pickTarget(leadSeconds: number, leadChance = 0.5) {
   const { hero } = state;
-  const lookAhead = random() < 0.5 ? leadSeconds * randomBetween(0.7, 1) : 0;
+  const lookAhead = random() < leadChance ? leadSeconds * randomBetween(0.7, 1) : 0;
   const target = {
     x: hero.x + hero.velocityX * lookAhead,
     y: hero.y + hero.velocityY * lookAhead,
@@ -121,8 +126,32 @@ export const BOSS_ATTACKS: Record<BossAttackId, (boss: BossEnemy, fight: BossFig
 
 // ---------- slam: a leap that sends out shockwaves with a safe gap ----------
 
+/** Whether the player can stand in the middle of a gap, or would have to leave the arena for it. */
+function isGapReachable(x: number, y: number, gapAngle: number) {
+  const arena = getArena();
+  const gapX = x + Math.cos(gapAngle) * GAP_REACH;
+  const gapY = y + Math.sin(gapAngle) * GAP_REACH;
+  return hypot(gapX - arena.x, gapY - arena.y) < arena.radius - GAP_EDGE_MARGIN;
+}
+
+/**
+ * Picks a gap for a slam at the given spot, turned from an angle by about as much as asked. If
+ * that is outside the arena it tries the other side, and then turns further until it is not.
+ */
+function pickGapAngle(x: number, y: number, fromAngle: number, turn: number) {
+  const side = random() < 0.5 ? 1 : -1;
+  for (let angle = turn; angle < Math.PI; angle += GAP_SEARCH_STEP) {
+    for (const gapAngle of [fromAngle + side * angle, fromAngle - side * angle]) {
+      if (isGapReachable(x, y, gapAngle)) {
+        return gapAngle;
+      }
+    }
+  }
+  return fromAngle + Math.PI;
+}
+
 function startSlam(boss: BossEnemy, fight: BossFight) {
-  fight.repeatsLeft = fight.phase > 1 ? 2 : 1;
+  fight.repeatsLeft = BOSS.slamCounts[fight.phase];
   fight.state = 'slam';
   leapAtHero(boss);
 }
@@ -131,8 +160,7 @@ function leapAtHero(boss: BossEnemy) {
   const { windUpSeconds, airSeconds, name } = BOSS_SLAM;
   const { hero } = state;
   const target = pickTarget(windUpSeconds + airSeconds);
-  // the gap is near the player, but they do have to move to reach it
-  const gapOffset = randomBetween(0.5, 1.1) * (random() < 0.5 ? -1 : 1);
+  const heroAngle = Math.atan2(hero.y - target.y, hero.x - target.x);
   boss.leap = {
     type: BOSS_SLAM,
     phase: 'windUp',
@@ -143,7 +171,8 @@ function leapAtHero(boss: BossEnemy) {
     velocityX: 0,
     velocityY: 0,
     leapsLeft: 0,
-    gapAngle: Math.atan2(hero.y - target.y, hero.x - target.x) + gapOffset,
+    // near the player, but they do have to move to reach it
+    gapAngle: pickGapAngle(target.x, target.y, heroAngle, randomBetween(0.5, 1.1)),
   };
   addToTally(state.enemyAttacks, name);
   sounds.crouch();
@@ -188,9 +217,10 @@ function landSlam(boss: BossEnemy, fight: BossFight, x: number, y: number, gapAn
   }
 }
 
-function sendShockwaves(fight: BossFight, x: number, y: number, gapAngle: number) {
-  const turnDirection = random() < 0.5 ? -1 : 1;
-  const count = fight.phase > 0 ? 2 : 1;
+/** The first wave has its gap where the warning showed it, and later ones a little beside it. */
+function sendShockwaves(fight: BossFight, x: number, y: number, firstGapAngle: number) {
+  let gapAngle = firstGapAngle;
+  const count = BOSS.shockwaveCounts[fight.phase];
   for (let index = 0; index < count; index++) {
     fight.shockwaves.push({
       x,
@@ -198,16 +228,17 @@ function sendShockwaves(fight: BossFight, x: number, y: number, gapAngle: number
       radius: BOSS_SLAM.landingRadius * 0.6,
       speed: 290,
       delaySeconds: index * 0.6,
-      gapAngle: gapAngle + index * 0.6 * turnDirection,
-      gapHalfWidth: 0.5,
+      gapAngle,
+      gapHalfWidth: BOSS.shockwaveGap,
     });
+    gapAngle = pickGapAngle(x, y, gapAngle, 0.6);
   }
 }
 
 // ---------- charge: a rush along a line, which a column can stop ----------
 
 function startCharge(_boss: BossEnemy, fight: BossFight) {
-  fight.repeatsLeft = fight.phase > 1 ? 2 : 1;
+  fight.repeatsLeft = BOSS.chargeCounts[fight.phase];
   setBossState(fight, 'aim', 1);
   addToTally(state.enemyAttacks, 'boss charge');
   sounds.crouch();
@@ -279,16 +310,17 @@ function startBells(_boss: BossEnemy, fight: BossFight) {
   sounds.toll();
 }
 
-function updateRing(_boss: BossEnemy, fight: BossFight) {
+function updateRing(boss: BossEnemy, fight: BossFight) {
   if (fight.stateSeconds > 0) {
     return;
   }
-  const count = BELL_COUNTS[fight.phase];
+  const count = BOSS.bellCounts[fight.phase];
   for (let index = 0; index < count; index++) {
     dropBell(fight, index);
   }
   addToTally(state.enemyAttacks, 'falling bell', count);
-  startWalking(fight);
+  // the bells are still falling while he does the next thing
+  startNextAttack(boss, fight);
 }
 
 /** Every other bell is aimed at the player, and the rest fall somewhere around them. */
@@ -296,7 +328,7 @@ function dropBell(fight: BossFight, index: number) {
   const { hero } = state;
   const delay = index * 0.17;
   const isAimed = index % 2 === 0;
-  const target = isAimed ? pickTarget(1.1 + delay) : { x: hero.x, y: hero.y };
+  const target = isAimed ? pickTarget(1.1 + delay, BELL_LEAD_CHANCE) : { x: hero.x, y: hero.y };
   const spread = isAimed ? 30 : 260;
   target.x += randomBetween(-spread, spread);
   target.y += randomBetween(-spread, spread);
@@ -316,8 +348,7 @@ function dropBell(fight: BossFight, index: number) {
 // ---------- orbs: rings of them, which columns stop ----------
 
 function startOrbs(boss: BossEnemy, fight: BossFight) {
-  fight.repeatsLeft = fight.phase > 0 ? 3 : 2;
-  fight.orbAngle = random() * TAU;
+  fight.repeatsLeft = BOSS.orbRingCounts[fight.phase];
   setBossState(fight, 'orbs', 0.65);
   boss.castSeconds = fight.stateSeconds;
   sounds.cast();
@@ -328,13 +359,18 @@ function updateOrbRings(boss: BossEnemy, fight: BossFight) {
     boss.castSeconds = Math.max(0.01, fight.stateSeconds);
     return;
   }
+  // the first ring has an orb for the player, and the next one fills the gaps they step into
+  if (fight.repeatsLeft === BOSS.orbRingCounts[fight.phase]) {
+    const target = pickTarget(hypot(state.hero.x - boss.x, state.hero.y - boss.y) / ORB_SPEED);
+    fight.orbAngle = Math.atan2(target.y - boss.y, target.x - boss.x);
+  }
   for (let index = 0; index < ORBS_PER_RING; index++) {
     const angle = fight.orbAngle + (index * TAU) / ORBS_PER_RING;
     state.orbs.push({
       x: boss.x + Math.cos(angle) * 30,
       y: boss.y + Math.sin(angle) * 30,
-      velocityX: Math.cos(angle) * 175,
-      velocityY: Math.sin(angle) * 175,
+      velocityX: Math.cos(angle) * ORB_SPEED,
+      velocityY: Math.sin(angle) * ORB_SPEED,
       secondsLeft: 5,
       damage: BOSS.orbDamage * enemyDamageScale(),
       name: 'boss orb',
@@ -343,7 +379,6 @@ function updateOrbRings(boss: BossEnemy, fight: BossFight) {
   }
   addToTally(state.enemyAttacks, 'boss orb', ORBS_PER_RING);
   sounds.orb();
-  // the next ring fills the gaps of this one
   fight.orbAngle += TAU / ORBS_PER_RING / 2;
   if (hasRepeatsLeft(fight)) {
     fight.stateSeconds = 0.55;

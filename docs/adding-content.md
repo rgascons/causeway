@@ -2,7 +2,7 @@
 
 Start by adding the new name to its list in [`src/types/ids.ts`](../src/types/ids.ts). Then run `npm run typecheck`: it points at most of the places that have to know about it. The rest is listed here.
 
-Try things out with "Practice the last two maps" and "Fight the boss" on the start screen, and run `npm run simulate` before and after if balance could change.
+Try things out with "Practice from the camp" and "Fight the boss" on the start screen, and run `npm run simulate` before and after if balance could change.
 
 ## A power
 
@@ -55,6 +55,12 @@ Compare it with the others: `npm run simulate -- 40 '{"mine": {"classId": "..."}
 3. A new floor pattern also needs a painter in [`src/draw/tiles.ts`](../src/draw/tiles.ts).
 
 The map tests pick up new places by themselves, and check that the player can always get through.
+
+## The length of an act
+
+Set it in [`src/data/acts.ts`](../src/data/acts.ts): how many maps there are, and after which one the camp comes. Every map needs a row in `GATE_GUARDS` in [`src/data/monsters.ts`](../src/data/monsters.ts).
+
+Players reach the boss with a different build then, so tune him again: `npm run simulate -- 40 '{"boss": {"startsAtBoss": true}}'`. Adjust `createSampleBuild` in [`src/game/practice.ts`](../src/game/practice.ts) first, so that practice matches a real run.
 
 ## A permanent upgrade
 

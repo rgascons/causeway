@@ -4,7 +4,7 @@ import { getElement } from '../core/dom.ts';
 import { formatTime } from '../core/utils.ts';
 import { BOSS } from '../data/boss.ts';
 import { EVOLUTION_RANK } from '../data/evolutions.ts';
-import { CAMP_STAGE, MAP_COUNT, stageName } from '../data/routes.ts';
+import { CAMP_STAGE, MAP_COUNT, stageName } from '../data/acts.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
 import { state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';

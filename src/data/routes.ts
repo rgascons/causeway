@@ -1,4 +1,4 @@
-/** The order of maps, and the curses and boons a route can carry. */
+/** The curses and boons a route can carry. */
 import type { Boon, BoonId, Curse, CurseId } from '../types/index.ts';
 
 export const CURSES: Record<CurseId, Curse> = {
@@ -35,21 +35,3 @@ export const CONFLICTING_BOONS: Partial<Record<CurseId, BoonId[]>> = {
   frail: ['balm'],
   swift: ['wings'],
 };
-
-// Stages 0 to 2 are maps 1 to 3, stage 3 is the camp, and stages 4 and 5 are maps 4 and 5.
-/** The act being played. There is only one so far. */
-export const CURRENT_ACT = 1;
-
-export const CAMP_STAGE = 3;
-export const LAST_STAGE = 5;
-export const MAP_COUNT = 5;
-
-/** The map at a stage, counting from 0 and leaving out the camp. */
-export function mapIndexOf(stage: number) {
-  return stage > CAMP_STAGE ? stage - 1 : stage;
-}
-
-/** What the player sees, such as "Map 4". */
-export function stageName(stage: number) {
-  return stage === CAMP_STAGE ? 'Camp' : `Map ${mapIndexOf(stage) + 1}`;
-}

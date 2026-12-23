@@ -2,6 +2,7 @@
 import type { BossEnemy, Point } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, TAU } from '../core/utils.ts';
+import { BOSS } from '../data/boss.ts';
 import { state } from '../game/state.ts';
 import { drawWarning } from './ground.ts';
 import { fillPolygon, strokeArc, traceSlice } from './shapes.ts';
@@ -12,7 +13,13 @@ function drawSafeGap(boss: BossEnemy) {
   if (!leap || leap.gapAngle === undefined) {
     return;
   }
-  traceSlice(leap.x, leap.y, 330, leap.gapAngle - 0.5, leap.gapAngle + 0.5);
+  traceSlice(
+    leap.x,
+    leap.y,
+    330,
+    leap.gapAngle - BOSS.shockwaveGap,
+    leap.gapAngle + BOSS.shockwaveGap,
+  );
   context.closePath();
   context.fillStyle = '#7be0a333';
   context.fill();

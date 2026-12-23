@@ -2,8 +2,10 @@
 import { repeat, startTestRun, withFixedRandom } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { ACTS } from '../src/data/acts.ts';
 import { SPECIAL_EFFECTS } from '../src/data/items.ts';
 import { pickModifiers, pickYellowModifiers } from '../src/data/modifiers.ts';
+import { GATE_GUARDS } from '../src/data/monsters.ts';
 import { MAX_POWER_RANK } from '../src/data/powers.ts';
 import { CONFLICTING_BOONS } from '../src/data/routes.ts';
 import { STATS } from '../src/data/stats.ts';
@@ -171,5 +173,14 @@ test('practice builds stay within the rules', () => {
     const ranks = Object.values(build.powers);
     assert.ok(ranks.every((rank) => rank >= 1 && rank <= MAX_POWER_RANK));
     assert.equal(Object.keys(build.items).length, 4);
+  }
+});
+
+test('every act has guards for all of its gates, and a camp before its last map', () => {
+  for (const { mapCount, mapsBeforeCamp } of ACTS) {
+    assert.ok(mapsBeforeCamp < mapCount);
+    assert.ok(GATE_GUARDS.length >= mapCount);
+    const ordinaryMaps = GATE_GUARDS.slice(0, mapCount - 1);
+    assert.ok(ordinaryMaps.every((plan) => plan.length === 4));
   }
 });

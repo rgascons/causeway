@@ -2,7 +2,7 @@
 import { kill, passTime, startTestRun } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { LAST_STAGE } from '../src/data/routes.ts';
+import { LAST_STAGE } from '../src/data/acts.ts';
 import { evolutionHint, readyEvolutions } from '../src/game/evolutions.ts';
 import { createSampleBuild, startPractice } from '../src/game/practice.ts';
 import { finishRun } from '../src/game/run.ts';

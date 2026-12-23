@@ -1,7 +1,8 @@
 /** Choosing the way to the next map. */
 import type { Actions, MapTileId, Route } from '../types/index.ts';
 import { keysOf, random } from '../core/utils.ts';
-import { BOONS, CONFLICTING_BOONS, CURSES, mapIndexOf } from '../data/routes.ts';
+import { mapIndexOf } from '../data/acts.ts';
+import { BOONS, CONFLICTING_BOONS, CURSES } from '../data/routes.ts';
 import { MAP_TILE_IDS, TILESETS } from '../data/tiles.ts';
 import { floorPatternOf } from '../draw/tiles.ts';
 import { enterStage } from '../game/run.ts';

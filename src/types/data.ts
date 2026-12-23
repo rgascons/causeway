@@ -20,6 +20,13 @@ export interface Evolution {
   description: string;
 }
 
+/** How long an act is. */
+export interface Act {
+  mapCount: number;
+  /** The camp comes after this many maps. */
+  mapsBeforeCamp: number;
+}
+
 export interface HeroClass {
   name: string;
   description: string;

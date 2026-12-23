@@ -1,6 +1,6 @@
 # Causeway
 
-An isometric, act-based horde roguelite for the browser. Your attacks fire on their own; where you stand and when you move is up to you. Choose one of four classes, cross five ruined maps, fight through the elites at every gate, evolve your powers, and beat the Drowned Bellringer.
+An isometric, act-based horde roguelite for the browser. Your attacks fire on their own; where you stand and when you move is up to you. Choose one of four classes, cross four ruined maps, fight through the elites at every gate, evolve your powers, and beat the Drowned Bellringer.
 
 Written in TypeScript and drawn on a plain canvas, with no libraries in the game itself.
 

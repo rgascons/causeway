@@ -1,5 +1,6 @@
 /** The start screen. */
 import { keysOf } from '../core/utils.ts';
+import { CAMP_STAGE, MAP_COUNT } from '../data/acts.ts';
 import { BOSS } from '../data/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { createSampleBuild, startPractice } from '../game/practice.ts';
@@ -17,7 +18,8 @@ function introductionHtml() {
     : `Defeat ${BOSS.nameInText} to learn how powers evolve.`;
   return `
   <p>
-    Cross five maps, each harder than the last, with one camp after map 3 and a boss at the end.
+    Cross ${MAP_COUNT} maps, each harder than the last, with a camp after map ${CAMP_STAGE} and a
+    boss at the end.
     Attacks fire on their own, so your job is where to stand and when to move. Between maps you
     choose the way on: a place, a curse and a boon. ${evolutionText}
   </p>
@@ -43,7 +45,7 @@ export function openStartScreen() {
     <p>${bankStatusText()}</p>
     ${buttonHtml('g', 'Start (Enter)')}
     ${hasProgress ? buttonHtml('u', 'Upgrades (U)', { isSecondary: true }) : ''}
-    ${buttonHtml('c', 'Practice the last two maps (C)', { isSecondary: true })}
+    ${buttonHtml('c', 'Practice from the camp (C)', { isSecondary: true })}
     ${buttonHtml('b', 'Fight the boss (B)', { isSecondary: true })}`,
     {
       g: openNewRun,

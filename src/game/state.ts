@@ -5,7 +5,7 @@
  * fields, but only `startRun` in run.ts replaces the object itself.
  */
 import type { BoonId, CurseId, Position, RunState } from '../types/index.ts';
-import { mapIndexOf } from '../data/routes.ts';
+import { mapIndexOf } from '../data/acts.ts';
 import { TUNING } from '../tuning.ts';
 
 export let state: RunState;

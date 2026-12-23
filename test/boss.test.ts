@@ -3,7 +3,7 @@ import { hitExactly, kill, passTime, startTestRun, withSeed } from './helpers.ts
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOSS } from '../src/data/boss.ts';
-import { LAST_STAGE } from '../src/data/routes.ts';
+import { LAST_STAGE } from '../src/data/acts.ts';
 import { BOSS_ATTACKS } from '../src/enemies/boss-attacks.ts';
 import { isBossFightActive } from '../src/enemies/boss.ts';
 import { TICK_SECONDS } from '../src/game/update.ts';
@@ -73,10 +73,45 @@ test('a charge into a column breaks it, and leaves him stunned and easier to hur
   assert.equal(healthBefore - boss.health, 100 * BOSS.crashDamageMultiplier);
 });
 
+test('every gap in a shockwave can be reached without leaving the arena', () => {
+  const { run, arena, fight, boss } = startTestFight();
+  const reach = 230;
+  const assertReachable = (x: number, y: number, angle: number, what: string) => {
+    const distance = Math.hypot(
+      x + Math.cos(angle) * reach - arena.x,
+      y + Math.sin(angle) * reach - arena.y,
+    );
+    assert.ok(distance < arena.radius, `${what} is ${Math.round(distance)} from the middle`);
+  };
+
+  fight.phase = 2; // two waves from each slam
+  for (let attempt = 0; attempt < 60; attempt++) {
+    // all around the arena, and mostly right at its edge
+    const heroAngle = attempt * 0.7;
+    const heroDistance = attempt % 4 === 0 ? 100 : arena.radius - 25;
+    run.hero.x = arena.x + Math.cos(heroAngle) * heroDistance;
+    run.hero.y = arena.y + Math.sin(heroAngle) * heroDistance;
+    fight.shockwaves = [];
+    fight.repeatsLeft = 0;
+    BOSS_ATTACKS.slam(boss, fight);
+    const leap = boss.leap!;
+    assertReachable(leap.x, leap.y, leap.gapAngle!, 'the warned gap');
+
+    while (fight.shockwaves.length === 0) {
+      passTime(TICK_SECONDS);
+    }
+    assert.equal(fight.shockwaves[0].gapAngle, leap.gapAngle, 'the warning is true');
+    for (const wave of fight.shockwaves) {
+      assertReachable(wave.x, wave.y, wave.gapAngle, 'the gap of a wave');
+    }
+    boss.leap = null;
+  }
+});
+
 const BOT_RUNS = [
   { name: 'the boss from a distance', options: { startsAtBoss: true } },
   { name: 'the boss up close', options: { startsAtBoss: true, staysClose: true } },
-  { name: 'the second half', options: { startsAtCamp: true, dodgeChance: 0.7 } },
+  { name: 'a run from the camp', options: { startsAtCamp: true, dodgeChance: 0.7 } },
   { name: 'a full run', options: { dodgeChance: 0.7 } },
 ];
 

@@ -11,6 +11,12 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 ### Changed
 
 - Powers can only evolve after you defeat the Drowned Bellringer in a full run. Practice fights do not count.
+- An act has four maps instead of five: three, the camp, and one more that ends with the boss. How long an act is can now be set for each act.
+- The Drowned Bellringer is more dangerous. He hits harder, moves faster and barely rests, attacks while his bells are still falling, slams at least twice in a row, and aims his orbs at you. Many more of the drowned join in, and his arena is 20% bigger. He has less health, and the gap in his shockwaves is wider.
+
+### Fixed
+
+- The safe gap in the Bellringer's shockwaves is always inside the arena. Near the edge it could point out over the water, where nobody can stand.
 
 ## 17
 

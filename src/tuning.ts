@@ -1,7 +1,7 @@
 /**
  * The numbers worth playing with. Changing one here is safe: nothing else depends on its value.
  *
- * "Progress" is measured in maps: 0 at the start of the act, 5 at its end.
+ * "Progress" is measured in maps: 0 at the start of the act, 4 at its end.
  */
 export const TUNING = {
   // ---------- the player ----------

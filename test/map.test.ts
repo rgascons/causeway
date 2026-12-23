@@ -2,7 +2,7 @@
 import { startTestRun, withSeed } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { CAMP_STAGE } from '../src/data/routes.ts';
+import { CAMP_STAGE } from '../src/data/acts.ts';
 import { MAP_TILE_IDS, TILESETS } from '../src/data/tiles.ts';
 import type { GameMap, Point } from '../src/types/index.ts';
 import { distanceToGround } from '../src/world/geometry.ts';

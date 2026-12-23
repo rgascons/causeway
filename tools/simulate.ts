@@ -104,12 +104,12 @@ function printResults(name: string, runs: BotRun[]) {
   const minutes = average(runs.map(({ seconds }) => seconds)) / 60;
   const fights = runs.flatMap(({ bossFight }) => bossFight ?? []);
   const wonFights = fights.filter(({ isWon }) => isWon);
-  const survivors = [0, 1, 2, 4].map((stage) => shareOf(runs, (run) => run.stage > stage));
+  const survivors = [0, 1, 2].map((stage) => shareOf(runs, (run) => run.stage > stage));
   const lines = [
     `${runs.length} runs of ${minutes.toFixed(1)} minutes, ${shareOf(runs, (run) => run.isWon)} won`,
     `level ${Math.round(average(runs.map(({ level }) => level)))} at the end`,
     `${Math.round(average(runs.map(({ goldKept }) => goldKept)))} gold kept`,
-    `alive after maps 1 to 4: ${survivors.join(', ')}`,
+    `alive after maps 1 to 3: ${survivors.join(', ')}`,
     `damage: ${describeDamage(runs)}`,
   ];
   if (fights.length > 0) {

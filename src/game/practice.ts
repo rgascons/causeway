@@ -4,7 +4,7 @@ import { keysOf, pickRandom, random, takeRandom } from '../core/utils.ts';
 import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
 import { ITEM_SLOTS } from '../data/items.ts';
 import { MAX_POWER_RANK, POWERS } from '../data/powers.ts';
-import { CAMP_STAGE, LAST_STAGE } from '../data/routes.ts';
+import { CAMP_STAGE, LAST_STAGE } from '../data/acts.ts';
 import { MAP_TILE_IDS } from '../data/tiles.ts';
 import { camera } from '../draw/view.ts';
 import { TUNING } from '../tuning.ts';
@@ -28,7 +28,7 @@ export function createSampleBuild(atBoss = false, classId: ClassId = DEFAULT_CLA
   while (chosenPowers.length < 4) {
     chosenPowers.push(takeRandom(availablePowers));
   }
-  const ranksToSpend = atBoss ? 21 : 15;
+  const ranksToSpend = atBoss ? 18 : 13;
   for (let spent = 0; spent < ranksToSpend; spent++) {
     const id = pickRandom(chosenPowers);
     powers[id] = Math.min(MAX_POWER_RANK, (powers[id] ?? 0) + 1);
@@ -42,11 +42,11 @@ export function createSampleBuild(atBoss = false, classId: ClassId = DEFAULT_CLA
   }
 
   if (atBoss) {
-    const stats = { damage: 5, health: 4, cooldown: 4, area: 3, armor: 2, critical: 3 };
-    return { classId, level: 42, gold: 0, powers, items, health: 999, stats };
+    const stats = { damage: 4, health: 3, cooldown: 3, area: 3, armor: 2, critical: 2 };
+    return { classId, level: 35, gold: 0, powers, items, health: 999, stats };
   }
-  const stats = { damage: 4, health: 3, cooldown: 3, area: 2, armor: 2 };
-  return { classId, level: 30, gold: 2500, powers, items, health: 90, stats };
+  const stats = { damage: 3, health: 3, cooldown: 3, area: 2, armor: 2 };
+  return { classId, level: 27, gold: 2500, powers, items, health: 90, stats };
 }
 
 /** Starts a run with the given build, at the camp or just before the boss. */

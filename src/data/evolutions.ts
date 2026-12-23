@@ -2,7 +2,7 @@
  * Evolutions: a power at rank 5, plus its partner at any rank, can turn into something new.
  * What they do is in game/evolutions.ts.
  */
-import type { Evolution, EvolutionId } from '../types/index.ts';
+import type { Evolution, EvolutionId, PowerId } from '../types/index.ts';
 
 /** The rank a power needs before it can evolve. */
 export const EVOLUTION_RANK = 5;
@@ -48,3 +48,16 @@ export const EVOLUTIONS: Record<EvolutionId, Evolution> = {
     description: 'Three glowing clouds leave your smoke and hunt monsters on their own.',
   },
 };
+
+/** An evolution that a power is part of, whichever of the two evolves, and the other power. */
+export function findEvolutionWith(power: PowerId) {
+  const ids = Object.keys(EVOLUTIONS) as EvolutionId[];
+  const id =
+    ids.find((candidate) => candidate === power) ??
+    ids.find((candidate) => EVOLUTIONS[candidate].partner === power);
+  if (!id) {
+    return null;
+  }
+  const { name, partner } = EVOLUTIONS[id];
+  return { name, otherPower: id === power ? partner : id };
+}

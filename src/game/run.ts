@@ -20,7 +20,14 @@ import { generateMap } from '../world/map.ts';
 import { updatePathfinding } from '../world/paths.ts';
 import { wearKeptItem } from './keeping.ts';
 import { collectDrop } from './loot.ts';
-import { currentAct, currentBoss, currentMapIndex, setState, state } from './state.ts';
+import {
+  currentAct,
+  currentBoss,
+  currentMapIndex,
+  setState,
+  state,
+  isPracticeRun,
+} from './state.ts';
 import { recalculateTotals } from './totals.ts';
 
 function createHero(): Hero {
@@ -145,7 +152,6 @@ function createRunState(classId: ClassId, act: number): RunState {
     upgrades,
     powerCooldowns: {},
     secondWinds: upgrades.secondWind ?? 0,
-    starterGold: 0,
 
     route,
     routeOffers: null,
@@ -317,9 +323,7 @@ export function completeStage() {
 export function finishRun(result: 'won' | 'died' | 'quit') {
   state.isOver = true;
   const hasWon = result === 'won';
-  const unspentStarterGold = Math.max(0, state.starterGold - state.goldSpent);
-  const earnsGold = state.record.startedFrom !== 'busted';
-  const goldEarned = earnsGold ? state.gold - unspentStarterGold : 0;
+  const goldEarned = isPracticeRun() ? 0 : state.gold;
   const goldLost = hasWon ? 0 : Math.ceil(goldEarned / 2);
   const goldKept = goldEarned - goldLost;
 

@@ -2,9 +2,13 @@
 import { setAddress, startTestRun } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createBustedBuild, startPractice } from '../src/game/practice.ts';
+import { createBustedBuild, createSampleBuild, startPractice } from '../src/game/practice.ts';
 import { finishRun } from '../src/game/run.ts';
 import { dialogElement } from '../src/ui/dialog.ts';
+import { openPauseScreen } from '../src/ui/pause.ts';
+
+const game = await import('../src/game/state.ts');
+const bankModule = await import('../src/save/bank.ts');
 
 const TUNING_NUMBERS = /Quiet time|Kills per second|Longest wait|recorded/;
 
@@ -27,10 +31,21 @@ test('practice mode adds the numbers for tuning', (context) => {
   assert.match(dialogElement.innerHTML, /recorded/);
 });
 
-test('a busted build does not claim that it banked gold', () => {
-  startTestRun();
-  startPractice(createBustedBuild(), true);
-  finishRun('quit');
-  assert.match(dialogElement.innerHTML, /earns no gold/);
-  assert.doesNotMatch(dialogElement.innerHTML, /all of it|gold brought back<\/b>/);
+test('practice earns no gold, whatever the build and the result', () => {
+  for (const { build, atBoss } of [
+    { build: createSampleBuild(), atBoss: false },
+    { build: createSampleBuild(true), atBoss: true },
+    { build: createBustedBuild(), atBoss: true },
+  ]) {
+    startTestRun();
+    bankModule.bank.gold = 100;
+    startPractice(build, atBoss);
+    openPauseScreen();
+    assert.match(dialogElement.innerHTML, /End practice/);
+    game.state.gold += 5000;
+    finishRun(atBoss ? 'died' : 'quit');
+    assert.equal(bankModule.bank.gold, 100);
+    assert.match(dialogElement.innerHTML, /Practice earns no gold/);
+    assert.doesNotMatch(dialogElement.innerHTML, /all of it|gold brought back<\/b>|to spend/);
+  }
 });

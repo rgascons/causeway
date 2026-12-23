@@ -38,7 +38,7 @@ function keptItemHtml(item: Item) {
 function openActChoice() {
   const chooseAct = (number: number) => {
     lastAct = number;
-    openClassChoice((classId) => startFullRun(classId, number), true);
+    openClassChoice((classId) => startFullRun(classId, number), { act: number, isFullRun: true });
   };
   const newestAct = Math.min(ACTS.length, bank.actsBeaten + 1);
   const suggestedAct = lastAct ?? newestAct;
@@ -67,6 +67,6 @@ export function openNewRun() {
   if (isActUnlocked(2)) {
     openActChoice();
   } else {
-    openClassChoice((classId) => startFullRun(classId, 1), true);
+    openClassChoice((classId) => startFullRun(classId, 1), { isFullRun: true });
   }
 }

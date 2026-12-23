@@ -16,7 +16,8 @@ export type EvolutionId =
   'bolt' | 'scythes' | 'frost' | 'bells' | 'burningWake' | 'chain' | 'smoke';
 
 /** Who the player is on a run. */
-export type ClassId = 'lamplighter' | 'reaper' | 'ringer' | 'winterling';
+export type ClassId =
+  'lamplighter' | 'reaper' | 'ringer' | 'winterling' | 'sapper' | 'delver' | 'canary';
 
 export type SlotId = 'weapon' | 'armor' | 'ring' | 'amulet';
 /**

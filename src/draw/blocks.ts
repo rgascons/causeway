@@ -1,6 +1,6 @@
 /** The simple shapes that characters and scenery are built from. */
 import type { Point } from '../types/index.ts';
-import { clamp } from '../core/utils.ts';
+import { clamp, TAU } from '../core/utils.ts';
 
 /** Sprites are painted on small canvases of their own, so the context is always passed along. */
 export type SpriteContext = CanvasRenderingContext2D;
@@ -90,4 +90,48 @@ export function drawBell(context: SpriteContext, bodyColor: string, rimColor: st
   context.fill();
   context.fillStyle = rimColor;
   context.fillRect(-15, -3, 30, 4);
+}
+
+/** A wooden barrel of powder with brass bands and a burning fuse. */
+export function drawBarrel(context: SpriteContext) {
+  const traceBody = () => {
+    context.beginPath();
+    context.moveTo(-10, -24);
+    context.quadraticCurveTo(-16, -12, -10, 0);
+    context.quadraticCurveTo(0, 7, 10, 0);
+    context.quadraticCurveTo(16, -12, 10, -24);
+    context.closePath();
+  };
+  traceBody();
+  context.fillStyle = '#a8683a';
+  context.fill();
+  // its shaded side
+  context.save();
+  traceBody();
+  context.clip();
+  context.fillStyle = '#6f4023';
+  context.fillRect(3, -30, 20, 40);
+  context.strokeStyle = '#ffd98a';
+  context.lineWidth = 3;
+  for (const y of [-18, -4]) {
+    context.beginPath();
+    context.moveTo(-16, y - 2);
+    context.quadraticCurveTo(0, y + 7, 16, y - 2);
+    context.stroke();
+  }
+  context.restore();
+  context.fillStyle = '#c98a55';
+  context.beginPath();
+  context.ellipse(0, -24, 10, 5, 0, 0, TAU);
+  context.fill();
+  context.strokeStyle = '#e8dcc4';
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(0, -24);
+  context.quadraticCurveTo(0, -34, 7, -34);
+  context.stroke();
+  context.fillStyle = '#ffb04a';
+  context.beginPath();
+  context.arc(7, -34, 3.2, 0, TAU);
+  context.fill();
 }

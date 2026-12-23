@@ -170,8 +170,6 @@ export interface RunState {
   xpNeeded: number;
   gold: number;
   goldSpent: number;
-  /** Gold given in practice, which is not banked. */
-  starterGold: number;
   powers: Powers;
   evolutions: Partial<Record<EvolutionId, boolean>>;
   items: Items;

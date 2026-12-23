@@ -34,7 +34,7 @@ describe('choosing an act', () => {
   test('is only offered once the first boss has been defeated', () => {
     startTestRun({ actsBeaten: 0 });
     openNewRun();
-    assert.match(dialogElement.innerHTML, /Who crosses/);
+    assert.match(dialogElement.innerHTML, /Who are you this time/);
 
     startTestRun({ actsBeaten: 1 });
     openNewRun();

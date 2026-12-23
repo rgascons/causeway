@@ -7,6 +7,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 ### Added
 
 - Act 2, the mines. It opens once you have defeated the Drowned Bellringer, and you choose the act before every run. It has four maps with the camp after the second, and monsters start out tougher. It has four places: the old workings, the flooded shaft, the crystal cavern, and the smelter, where molten metal runs across the floor and burns monsters as well as you.
+- Three classes from the mines: the Sapper begins with powder kegs, the Delver with pickaxes, and the Canary with the lantern. They cost 1,450 gold each once act 2 is open, and only play act 2 onwards.
 - Three powers that only appear from act 2 on: powder kegs, pickaxes and the lantern. Each is the missing partner of a power that could not evolve before: Burning wake becomes Chain blast, Arc chain becomes Lightning rods, and Censer smoke becomes Will-o'-wisps.
 - Beating the Foreman lets you keep one item when you lose a run, and begin the next one with it. Each item can be kept only once.
 - Five item effects that are only found from act 2 on: Ruthless, Blastproof, Collapsing, Gilded and Plated.
@@ -14,7 +15,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 - The Foreman, the boss of the mines. He drills up out of the floor and leaves holes, charges, and calls down rocks, and the arena gets smaller with every phase. While his lamp burns, hardly anything hurts him. Let an ironclad blow up in its light to put it out, or lure his charge over one of his own holes. Ironclads are powder carriers in iron plates: only their own blast can kill them.
 - A dodge carries you over a hole.
 - On a website, progress is saved in the player's browser. The start screen says where progress goes, and visitors no longer read about logs of their runs or `npm start`.
-- Practice has buttons to fight the Foreman.
+- Practice has buttons to fight the Foreman, and every class can be played there without buying it.
 - Four monsters that only live in the mines:
   - Diggers tunnel towards you, where nothing can hit them, and burst out of the ground.
   - Shieldbearers block hits from the front. Get around them, or wear the shield down.
@@ -24,6 +25,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 ### Changed
 
 - Gold can no longer be saved up. What you have not spent when a new run begins is lost, and the game warns you before that.
+- Practice earns no gold anymore, for the same reason.
 - Permanent upgrades are final. The refund is gone, because it was a way to save up gold after all.
 
 ## 18

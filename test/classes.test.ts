@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test, type TestContext } from 'node:test';
 import { keysOf } from '../src/core/utils.ts';
 import { CLASSES } from '../src/data/classes.ts';
+import { findEvolutionWith } from '../src/data/evolutions.ts';
 import { MAX_POWER_RANK } from '../src/data/powers.ts';
 import { powersOfAct } from '../src/game/power-pool.ts';
 import { finishRun, startRun } from '../src/game/run.ts';
@@ -20,6 +21,7 @@ const bankModule = await import('../src/save/bank.ts');
 const { canUnlockClass, createEmptyBank, isClassUnlocked, replaceBank, unlockClass } = bankModule;
 
 const PAID_CLASSES: ClassId[] = ['reaper', 'winterling', 'ringer'];
+const MINE_CLASSES: ClassId[] = ['sapper', 'delver', 'canary'];
 
 function ownNothing(gold = 0) {
   replaceBank({ ...createEmptyBank(), gold });
@@ -91,14 +93,60 @@ describe('unlocking', () => {
   });
 });
 
+describe('the classes from the mines', () => {
+  test('can only be bought once the mines are open', () => {
+    ownNothing(5000);
+    openClassChoice(() => {});
+    assert.match(dialogElement.innerHTML, /once you defeat the Drowned Bellringer/);
+    assert.equal(canUnlockClass('sapper'), false);
+
+    bankModule.bank.actsBeaten = 1;
+    openClassChoice(() => {}, { act: 2 });
+    pressKey('6');
+    assert.equal(isClassUnlocked('delver'), true);
+    assert.equal(bankModule.bank.gold, 5000 - 1450);
+  });
+
+  test('only play the mines, while the others play everywhere', () => {
+    replaceBank({
+      ...createEmptyBank(),
+      actsBeaten: 1,
+      unlockedClasses: [...PAID_CLASSES, ...MINE_CLASSES],
+    });
+    const begun: ClassId[] = [];
+    const namesIn = (act: number) => {
+      openClassChoice((id) => begun.push(id), { act });
+      return keysOf(CLASSES).filter((id) => dialogElement.innerHTML.includes(CLASSES[id].name));
+    };
+    assert.deepEqual(namesIn(1), ['lamplighter', ...PAID_CLASSES]);
+    pressKey('5');
+    assert.deepEqual(begun, []);
+
+    assert.equal(namesIn(2).length, 7);
+    pressKey('7');
+    assert.deepEqual(begun, ['canary']);
+    namesIn(1);
+    pressKey('g');
+    assert.deepEqual(begun, ['canary', 'lamplighter'], 'the Canary is not suggested up there');
+  });
+
+  test('say what their power is good for', () => {
+    assert.deepEqual(findEvolutionWith('kegs'), { name: 'Chain blast', otherPower: 'burningWake' });
+    assert.deepEqual(findEvolutionWith('bells'), { name: 'Storm bells', otherPower: 'chain' });
+    for (const id of keysOf(CLASSES)) {
+      assert.ok(findEvolutionWith(CLASSES[id].startingPower), id);
+    }
+  });
+});
+
 describe('the class choice', () => {
   beforeEach(() => {
     replaceBank({ ...createEmptyBank(), unlockedClasses: [...PAID_CLASSES] });
     openStartScreen();
   });
 
-  test('offers the Lamplighter first and the Ringer last', () => {
-    assert.deepEqual(keysOf(CLASSES), ['lamplighter', 'reaper', 'winterling', 'ringer']);
+  test('offers the Lamplighter first, and those from the mines last', () => {
+    assert.deepEqual(keysOf(CLASSES), ['lamplighter', ...PAID_CLASSES, ...MINE_CLASSES]);
   });
 
   test('opens before a run, and suggests the class that was played last', () => {
@@ -146,6 +194,22 @@ describe('the class choice', () => {
 });
 
 describe('practice', () => {
+  test('has every class of the act for free, without unlocking any for real', (context) => {
+    ownNothing();
+    openWithAddress(context, '?practice');
+    pressKey('f');
+    assert.doesNotMatch(dialogElement.innerHTML, /Unlock for|is-locked/);
+    pressKey('7');
+    assert.equal(game.state.classId, 'canary');
+    assert.equal(game.state.act, 2);
+    assert.deepEqual(bankModule.bank.unlockedClasses, []);
+
+    openNewRun();
+    assert.match(dialogElement.innerHTML, /Unlock for 650 gold/);
+    pressKey('2');
+    assert.notEqual(game.state.classId, 'reaper');
+  });
+
   test('is only on the start screen when the address asks for it', (context) => {
     openStartScreen();
     assert.doesNotMatch(dialogElement.innerHTML, /Fight the Bellringer/);

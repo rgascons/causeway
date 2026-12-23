@@ -6,15 +6,14 @@ import type { Item } from '../types/index.ts';
 import { bank, saveBank } from '../save/bank.ts';
 import { logEvent, summarizeItem } from '../save/log.ts';
 import { equipItem } from './loot.ts';
-import { state } from './state.ts';
+import { isPracticeRun, state } from './state.ts';
 
 /** Defeating the boss of this act unlocks it. */
 export const ITEM_KEEPING_ACT = 2;
 
 /** The items the player may choose from after losing this run. */
 export function keepableItems(): Item[] {
-  const isFullRun = state.record.startedFrom === 'start';
-  if (bank.actsBeaten < ITEM_KEEPING_ACT || !isFullRun || state.record.result === 'won') {
+  if (bank.actsBeaten < ITEM_KEEPING_ACT || isPracticeRun() || state.record.result === 'won') {
     return [];
   }
   return Object.values(state.items).filter((item) => !item.wasKept);

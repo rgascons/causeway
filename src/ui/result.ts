@@ -10,7 +10,7 @@ import { campStageOf, stageName } from '../data/acts.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { ITEM_KEEPING_ACT, keepableItems, keepItem } from '../game/keeping.ts';
-import { currentAct, currentBoss, state } from '../game/state.ts';
+import { currentAct, currentBoss, isPracticeRun, state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
 import { keepsRunLogs } from '../save/store.ts';
 import { openNewRun } from './acts.ts';
@@ -92,7 +92,7 @@ function factsHtml(goldKept: number) {
 
 /** What the player unlocked with this run, or why a win in practice unlocked nothing. */
 function rewardHtml(result: RunResult) {
-  const isPracticeWin = result === 'won' && state.record.startedFrom !== 'start';
+  const isPracticeWin = result === 'won' && isPracticeRun();
   if (isPracticeWin && !areEvolutionsUnlocked()) {
     return `<p>Practice does not unlock anything. Defeat ${BELLRINGER.nameInText} in a full run, and your
       powers can evolve.</p>`;
@@ -130,17 +130,11 @@ function spendingText() {
 }
 
 function goldHtml(result: RunResult, goldKept: number, goldLost: number) {
-  const { startedFrom } = state.record;
-  if (startedFrom === 'busted') {
-    return 'A busted build earns no gold.';
+  if (isPracticeRun()) {
+    return 'Practice earns no gold.';
   }
   const rest = result === 'won' ? ', all of it' : `, ${goldLost} lost`;
-  const notes = [
-    state.starterGold ? 'Leftover starter gold from practice does not count.' : '',
-    startedFrom === 'boss' ? 'The boss drops a quarter of his usual gold in practice.' : '',
-  ];
-  return `<b class="gold">${goldKept} gold brought back</b>${rest}.
-    ${spendingText()} ${notes.join(' ')}`;
+  return `<b class="gold">${goldKept} gold brought back</b>${rest}. ${spendingText()}`;
 }
 
 /** The choice of an item for the next run. It can be changed until that begins. */

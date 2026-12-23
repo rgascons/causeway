@@ -24,6 +24,11 @@ export function hasRouteEffect(id: CurseId | BoonId) {
   return state.route.curse === id || state.route.boon === id;
 }
 
+/** Whether this run is only for practice, and so earns and unlocks nothing. */
+export function isPracticeRun() {
+  return state.record.startedFrom !== 'start';
+}
+
 /** The act this run crosses. */
 export function currentAct() {
   return ACTS[state.act - 1];

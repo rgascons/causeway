@@ -3,7 +3,7 @@
  * units, where up is negative y. Most are drawn from back to front.
  */
 import { TAU } from '../core/utils.ts';
-import { drawEyes, drawPrism, shadeColor, type SpriteContext } from './blocks.ts';
+import { drawBarrel, drawEyes, drawPrism, shadeColor, type SpriteContext } from './blocks.ts';
 import { HERO_PAINTERS } from './hero-painters.ts';
 
 /** A painter for each sprite. `color` is only used by those that come in several colors. */
@@ -260,48 +260,7 @@ export const SPRITE_PAINTERS = {
     drawPrism(context, 0, 0, 16, 62, '#524a5b', 0.1);
   },
   /** The player's own keg: wood and brass, so that nobody takes it for a powder carrier's. */
-  keg(context: SpriteContext) {
-    const traceBody = () => {
-      context.beginPath();
-      context.moveTo(-10, -24);
-      context.quadraticCurveTo(-16, -12, -10, 0);
-      context.quadraticCurveTo(0, 7, 10, 0);
-      context.quadraticCurveTo(16, -12, 10, -24);
-      context.closePath();
-    };
-    traceBody();
-    context.fillStyle = '#a8683a';
-    context.fill();
-    // its shaded side
-    context.save();
-    traceBody();
-    context.clip();
-    context.fillStyle = '#6f4023';
-    context.fillRect(3, -30, 20, 40);
-    context.strokeStyle = '#ffd98a';
-    context.lineWidth = 3;
-    for (const y of [-18, -4]) {
-      context.beginPath();
-      context.moveTo(-16, y - 2);
-      context.quadraticCurveTo(0, y + 7, 16, y - 2);
-      context.stroke();
-    }
-    context.restore();
-    context.fillStyle = '#c98a55';
-    context.beginPath();
-    context.ellipse(0, -24, 10, 5, 0, 0, TAU);
-    context.fill();
-    context.strokeStyle = '#e8dcc4';
-    context.lineWidth = 2;
-    context.beginPath();
-    context.moveTo(0, -24);
-    context.quadraticCurveTo(0, -34, 7, -34);
-    context.stroke();
-    context.fillStyle = '#ffb04a';
-    context.beginPath();
-    context.arc(7, -34, 3.2, 0, TAU);
-    context.fill();
-  },
+  keg: drawBarrel,
   /** A pickaxe that is stuck in the ground, with its head up. */
   rod(context: SpriteContext) {
     drawPrism(context, 0, 0, 6, 3, '#4d4754');

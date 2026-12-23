@@ -1,5 +1,5 @@
 /** The shape of the tables in src/data/. */
-import type { BonusId, BossId, EvolutionId, HordeMixId, MapTileId, PowerId, Range } from './ids.ts';
+import type { BonusId, BossId, HordeMixId, MapTileId, PowerId, Range } from './ids.ts';
 import type { ObstacleKind, SceneryKind } from './map.ts';
 
 export interface Power {
@@ -90,10 +90,12 @@ export interface Boss {
 export interface HeroClass {
   name: string;
   description: string;
-  /** The power every run with this class begins with. It can always evolve. */
-  startingPower: EvolutionId;
-  /** Banked gold that unlocks it for good. Free ones cost 0. */
+  /** The power every run with this class begins with. It is always part of an evolution. */
+  startingPower: PowerId;
+  /** Gold that unlocks it for good. Free ones cost 0. */
   price: number;
+  /** The first act it can play, and that has to be open to buy it. Act 1 unless this is given. */
+  firstAct?: number;
 }
 
 export interface Affix {

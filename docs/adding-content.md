@@ -2,7 +2,7 @@
 
 Start by adding the new name to its list in [`src/types/ids.ts`](../src/types/ids.ts). Then run `npm run typecheck`: it points at most of the places that have to know about it. The rest is listed here.
 
-Try things out by opening <http://localhost:8791/?practice>: the start screen then has buttons to start at the camp or at either boss, with an ordinary build or a busted one. Run `npm run simulate` before and after if balance could change.
+Try things out by opening <http://localhost:8791/?practice>: the start screen then has buttons to start at the camp or at either boss, with an ordinary build or a busted one, and every class is free there. Practice earns and unlocks nothing. Run `npm run simulate` before and after if balance could change.
 
 ## A power
 
@@ -23,9 +23,9 @@ Multiply sizes by `state.totals.area`. Hurt monsters with `damageEnemy` or `expl
 ## A class
 
 1. Add its id to `ClassId`.
-2. Describe it in [`src/data/classes.ts`](../src/data/classes.ts), with its price and the power it begins with. That has to be one that can evolve.
+2. Describe it in [`src/data/classes.ts`](../src/data/classes.ts), with its price and the power it begins with. That has to be part of an evolution. Give it a `firstAct` if its power only appears from a later act on.
 3. Give it a stored name in `STORED_CLASS_NAMES` in [`src/save/bank.ts`](../src/save/bank.ts). It [can never change](saves.md).
-4. Paint it in [`src/draw/hero-painters.ts`](../src/draw/hero-painters.ts). Stay away from the colors of monsters, so that the player is easy to find in a crowd.
+4. Paint it in [`src/draw/hero-painters.ts`](../src/draw/hero-painters.ts). It has to look to the right: the game mirrors it for walking to the left. Stay away from the colors of monsters, so that the player is easy to find in a crowd.
 
 Compare it with the others: `npm run simulate -- 40 '{"mine": {"classId": "..."}, "lamplighter": {}}'`.
 

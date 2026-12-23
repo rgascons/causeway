@@ -689,6 +689,37 @@ button.card.evolution:focus-visible {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+/* two rows of smaller cards: those from the causeway, and those from the mines below */
+.class-cards.is-crowded {
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.is-crowded .card {
+  padding: 10px 12px;
+  font-size: 15px;
+}
+
+.dialog-box:has(.is-crowded) .warning {
+  margin: 6px 0;
+  padding: 4px 16px;
+}
+
+.is-crowded .class > i {
+  height: 88px;
+  margin: -10px -12px 8px;
+  background: no-repeat center -103px / 172px #0d2a2a;
+}
+
+.is-crowded .card .starting-power {
+  margin-top: 6px;
+}
+
+.is-crowded .card .hint {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
 @media (max-width: 860px) {
   .class-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));

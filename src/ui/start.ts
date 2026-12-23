@@ -1,5 +1,5 @@
 /** The start screen. */
-import type { Actions } from '../types/index.ts';
+import type { Actions, ClassId } from '../types/index.ts';
 import { isPracticeEnabled } from '../core/flags.ts';
 import { keysOf } from '../core/utils.ts';
 import { BELLRINGER } from '../data/boss.ts';
@@ -48,12 +48,17 @@ function introductionHtml() {
   </p>`;
 }
 
+/** Opens the class choice for a practice run. */
+function practice(begin: (id: ClassId) => void, act = 1) {
+  return () => openClassChoice(begin, { act, isPractice: true });
+}
+
 const PRACTICE_ACTIONS: Actions = {
-  c: () => openClassChoice((id) => startPractice(createSampleBuild(false, id))),
-  b: () => openClassChoice((id) => startPractice(createSampleBuild(true, id), true)),
-  f: () => openClassChoice((id) => startPractice(createSampleBuild(true, id, 2), true, 2)),
-  x: () => openClassChoice((id) => startPractice(createBustedBuild(id), true)),
-  z: () => openClassChoice((id) => startPractice(createBustedBuild(id, 2), true, 2)),
+  c: practice((id) => startPractice(createSampleBuild(false, id))),
+  b: practice((id) => startPractice(createSampleBuild(true, id), true)),
+  f: practice((id) => startPractice(createSampleBuild(true, id, 2), true, 2), 2),
+  x: practice((id) => startPractice(createBustedBuild(id), true)),
+  z: practice((id) => startPractice(createBustedBuild(id, 2), true, 2), 2),
 };
 
 function practiceButtonsHtml() {

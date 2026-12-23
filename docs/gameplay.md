@@ -24,14 +24,19 @@ Winning brings back all of the gold, and dying or giving up half of it. It has t
 
 ## Classes
 
-Before a run, the player chooses who they are. Classes look different, but play by the same rules: the only difference is the power they begin with. It is always one that can evolve.
+Before a run, the player chooses who they are. Classes look different, but play by the same rules: the only difference is the power they begin with. It is always part of an evolution.
 
-| Class       | Begins with      | Can become     | Price |
-| ----------- | ---------------- | -------------- | ----- |
-| Lamplighter | Ember bolt       | Comets         | Free  |
-| Reaper      | Circling scythes | Reaper's wheel | 650   |
-| Winterling  | Frost pulse      | Glass winter   | 650   |
-| Ringer      | Falling bells    | Storm bells    | 950   |
+| Class       | Begins with      | Part of        | Price | Plays         |
+| ----------- | ---------------- | -------------- | ----- | ------------- |
+| Lamplighter | Ember bolt       | Comets         | Free  | Every act     |
+| Reaper      | Circling scythes | Reaper's wheel | 650   | Every act     |
+| Winterling  | Frost pulse      | Glass winter   | 650   | Every act     |
+| Ringer      | Falling bells    | Storm bells    | 950   | Every act     |
+| Sapper      | Powder kegs      | Chain blast    | 1450  | Act 2 onwards |
+| Delver      | Pickaxes         | Lightning rods | 1450  | Act 2 onwards |
+| Canary      | Lantern          | Will-o'-wisps  | 1450  | Act 2 onwards |
+
+Those from the mines can only be bought once act 2 is open. Their powers do not exist in act 1, so they do not go there.
 
 A class is bought with gold, once, and stays unlocked for good.
 

@@ -37,6 +37,9 @@ const STORED_CLASS_NAMES: Record<ClassId, string> = {
   reaper: 'reaper',
   winterling: 'winterling',
   ringer: 'ringer',
+  sapper: 'sapper',
+  delver: 'delver',
+  canary: 'canary',
 };
 
 /** The bank as it is stored. */
@@ -120,7 +123,8 @@ export function isClassUnlocked(id: ClassId) {
 
 /** Whether the player could unlock a class right now. */
 export function canUnlockClass(id: ClassId) {
-  return canSpendGold() && !isClassUnlocked(id) && bank.gold >= CLASSES[id].price;
+  const isForSale = isActUnlocked(CLASSES[id].firstAct ?? 1) && !isClassUnlocked(id);
+  return canSpendGold() && isForSale && bank.gold >= CLASSES[id].price;
 }
 
 /** Buys a class for good. */

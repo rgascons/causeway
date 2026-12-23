@@ -2,8 +2,9 @@
 import type { Actions, ClassId } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { keysOf } from '../core/utils.ts';
-import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
-import { EVOLUTIONS } from '../data/evolutions.ts';
+import { canPlayAct, CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
+import { BELLRINGER } from '../data/boss.ts';
+import { findEvolutionWith } from '../data/evolutions.ts';
 import { POWERS } from '../data/powers.ts';
 import { spriteUrl } from '../draw/sprites.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
@@ -13,6 +14,7 @@ import {
   bank,
   canBuyAnything,
   canUnlockClass,
+  isActUnlocked,
   isClassUnlocked,
   unlockClass,
 } from '../save/bank.ts';
@@ -29,12 +31,18 @@ let lastClass: ClassId = DEFAULT_CLASS;
 /** What the open choice does once a class is chosen, and whether that costs unspent gold. */
 let beginWithClass: BeginWithClass = (id) => startRun(id);
 let losesGold = false;
+let chosenAct = 1;
+let isPractice = false;
+
+/** Whether a class can be chosen now. In practice that is all of them, bought or not. */
+function isPlayable(id: ClassId) {
+  return isPractice || isClassUnlocked(id);
+}
 
 function classCardHtml(id: ClassId, key: number) {
   const { name, description, startingPower, price } = CLASSES[id];
-  const evolution = EVOLUTIONS[startingPower];
-  const canEvolve = areEvolutionsUnlocked();
-  const isLocked = !isClassUnlocked(id);
+  const evolution = areEvolutionsUnlocked() ? findEvolutionWith(startingPower) : null;
+  const isLocked = !isPlayable(id);
   const isDisabled = isLocked && !canUnlockClass(id);
   return `
     <button
@@ -46,7 +54,7 @@ function classCardHtml(id: ClassId, key: number) {
       <strong>${name}</strong>
       <span>${description}</span>
       <div class="starting-power">${POWERS[startingPower].icon} ${POWERS[startingPower].name}</div>
-      ${canEvolve ? `<em class="hint">With ${POWERS[evolution.partner].name}: ${evolution.name}</em>` : ''}
+      ${evolution ? `<em class="hint">With ${POWERS[evolution.otherPower].name}: ${evolution.name}</em>` : ''}
       ${isLocked ? `<b class="cost">Unlock for ${price} gold (${key})</b>` : ''}
     </button>`;
 }
@@ -79,45 +87,68 @@ function unspentGoldHtml() {
     </div>`;
 }
 
+/** Where to find the classes that are not on this screen. */
+function othersText() {
+  return isActUnlocked(2)
+    ? 'Others wait in the mines, and only go down from there.'
+    : `Others will join you once you defeat ${BELLRINGER.nameInText}.`;
+}
+
 /** Shows the class choice again, after the bank has changed. */
 export function refreshClassChoice() {
-  const classIds = keysOf(CLASSES);
+  const classIds = keysOf(CLASSES).filter((id) => canPlayAct(id, chosenAct));
+  const suggestedClass = classIds.includes(lastClass) ? lastClass : DEFAULT_CLASS;
+  const areAllHere = classIds.length === keysOf(CLASSES).length;
   const actions: Actions = {
-    g: () => chooseClass(lastClass),
+    g: () => chooseClass(suggestedClass),
     x: openStartScreen,
     p: openStartScreen,
     u: openUpgradeScreen,
   };
   classIds.forEach((id, index) => {
-    if (isClassUnlocked(id)) {
+    if (isPlayable(id)) {
       actions[index + 1] = () => chooseClass(id);
     } else if (canUnlockClass(id)) {
       actions[index + 1] = () => buyClass(id);
     }
   });
 
-  const hasLockedClasses = classIds.some((id) => !isClassUnlocked(id));
+  const hasLockedClasses = classIds.some((id) => !isPlayable(id));
   openDialog(
-    `<h2>Who crosses the causeway?</h2>
+    `<h2>Who are you this time?</h2>
     ${unspentGoldHtml()}
     ${hasLockedClasses && !losesGold ? `<p><b class="gold">${bank.gold} gold.</b> ${bankStatusText()}</p>` : ''}
-    <div class="cards class-cards">
+    <div class="cards class-cards ${areAllHere ? 'is-crowded' : ''}">
       ${joinHtml(classIds, (id, index) => classCardHtml(id, index + 1))}
     </div>
-    <p>Click one, or press 1 to ${classIds.length}. Unlocked classes are yours for good.</p>
-    ${buttonHtml('g', `${CLASSES[lastClass].name} (Enter)`)}
+    <p>
+      Click one, or press 1 to ${classIds.length}. ${isPractice ? 'In practice you can play them all.' : 'Unlocked classes are yours for good.'}
+      ${areAllHere ? '' : othersText()}
+    </p>
+    ${buttonHtml('g', `${CLASSES[suggestedClass].name} (Enter)`)}
     ${buttonHtml('x', 'Back (X)', { isSecondary: true })}`,
     actions,
   );
   state.openScreen = 'classes';
 }
 
-/**
- * Offers the classes, and begins with the one that is chosen. `isFullRun` warns players who still
- * have gold, because they are about to lose it.
- */
-export function openClassChoice(begin: BeginWithClass, isFullRun = false) {
+interface ClassChoiceOptions {
+  /** The act that is about to be played. Not every class can play every act. */
+  act?: number;
+  /** Warns players who still have gold, because they are about to lose it. */
+  isFullRun?: boolean;
+  /** Opens every class for free, just for this choice. */
+  isPractice?: boolean;
+}
+
+/** Offers the classes, and begins with the one that is chosen. */
+export function openClassChoice(
+  begin: BeginWithClass,
+  { act = 1, isFullRun = false, isPractice: isForPractice = false }: ClassChoiceOptions = {},
+) {
   beginWithClass = begin;
+  chosenAct = act;
   losesGold = isFullRun;
+  isPractice = isForPractice;
   refreshClassChoice();
 }

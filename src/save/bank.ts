@@ -119,6 +119,11 @@ export function unlockClass(id: ClassId) {
   void saveBank();
 }
 
+/** Whether the player may play an act: the first, and any after one they have beaten. */
+export function isActUnlocked(act: number) {
+  return act <= bank.actsBeaten + 1;
+}
+
 /** Notes that the boss of an act was defeated. Returns whether that is new. */
 export function recordActWin(act: number) {
   if (act <= bank.actsBeaten) {

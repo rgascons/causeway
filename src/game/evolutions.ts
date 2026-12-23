@@ -6,7 +6,7 @@ import { EVOLUTION_RANK, EVOLUTION_UNLOCK_ACT, EVOLUTIONS } from '../data/evolut
 import { POWERS } from '../data/powers.ts';
 import { bank } from '../save/bank.ts';
 import { showMessage } from '../ui/hud.ts';
-import { damageEnemy } from './combat.ts';
+import { canBeHit, damageEnemy } from './combat.ts';
 import { emitParticles, emitRing } from './effects.ts';
 import { BOLT_SPEED, findNearestEnemies, smokeRadius } from './powers.ts';
 import { state } from './state.ts';
@@ -89,7 +89,7 @@ export function castStormBell(x: number, y: number) {
       secondsLeft: 0.2,
       totalSeconds: 0.2,
     });
-    damageEnemy(enemy, 10 + 2.4 * rank, { source: 'storm' });
+    damageEnemy(enemy, 10 + 2.4 * rank, { source: 'storm', origin: { x, y } });
   }
 }
 
@@ -104,7 +104,7 @@ export function pullIntoSmoke(deltaSeconds: number) {
   const outerRadius = reaperPullRadius();
   const innerRadius = smokeRadius() * 0.55;
   for (const enemy of state.enemies) {
-    if (enemy.isDead || enemy.isBoss || enemy.isAsleep || enemy.leap) {
+    if (!canBeHit(enemy) || enemy.isBoss || enemy.isAsleep || enemy.leap) {
       continue;
     }
     const distance = hypot(hero.x - enemy.x, hero.y - enemy.y);

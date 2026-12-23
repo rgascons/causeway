@@ -5,6 +5,9 @@ import { hypot, random, randomBetween } from '../core/utils.ts';
 import { BOSS } from '../data/boss.ts';
 import { bossHealthFloor, finishBossFight } from '../enemies/boss.ts';
 import { populateZone } from '../enemies/horde.ts';
+import { LAMPLIGHT_DAMAGE_SHARE } from '../enemies/lamplight.ts';
+import { lightFuse } from '../enemies/powder.ts';
+import { isBlockedByShield, wearShield } from '../enemies/shield.ts';
 import { logEvent, saveRun } from '../save/log.ts';
 import { TUNING } from '../tuning.ts';
 import { showMessage, updateProgressBar } from '../ui/hud.ts';
@@ -32,6 +35,11 @@ const SECONDS_BETWEEN_HITS = 0.32;
 
 // ---------- hurting enemies ----------
 
+/** Whether hits can reach an enemy. They cannot while it is under the ground. */
+export function canBeHit(enemy: Enemy) {
+  return !enemy.isDead && !enemy.isBuried;
+}
+
 /** Damage after the player's bonuses, and whether it was a critical hit. */
 function rollDamage(enemy: Enemy, baseDamage: number, options: HitOptions) {
   const { totals, hero } = state;
@@ -52,6 +60,9 @@ function rollDamage(enemy: Enemy, baseDamage: number, options: HitOptions) {
       damage *= 1 + totals.reap;
     }
   }
+  if (enemy.isInLamplight) {
+    damage *= LAMPLIGHT_DAMAGE_SHARE;
+  }
   if (enemy.isBoss) {
     if (state.bossFight!.state === 'crash') {
       damage *= BOSS.crashDamageMultiplier;
@@ -61,14 +72,34 @@ function rollDamage(enemy: Enemy, baseDamage: number, options: HitOptions) {
   return { damage, isCritical };
 }
 
+/** Lets a number float up from an enemy that was hit. */
+function showDamage(enemy: Enemy, damage: number, isCritical: boolean) {
+  if (state.floatingTexts.length >= MAX_FLOATING_TEXTS || damage < 1) {
+    return;
+  }
+  state.floatingTexts.push({
+    x: enemy.x + randomBetween(-8, 8),
+    y: enemy.y,
+    height: 34 * enemy.scale,
+    text: Math.round(damage),
+    secondsLeft: 0.6,
+    isCritical,
+    isWeak: enemy.isInLamplight,
+  });
+}
+
 /** Hits an enemy. It dies if that takes the last of its health. */
 export function damageEnemy(enemy: Enemy, baseDamage: number, options: HitOptions = {}) {
-  if (enemy.isDead || baseDamage <= 0) {
+  if (!canBeHit(enemy) || baseDamage <= 0) {
     return;
   }
   enemy.isAsleep = false;
   const { damage, isCritical } = rollDamage(enemy, baseDamage, options);
   if (damage <= 0) {
+    return;
+  }
+  if (isBlockedByShield(enemy, options)) {
+    wearShield(enemy, damage);
     return;
   }
 
@@ -81,16 +112,7 @@ export function damageEnemy(enemy: Enemy, baseDamage: number, options: HitOption
   if (!options.isRaw) {
     sounds.hit();
   }
-  if (state.floatingTexts.length < MAX_FLOATING_TEXTS && damage >= 1) {
-    state.floatingTexts.push({
-      x: enemy.x + randomBetween(-8, 8),
-      y: enemy.y,
-      height: 34 * enemy.scale,
-      text: Math.round(damage),
-      secondsLeft: 0.6,
-      isCritical,
-    });
-  }
+  showDamage(enemy, damage, isCritical);
   if (state.totals.ignite && !options.isRaw) {
     enemy.burnSeconds = 2.5;
     enemy.burnDamage = Math.max(enemy.burnDamage, damage * state.totals.ignite);
@@ -116,13 +138,13 @@ export function explode(
   emitRing(x, y, radius, 0.3, color, true);
   for (const enemy of state.enemies) {
     const distance = hypot(enemy.x - x, enemy.y - y);
-    if (enemy.isDead || distance >= radius + enemy.radius) {
+    if (!canBeHit(enemy) || distance >= radius + enemy.radius) {
       continue;
     }
     if (options.stunSeconds && !enemy.isBoss) {
       enemy.stunSeconds = options.stunSeconds;
     }
-    const hit = { ...options };
+    const hit: HitOptions = { origin: { x, y }, ...options };
     if (options.pushForce) {
       hit.knockbackX = ((enemy.x - x) / (distance || 1)) * options.pushForce;
       hit.knockbackY = ((enemy.y - y) / (distance || 1)) * options.pushForce;
@@ -133,7 +155,8 @@ export function explode(
 
 // ---------- slain enemies ----------
 
-function killEnemy(enemy: Enemy, options: HitOptions) {
+/** Kills an enemy, with everything that follows from it. */
+export function killEnemy(enemy: Enemy, options: HitOptions) {
   enemy.isDead = true;
   state.kills++;
   if (enemy.isBoss) {
@@ -152,6 +175,9 @@ function killEnemy(enemy: Enemy, options: HitOptions) {
   }
   if (state.totals.volatile && !enemy.elite && options.source !== 'volatile') {
     explodeCorpse(enemy, state.totals.volatile);
+  }
+  if (enemy.kind === 'powderCarrier') {
+    lightFuse(enemy);
   }
   if (enemy.elite) {
     rewardElite(enemy);

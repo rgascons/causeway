@@ -1,11 +1,20 @@
 /** Everything that stands up, drawn from back to front. */
-import type { Decoration, Drop, Enemy, Gate, Obstacle, Point, Shrine } from '../types/index.ts';
+import type {
+  Decoration,
+  Drop,
+  Enemy,
+  Gate,
+  Obstacle,
+  Point,
+  Shield,
+  Shrine,
+} from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, TAU } from '../core/utils.ts';
 import { TILESETS } from '../data/tiles.ts';
 import { state } from '../game/state.ts';
 import { drawPrism } from './blocks.ts';
-import { drawAt, fillPolygon } from './shapes.ts';
+import { drawAt, fillPolygon, strokeLine } from './shapes.ts';
 import { drawSprite, getSprite, MONSTER_COLORS } from './sprites.ts';
 import { isOnScreen, toScreen, zoom } from './view.ts';
 
@@ -48,7 +57,53 @@ function monsterStretch(enemy: Enemy) {
   return enemy.stunSeconds > 0 ? 0.82 : 1;
 }
 
+/** A digger under the ground: a mound that trembles just before the burst. */
+function drawMound(enemy: Enemy, now: number) {
+  const tremble = enemy.leap ? Math.sin(now / 18) * 3 : 0;
+  drawSprite(getSprite('mound'), enemy.x + tremble, enemy.y - tremble, { scale: enemy.scale });
+}
+
+/** A steel plate that stands on the side its bearer holds it. It cracks as it wears down. */
+function drawShield(enemy: Enemy, { angle, strength }: Shield) {
+  const reach = enemy.radius + 7;
+  const halfWidth = 23 * enemy.scale;
+  const centerX = enemy.x + Math.cos(angle) * reach;
+  const centerY = enemy.y + Math.sin(angle) * reach;
+  const sideX = -Math.sin(angle) * halfWidth;
+  const sideY = Math.cos(angle) * halfWidth;
+  const cornerAt = (side: number, height: number) =>
+    toScreen(centerX + sideX * side, centerY + sideY * side, height * enemy.scale);
+  const outline = [cornerAt(-1.1, 2), cornerAt(1.1, 2), cornerAt(1.1, 43), cornerAt(-1.1, 43)];
+  fillPolygon(outline, '#2b2f36');
+  const plate = [cornerAt(-1, 5), cornerAt(1, 5), cornerAt(1, 40), cornerAt(-1, 40)];
+  fillPolygon(plate, enemy.flashSeconds > 0 ? '#fff' : '#b4bcc6');
+  fillPolygon([cornerAt(-1, 20), cornerAt(1, 20), cornerAt(1, 25), cornerAt(-1, 25)], '#7a828d');
+  if (strength < 0.65) {
+    strokeLine(cornerAt(-0.5, 40), cornerAt(0.1, 18), '#2b2f36', 2.5 * zoom);
+  }
+  if (strength < 0.35) {
+    strokeLine(cornerAt(0.8, 34), cornerAt(-0.3, 5), '#2b2f36', 2.5 * zoom);
+  }
+}
+
 function drawMonster(enemy: Enemy, now: number) {
+  if (enemy.isBuried) {
+    drawMound(enemy, now);
+    return;
+  }
+  const { shield } = enemy;
+  // things with a larger x + y are closer to the viewer
+  const isShieldInFront = shield && Math.cos(shield.angle) + Math.sin(shield.angle) > 0;
+  if (shield && !isShieldInFront) {
+    drawShield(enemy, shield);
+  }
+  drawMonsterBody(enemy, now);
+  if (shield && isShieldInFront) {
+    drawShield(enemy, shield);
+  }
+}
+
+function drawMonsterBody(enemy: Enemy, now: number) {
   const { hero } = state;
   const sprite = getSprite(enemy.kind, {
     color: monsterColor(enemy),

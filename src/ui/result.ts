@@ -5,13 +5,13 @@ import { isPracticeEnabled } from '../core/flags.ts';
 import { formatTime } from '../core/utils.ts';
 import { BOSS } from '../data/boss.ts';
 import { EVOLUTION_RANK } from '../data/evolutions.ts';
-import { CAMP_STAGE, MAP_COUNT, stageName } from '../data/acts.ts';
+import { campStageOf, stageName } from '../data/acts.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
-import { state } from '../game/state.ts';
+import { currentAct, state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
 import { store } from '../save/store.ts';
-import { openNewRun } from './classes.ts';
+import { openNewRun } from './acts.ts';
 import { openDialog } from './dialog.ts';
 import { buttonHtml, joinHtml } from './html.ts';
 import { openUpgradeScreen } from './upgrades.ts';
@@ -38,19 +38,23 @@ function describeGateFight(seconds: number) {
 
 /** One sentence about how far the run got. */
 function describeEnding(result: RunResult) {
+  const act = currentAct();
   if (result === 'won') {
-    const { startedAt, endedAt } = state.bossFight!;
+    if (!state.bossFight) {
+      return 'You made it all the way through. The boss of this act is still to come.';
+    }
+    const { startedAt, endedAt } = state.bossFight;
     return `${BOSS.name} fell in ${formatTime(endedAt - startedAt)}.`;
   }
   if (isBossFightActive()) {
     return `${BOSS.name} had ${Math.ceil(bossHealthShare() * 100)}% of his health left.`;
   }
-  if (state.stage === CAMP_STAGE) {
+  if (state.stage === campStageOf(act)) {
     return 'You stopped at the camp.';
   }
   const percent = Math.round(state.bestProgress * 100);
-  const map = stageName(state.stage).toLowerCase();
-  return `You got ${percent}% of the way across ${map} of ${MAP_COUNT}.`;
+  const map = stageName(act, state.stage).toLowerCase();
+  return `You got ${percent}% of the way across ${map} of ${act.mapCount}.`;
 }
 
 function mapTableHtml() {

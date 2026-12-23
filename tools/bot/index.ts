@@ -40,7 +40,7 @@ function startBotRun(options: BotOptions) {
   } else if (options.startsAtBoss || options.startsAtCamp) {
     startPractice(createSampleBuild(options.startsAtBoss, options.classId), options.startsAtBoss);
   } else {
-    startRun(options.classId);
+    startRun(options.classId, options.act);
   }
   const { state } = game;
   if (options.powers) {

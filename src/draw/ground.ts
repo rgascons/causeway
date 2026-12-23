@@ -1,10 +1,12 @@
 /** The floor and everything painted on it: the path, warnings, fire, rings and shadows. */
-import type { Enemy, Shrine, Station } from '../types/index.ts';
+import type { Enemy, MonsterKind, Shrine, Station, Telegraph, Tileset } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, TAU } from '../core/utils.ts';
 import { MODIFIERS } from '../data/modifiers.ts';
 import { TILESETS } from '../data/tiles.ts';
 import { isExitOpen } from '../enemies/boss.ts';
+import { isLitLamp, LAMPLIGHT_RADIUS } from '../enemies/lamplight.ts';
+import { POWDER_COLOR } from '../enemies/powder.ts';
 import { reaperPullRadius } from '../game/evolutions.ts';
 import { smokeRadius } from '../game/powers.ts';
 import { state } from '../game/state.ts';
@@ -36,6 +38,7 @@ interface WarningStyle {
 const WARNING_STYLES = {
   slam: { shade: '#5a0f0a55', outline: '#fff3e0', outlineWidth: 4, fill: '#ff3b2a99' },
   bell: { shade: '#06343466', outline: '#7fd6c8', outlineWidth: 4, fill: '#12968abb' },
+  powder: { shade: '#5a2a0a44', outline: POWDER_COLOR, outlineWidth: 4, fill: '#ff8a2e77' },
   /** Runners leap often and hurt least, so theirs stay in the background. */
   runner: { shade: '#3a1a1433', outline: '#f0c9a888', outlineWidth: 2, fill: '#b8604a77' },
 } satisfies Record<string, WarningStyle>;
@@ -79,15 +82,20 @@ function strokeGround(style: string | CanvasPattern, margin: number) {
   }
 }
 
-function drawLilyPads(colors: string[]) {
-  const [largeColor, smallColor, shadowColor] = [colors[0], colors[1], colors[2]];
+function drawLilyPads({ lilyPadColors, isUnderground }: Tileset) {
+  const [largeColor, smallColor, shadowColor] = lilyPadColors;
   for (const { kind, x, y, scale } of state.map.decorations) {
     if (kind !== 'pad' || !isOnScreen(toScreen(x, y), { side: 60, top: 60, bottom: 60 })) {
       continue;
     }
     drawDisc(x + 6, y + 6, 24 * scale, shadowColor);
+    const color = scale > 1 ? largeColor : smallColor;
+    if (isUnderground) {
+      drawDisc(x, y, 24 * scale, color);
+      continue;
+    }
     traceSlice(x, y, 24 * scale, 0.4, TAU - 0.2);
-    context.fillStyle = scale > 1 ? largeColor : smallColor;
+    context.fillStyle = color;
     context.fill();
   }
 }
@@ -97,7 +105,7 @@ function drawPath() {
   const tileset = TILESETS[state.route.tile];
   const [bottomColor, lowerColor, upperColor, rimColor] = tileset.slabColors;
   useGroundTransform();
-  drawLilyPads(tileset.lilyPadColors);
+  drawLilyPads(tileset);
   useGroundTransform(52);
   strokeGround(bottomColor, 16);
   useGroundTransform(38);
@@ -215,6 +223,13 @@ function drawFire(now: number) {
   context.globalAlpha = 1;
 }
 
+function warningKindOf(kind: MonsterKind): keyof typeof WARNING_STYLES {
+  if (kind === 'powderCarrier') {
+    return 'powder';
+  }
+  return kind === 'runner' ? 'runner' : 'slam';
+}
+
 function drawLeapWarnings() {
   for (const { leap, kind } of state.enemies) {
     if (leap) {
@@ -225,15 +240,30 @@ function drawLeapWarnings() {
         leap.y,
         leap.type.landingRadius,
         1 - secondsToLanding / leap.totalSeconds,
-        kind === 'runner' ? 'runner' : 'slam',
+        warningKindOf(kind),
       );
     }
   }
 }
 
+/** The light of each lampkeeper: everything in it is hard to hurt. */
+function drawLamplight(now: number) {
+  for (const lamp of state.enemies.filter(isLitLamp)) {
+    const radius = LAMPLIGHT_RADIUS + Math.sin(now / 260 + lamp.x) * 4;
+    drawDisc(lamp.x, lamp.y, radius, '#ffd23f26', '#ffd98aaa', 4);
+    drawDisc(lamp.x, lamp.y, radius * 0.55, '#ffd23f1c');
+  }
+}
+
+const TELEGRAPH_COLORS: Record<Telegraph['kind'], string> = {
+  frost: '#9be8ff',
+  blink: MODIFIERS.blinking.color,
+  powder: POWDER_COLOR,
+};
+
 function drawTelegraphs() {
   for (const { kind, x, y, radius, secondsLeft, totalSeconds } of state.telegraphs) {
-    const color = kind === 'frost' ? '#9be8ff' : MODIFIERS.blinking.color;
+    const color = TELEGRAPH_COLORS[kind];
     drawDisc(x, y, radius, `${color}33`, color, 4);
     drawDisc(x, y, radius * (1 - secondsLeft / totalSeconds), `${color}66`);
   }
@@ -316,6 +346,7 @@ function drawDodgeGhosts() {
 export function drawGround(now: number) {
   drawPath();
   drawPlaces(now);
+  drawLamplight(now);
   drawSmoke(now);
   drawFire(now);
   drawLeapWarnings();

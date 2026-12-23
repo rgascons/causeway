@@ -1,5 +1,5 @@
 /** The shape of the tables in src/data/. */
-import type { BonusId, EvolutionId, PowerId, Range } from './ids.ts';
+import type { BonusId, EvolutionId, HordeMixId, MapTileId, PowerId, Range } from './ids.ts';
 import type { ObstacleKind, SceneryKind } from './map.ts';
 
 export interface Power {
@@ -20,11 +20,22 @@ export interface Evolution {
   description: string;
 }
 
-/** How long an act is. */
+/** A zone with its own places and monsters. A run crosses one act. */
 export interface Act {
+  name: string;
+  description: string;
+  /** The places its maps can have. */
+  tiles: MapTileId[];
+  monsters: HordeMixId;
   mapCount: number;
   /** The camp comes after this many maps. */
   mapsBeforeCamp: number;
+  /** Without one, the last map ends at its exit like any other. */
+  hasBoss: boolean;
+  /** Monsters are as strong at its start as they are this many maps into act 1. */
+  startProgress: number;
+  /** Shown when the player stays in one place for too long. */
+  lingerWarning: string;
 }
 
 export interface HeroClass {
@@ -106,10 +117,12 @@ export interface Monster {
 export interface Tileset {
   name: string;
   description: string;
-  floorPattern: 'slab' | 'check' | 'plate' | 'hex' | 'leaf';
+  floorPattern: 'slab' | 'check' | 'plate' | 'hex' | 'leaf' | 'rubble';
   pathHalfWidth: number;
   /** How sharply the path turns, in radians. */
   bendRange?: Range;
+  /** How much wider the path is at its corners. Every third one is always wide. */
+  cornerMargin?: number;
   obstaclesPerCorner: number;
   obstacleKinds: ObstacleKind[];
   /** Whether rows of columns stand along the path. */
@@ -119,6 +132,8 @@ export interface Tileset {
 
   /** Two for the pads, and one for their shadow. */
   lilyPadColors: string[];
+  /** Underground there are flat rocks instead of lily pads. */
+  isUnderground?: boolean;
   /** Top and bottom of the background. */
   waterColors: string[];
   tileColors: string[];

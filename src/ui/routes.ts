@@ -3,10 +3,10 @@ import type { Actions, MapTileId, Route } from '../types/index.ts';
 import { keysOf, random } from '../core/utils.ts';
 import { mapIndexOf } from '../data/acts.ts';
 import { BOONS, CONFLICTING_BOONS, CURSES } from '../data/routes.ts';
-import { MAP_TILE_IDS, TILESETS } from '../data/tiles.ts';
+import { TILESETS } from '../data/tiles.ts';
 import { floorPatternOf } from '../draw/tiles.ts';
 import { enterStage } from '../game/run.ts';
-import { state } from '../game/state.ts';
+import { currentAct, state } from '../game/state.ts';
 import { logEvent, secondsSince } from '../save/log.ts';
 import { openDialog } from './dialog.ts';
 import { joinHtml } from './html.ts';
@@ -23,13 +23,19 @@ function shuffle<T>(list: readonly T[]): T[] {
     .map(({ value }) => value);
 }
 
-/** Different places, new ones first, and never the one just crossed. */
+/**
+ * Different places, new ones first, and never the one just crossed. An act with too few of them
+ * offers the same place more than once.
+ */
 function pickTiles(): MapTileId[] {
   const lastTile = state.visitedTiles.at(-1);
-  const candidates = MAP_TILE_IDS.filter((id) => id !== lastTile);
+  const { tiles } = currentAct();
+  const otherTiles = tiles.filter((id) => id !== lastTile);
+  const candidates = otherTiles.length > 0 ? otherTiles : tiles;
   const newTiles = candidates.filter((id) => !state.visitedTiles.includes(id));
   const knownTiles = candidates.filter((id) => state.visitedTiles.includes(id));
-  return [...shuffle(newTiles), ...shuffle(knownTiles)].slice(0, ROUTE_COUNT);
+  const sorted = [...shuffle(newTiles), ...shuffle(knownTiles)];
+  return Array.from({ length: ROUTE_COUNT }, (_, index) => sorted[index % sorted.length]);
 }
 
 /** Every route has its own curse and boon, and no boon simply cancels its curse. */
@@ -66,7 +72,7 @@ function routeCardHtml({ tile, curse, boon }: FullRoute, key: number) {
 export function openRouteChoice(stage: number) {
   const routes = generateRoutes();
   const openedAt = performance.now();
-  const mapNumber = mapIndexOf(stage) + 1;
+  const mapNumber = mapIndexOf(currentAct(), stage) + 1;
   const actions: Actions = {};
   routes.forEach((route, index) => {
     actions[index + 1] = () => {

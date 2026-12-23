@@ -3,7 +3,7 @@ import { hitExactly, kill, passTime, startTestRun, withSeed } from './helpers.ts
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BOSS } from '../src/data/boss.ts';
-import { LAST_STAGE } from '../src/data/acts.ts';
+import { ACTS, lastStageOf } from '../src/data/acts.ts';
 import { BOSS_ATTACKS } from '../src/enemies/boss-attacks.ts';
 import { isBossFightActive } from '../src/enemies/boss.ts';
 import { TICK_SECONDS } from '../src/game/update.ts';
@@ -11,7 +11,7 @@ import { playRun } from '../tools/bot/index.ts';
 
 /** Walks into the arena without any powers, and waits until the boss has landed. */
 function startTestFight() {
-  const run = startTestRun({ stage: LAST_STAGE });
+  const run = startTestRun({ stage: lastStageOf(ACTS[0]) });
   const arena = run.map.arena!;
   run.powers = {};
   run.hero.x = arena.x - 200;

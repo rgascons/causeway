@@ -176,7 +176,9 @@ export interface RunState {
   secondWinds: number;
 
   // ---------- where the player is ----------
-  /** See data/routes.ts for how stages are numbered. */
+  /** The number of the act, counting from 1. */
+  act: number;
+  /** See data/acts.ts for how stages are numbered. */
   stage: number;
   stageStartedAt: number;
   stageStartLevel: number;

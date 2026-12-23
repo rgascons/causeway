@@ -50,10 +50,20 @@ export type CurseId = 'swift' | 'tough' | 'frail' | 'wither' | 'night' | 'zeal' 
 export type BoonId =
   'wrath' | 'tempo' | 'vast' | 'wings' | 'gilt' | 'wise' | 'balm' | 'luck' | 'light';
 
-export type MapTileId = 'causeway' | 'church' | 'foundry' | 'salt' | 'orchard';
+export type MapTileId = 'causeway' | 'church' | 'foundry' | 'salt' | 'orchard' | 'mine';
 export type TileId = MapTileId | 'camp';
 
-export type HordeKind = 'grunt' | 'runner' | 'brute' | 'acolyte';
+export type HordeKind =
+  | 'grunt'
+  | 'runner'
+  | 'brute'
+  | 'acolyte'
+  | 'digger'
+  | 'shieldbearer'
+  | 'lampkeeper'
+  | 'powderCarrier';
+/** Which monsters an act has. See enemies/horde-mixes.ts. */
+export type HordeMixId = 'drowned' | 'miners';
 export type MonsterKind = HordeKind | 'boss';
 export type EliteKind = 'blue' | 'yellow';
 export type BossAttackId = 'slam' | 'charge' | 'bells' | 'orbs' | 'frost';

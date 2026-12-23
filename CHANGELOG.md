@@ -2,7 +2,18 @@
 
 Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run log.
 
-## 18, unreleased
+## 19, unreleased
+
+### Added
+
+- Act 2, the mines. It opens once you have defeated the Drowned Bellringer, and you choose the act before every run. It has four maps with the camp after the second, and monsters start out tougher. This is a first version: it has one place, and no boss yet.
+- Four monsters that only live in the mines:
+  - Diggers tunnel towards you, where nothing can hit them, and burst out of the ground.
+  - Shieldbearers block hits from the front. Get around them, or wear the shield down.
+  - Lampkeepers protect every monster in their light.
+  - Powder carriers leap at you and blow up where they land, which hurts monsters too. Kill one before that, and it only goes off with a small pop.
+
+## 18
 
 ### Added
 

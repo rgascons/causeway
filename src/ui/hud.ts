@@ -3,11 +3,11 @@ import { getElement } from '../core/dom.ts';
 import { entriesOf, formatTime, keysOf } from '../core/utils.ts';
 import { ITEM_SLOTS } from '../data/items.ts';
 import { POWERS } from '../data/powers.ts';
-import { CAMP_STAGE, MAP_COUNT, stageName } from '../data/acts.ts';
+import { campStageOf, stageName } from '../data/acts.ts';
 import { BOONS, CURSES } from '../data/routes.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
 import { hasEvolved } from '../game/evolutions.ts';
-import { state } from '../game/state.ts';
+import { currentAct, state } from '../game/state.ts';
 import type { Gate, PowerId, SlotId } from '../types/index.ts';
 import { joinHtml } from './html.ts';
 
@@ -25,7 +25,9 @@ export function showMessage(title: string, subtitle = '') {
 
 function stageHtml() {
   const { level, stage, route } = state;
-  const place = stageName(stage).toLowerCase() + (stage === CAMP_STAGE ? '' : ` of ${MAP_COUNT}`);
+  const act = currentAct();
+  const mapCount = stage === campStageOf(act) ? '' : ` of ${act.mapCount}`;
+  const place = stageName(act, stage).toLowerCase() + mapCount;
   const effects =
     route.curse && route.boon
       ? `<div class="curse-text">${CURSES[route.curse].name}</div>

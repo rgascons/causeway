@@ -10,7 +10,8 @@ import { finishRun, startRun } from '../src/game/run.ts';
 import { createSampleBuild, startPractice } from '../src/game/practice.ts';
 import { TICK_SECONDS, updateGame } from '../src/game/update.ts';
 import type { ClassId } from '../src/types/index.ts';
-import { openClassChoice, openNewRun } from '../src/ui/classes.ts';
+import { openNewRun } from '../src/ui/acts.ts';
+import { openClassChoice } from '../src/ui/classes.ts';
 import { acceptInputAfter, chooseAction, dialogElement } from '../src/ui/dialog.ts';
 import { openStartScreen } from '../src/ui/start.ts';
 

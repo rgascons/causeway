@@ -4,6 +4,8 @@ import type { ClassId, Powers, Upgrades } from '../../src/types/index.ts';
 /** How the bot starts, and how well it plays. Everything is optional. */
 export interface BotOptions {
   classId?: ClassId;
+  /** The act of a full run. Act 1 unless this is given. */
+  act?: number;
   /** Start at the boss, or at the camp, with a sample build. */
   startsAtBoss?: boolean;
   startsAtCamp?: boolean;

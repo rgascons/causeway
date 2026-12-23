@@ -2,16 +2,25 @@
 import type { EliteEnemy, HordeKind, Point, Station } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, hypot } from '../core/utils.ts';
-import { CAMP_STAGE, stageName } from '../data/acts.ts';
+import { campStageOf, stageName } from '../data/acts.ts';
 import { LEAPING, MODIFIERS } from '../data/modifiers.ts';
 import { isBossFightActive } from '../enemies/boss.ts';
-import { state } from '../game/state.ts';
+import { currentAct, state } from '../game/state.ts';
 import { drawOutlinedText } from './shapes.ts';
 import { isOnScreen, toScreen, viewHeight, viewWidth, zoom } from './view.ts';
 
 const FONT = '"Alegreya Sans",sans-serif';
 /** How high above its feet an elite's health bar floats. */
-const BAR_HEIGHTS: Record<HordeKind, number> = { grunt: 46, runner: 32, brute: 62, acolyte: 62 };
+const BAR_HEIGHTS: Record<HordeKind, number> = {
+  grunt: 46,
+  runner: 32,
+  brute: 62,
+  acolyte: 62,
+  digger: 42,
+  shieldbearer: 58,
+  lampkeeper: 66,
+  powderCarrier: 48,
+};
 const TAG_SPACING = 8;
 /** The player only sees the hint of a shrine that is this near. */
 const SHRINE_HINT_DISTANCE = 230;
@@ -83,9 +92,11 @@ function drawModifierNames(elite: EliteEnemy, [centerX, y]: Point) {
 // ---------- numbers ----------
 
 function drawFloatingTexts() {
-  for (const { x, y, height, text, secondsLeft, isCritical, isHealing } of state.floatingTexts) {
+  for (const floatingText of state.floatingTexts) {
+    const { x, y, height, text, secondsLeft, isCritical, isHealing, isWeak } = floatingText;
     const [screenX, screenY] = toScreen(x, y, height + (0.6 - secondsLeft) * 50);
-    const damageColor = isCritical ? '#ffd23f' : '#fff';
+    const plainColor = isWeak ? '#b5a184' : '#fff';
+    const damageColor = isCritical ? '#ffd23f' : plainColor;
     context.globalAlpha = clamp(secondsLeft * 3, 0, 1);
     context.font = `800 ${isCritical ? 20 : 14}px ${FONT}`;
     drawOutlinedText(String(text), screenX, screenY, isHealing ? '#7be0a3' : damageColor, 3);
@@ -111,7 +122,9 @@ function drawHints() {
     }
   }
   if (map.isCamp) {
-    drawLabel(`To ${stageName(CAMP_STAGE + 1).toLowerCase()}`, toScreen(...map.exit, 50));
+    const act = currentAct();
+    const nextStage = stageName(act, campStageOf(act) + 1).toLowerCase();
+    drawLabel(`To ${nextStage}`, toScreen(...map.exit, 50));
   }
   const shrine = map.shrines.find(
     ({ x, y, isUsed }) => !isUsed && hypot(x - hero.x, y - hero.y) < SHRINE_HINT_DISTANCE,

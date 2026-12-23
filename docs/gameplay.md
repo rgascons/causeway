@@ -4,16 +4,21 @@ This describes the rules. The exact numbers are in [`src/tuning.ts`](../src/tuni
 
 ## A run
 
-A run is one act: four maps, with a camp after the third and a boss at the end of the fourth.
+A run is one act. Defeating the boss of an act opens the next one, and the player then chooses where to go before every run. Every run starts at level 1.
+
+| Act | Name                 | Maps | Camp        | Boss                   |
+| --- | -------------------- | ---- | ----------- | ---------------------- |
+| 1   | The drowned causeway | 4    | After map 3 | The Drowned Bellringer |
+| 2   | The mines            | 4    | After map 2 | Not built yet          |
+
+This is act 1:
 
 ```mermaid
 flowchart LR
   map1[Map 1] --> map2[Map 2] --> map3[Map 3] --> camp[Camp] --> map4[Map 4] --> boss[Boss]
 ```
 
-Every act can have its own length. This one is the first, and the only one so far.
-
-Before maps 2 to 4 the player chooses one of three routes. Each leads to a different place and has a **curse** and a **boon** that last for that map only.
+Before maps 2 to 4 the player chooses one of three routes. Each leads to a different place, if the act has enough of them, and has a **curse** and a **boon** that last for that map only.
 
 Winning banks all of the gold. Dying or giving up banks half.
 
@@ -60,6 +65,8 @@ A class is bought with banked gold, once, and cannot be refunded.
 
 ## Monsters
 
+Grunts, runners, brutes and acolytes live in every act:
+
 | Monster | What it does                                                             |
 | ------- | ------------------------------------------------------------------------ |
 | Grunt   | Walks at the player in crowds                                            |
@@ -67,7 +74,18 @@ A class is bought with banked gold, once, and cannot be refunded.
 | Brute   | Is slow and tough, and leaps for a heavy slam                            |
 | Acolyte | Keeps its distance and throws orbs, which scythes can cut out of the air |
 
-Whatever is about to land is marked on the ground first. The color shows what it is: red for slams, teal for the boss's bells, light blue for frost, and purple for a blink. The leaps of runners are only marked faintly. A leap that misses leaves the monster stuck for a moment.
+The mines have four more, which ask for more than a good dodge:
+
+| Monster        | What it does                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Digger         | Tunnels towards the player, where nothing can hit it, and bursts out of the ground                                              |
+| Shieldbearer   | Blocks every hit from the front. It turns slowly, and its shield breaks after enough hits                                       |
+| Lampkeeper     | Stays behind the others, who take about a third of the damage while they are in its light                                       |
+| Powder carrier | Leaps at the player and blows up where it lands, which hurts monsters as well. If it is killed first, there is only a small pop |
+
+Smoke, fire and bells that land right on a shieldbearer get past its shield.
+
+Whatever is about to land is marked on the ground first. The color shows what it is: red for slams, teal for the boss's bells, light blue for frost, purple for a blink, and orange for powder. The leaps of runners are only marked faintly. A leap that misses leaves the monster stuck for a moment.
 
 **Elites** come in blue packs and as single yellow ones. They have up to four modifiers: Burning, Freezing, Blinking and Leeching. Yellow elites without Blinking leap instead, several times in a row.
 
@@ -85,6 +103,6 @@ His health has three phases. No hit can skip one, and each new phase grants a le
 
 Defeating the boss of an act for the first time unlocks something for good. Only a full run counts, not a practice fight.
 
-| Act | Unlocks                                 |
-| --- | --------------------------------------- |
-| 1   | Evolutions, and the recipes to get them |
+| Act | Unlocks                                  |
+| --- | ---------------------------------------- |
+| 1   | Evolutions with their recipes, and act 2 |

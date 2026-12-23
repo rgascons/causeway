@@ -14,8 +14,7 @@ import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
 import { EVOLUTIONS } from '../data/evolutions.ts';
 import { ITEM_SLOTS, SPECIAL_EFFECTS } from '../data/items.ts';
 import { MAX_POWER_RANK, POWERS } from '../data/powers.ts';
-import { CAMP_STAGE, LAST_STAGE } from '../data/acts.ts';
-import { MAP_TILE_IDS } from '../data/tiles.ts';
+import { campStageOf, lastStageOf } from '../data/acts.ts';
 import { camera } from '../draw/view.ts';
 import { TUNING } from '../tuning.ts';
 import { updateProgressBar } from '../ui/hud.ts';
@@ -23,7 +22,7 @@ import { progressAt, updatePathfinding } from '../world/paths.ts';
 import { readyEvolutions } from './evolutions.ts';
 import { makeItem } from './items.ts';
 import { enterStage, startRun } from './run.ts';
-import { state } from './state.ts';
+import { currentAct, state } from './state.ts';
 import { recalculateTotals } from './totals.ts';
 
 /** How far in front of the boss's gate the player starts. */
@@ -87,7 +86,7 @@ export function createBustedBuild(classId: ClassId = DEFAULT_CLASS): Build {
   };
 }
 
-/** Starts a run with the given build, at the camp or just before the boss. */
+/** Starts a run in act 1 with the given build, at the camp or just before the boss. */
 export function startPractice(build: Build, atBoss = false) {
   startRun(build.classId);
   state.starterGold = build.gold;
@@ -105,11 +104,12 @@ export function startPractice(build: Build, atBoss = false) {
   state.hero.health = Math.min(build.health, state.totals.maxHealth);
   const startingPoint = atBoss ? 'boss' : 'practice';
   state.record.startedFrom = build.isBusted ? 'busted' : startingPoint;
+  const act = currentAct();
   if (atBoss) {
-    enterStage(LAST_STAGE, { tile: pickRandom(MAP_TILE_IDS) });
+    enterStage(lastStageOf(act), { tile: pickRandom(act.tiles) });
     skipToBoss();
   } else {
-    enterStage(CAMP_STAGE);
+    enterStage(campStageOf(act));
   }
 }
 

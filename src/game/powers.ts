@@ -5,7 +5,7 @@
 import type { Enemy, Point, PowerId } from '../types/index.ts';
 import { playTone } from '../core/sound.ts';
 import { hypot, keysOf, pickRandom, random, randomBetween, TAU } from '../core/utils.ts';
-import { damageEnemy, explode } from './combat.ts';
+import { canBeHit, damageEnemy, explode } from './combat.ts';
 import { emitParticles, emitRing } from './effects.ts';
 import { castStormBell, freezeEnemy, pullIntoSmoke } from './evolutions.ts';
 import { state } from './state.ts';
@@ -34,7 +34,7 @@ const POWER_CASTS: Partial<Record<PowerId, PowerCast>> = {
   bells: { cooldown: (rank) => 2.8 - 0.16 * rank, cast: castBells },
 };
 
-/** The living enemies within reach of a point, nearest first. */
+/** The enemies that can be hit within reach of a point, nearest first. */
 export function findNearestEnemies(
   x: number,
   y: number,
@@ -44,7 +44,7 @@ export function findNearestEnemies(
 ): Enemy[] {
   const found: { enemy: Enemy; distance: number }[] = [];
   for (const enemy of state.enemies) {
-    if (enemy.isDead || ignored?.has(enemy)) {
+    if (!canBeHit(enemy) || ignored?.has(enemy)) {
       continue;
     }
     const distance = hypot(enemy.x - x, enemy.y - y);
@@ -100,7 +100,7 @@ function castFrostPulse(rank: number) {
       freezeEnemy(target);
     }
     // at rank 1 this is enough to kill any grunt early on the first map
-    damageEnemy(target, 16 + 3.2 * rank, { source: 'frost' });
+    damageEnemy(target, 16 + 3.2 * rank, { source: 'frost', origin: hero });
   }
   return true;
 }
@@ -118,7 +118,7 @@ function castChainLightning(rank: number) {
     struck.add(target);
     points.push([target.x, target.y]);
     reach = 190 * state.totals.area;
-    damageEnemy(target, 13 + 3 * rank, { source: 'chain' });
+    damageEnemy(target, 13 + 3 * rank, { source: 'chain', origin: { x, y } });
   }
   if (struck.size === 0) {
     return false;
@@ -218,11 +218,12 @@ function updateScythes(rank: number, deltaSeconds: number) {
     state.scythes.push([x, y, angle]);
     cutOrbs(x, y, hitDistance + 10);
     for (const enemy of state.enemies) {
-      const canBeHit = !enemy.isDead && enemy.nextScytheHitAt < state.time;
-      if (canBeHit && hypot(enemy.x - x, enemy.y - y) < enemy.radius + hitDistance) {
+      const isDue = canBeHit(enemy) && enemy.nextScytheHitAt < state.time;
+      if (isDue && hypot(enemy.x - x, enemy.y - y) < enemy.radius + hitDistance) {
         enemy.nextScytheHitAt = state.time + 0.42 * totals.cooldown;
         damageEnemy(enemy, damage, {
           source: 'scythes',
+          origin: { x, y },
           knockbackX: Math.cos(angle) * 120,
           knockbackY: Math.sin(angle) * 120,
         });
@@ -258,7 +259,7 @@ function updateSmoke(rank: number, deltaSeconds: number) {
   state.enemiesInSmoke = 0;
   for (const enemy of state.enemies) {
     const distance = hypot(enemy.x - hero.x, enemy.y - hero.y);
-    if (!enemy.isDead && distance < smokeRadius() + enemy.radius * 0.6) {
+    if (canBeHit(enemy) && distance < smokeRadius() + enemy.radius * 0.6) {
       state.enemiesInSmoke++;
       enemy.weakenedUntil = state.time + 0.7;
       damageEnemy(enemy, damage, { source: 'smoke' });

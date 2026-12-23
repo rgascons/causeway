@@ -6,7 +6,6 @@ import type { BossEnemy, BossFight, BossState } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { hypot, randomBetween } from '../core/utils.ts';
 import { BOSS, BOSS_SLAM } from '../data/boss.ts';
-import { CURRENT_ACT } from '../data/acts.ts';
 import { damageHero } from '../game/combat.ts';
 import { emitParticles, emitRing } from '../game/effects.ts';
 import { gainLevel } from '../game/levels.ts';
@@ -195,7 +194,7 @@ export function finishBossFight(boss: BossEnemy) {
   sounds.toll();
   sounds.level();
   // practice does not count: the reward is for crossing the whole act
-  state.isFirstActWin = state.record.startedFrom === 'start' && recordActWin(CURRENT_ACT);
+  state.isFirstActWin = state.record.startedFrom === 'start' && recordActWin(state.act);
   showMessage(
     'The bell falls silent',
     state.isFirstActWin

@@ -2,13 +2,13 @@
 import type { Actions } from '../types/index.ts';
 import { isPracticeEnabled } from '../core/flags.ts';
 import { keysOf } from '../core/utils.ts';
-import { CAMP_STAGE, MAP_COUNT } from '../data/acts.ts';
 import { BOSS } from '../data/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { createBustedBuild, createSampleBuild, startPractice } from '../game/practice.ts';
 import { state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
-import { openClassChoice, openNewRun } from './classes.ts';
+import { openNewRun } from './acts.ts';
+import { openClassChoice } from './classes.ts';
 import { openDialog } from './dialog.ts';
 import { buttonHtml } from './html.ts';
 import { bankStatusText, openUpgradeScreen } from './upgrades.ts';
@@ -20,8 +20,8 @@ function introductionHtml() {
     : `Defeat ${BOSS.nameInText} to learn how powers evolve.`;
   return `
   <p>
-    Cross ${MAP_COUNT} maps, each harder than the last, with a camp after map ${CAMP_STAGE} and a
-    boss at the end.
+    Cross the maps of an act, each harder than the last, with a camp on the way and a boss at the
+    end.
     Attacks fire on their own, so your job is where to stand and when to move. Between maps you
     choose the way on: a place, a curse and a boon. ${evolutionText}
   </p>

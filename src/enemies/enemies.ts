@@ -7,9 +7,12 @@ import { damageEnemy, damageHero } from '../game/combat.ts';
 import { emitRing } from '../game/effects.ts';
 import { hasRouteEffect, state } from '../game/state.ts';
 import { directionToHero, keepOnGround } from '../world/paths.ts';
-import { updateAcolyte } from './acolyte.ts';
+import { type Movement, updateAcolyte } from './acolyte.ts';
+import { throwUpDirt, tryDigIn, TUNNEL_SPEED } from './digger.ts';
+import { lampkeeperMovement, updateLamplight } from './lamplight.ts';
 import { tryStartLeap, updateLeap } from './leaps.ts';
 import { updateModifiers } from './modifiers.ts';
+import { turnShield } from './shield.ts';
 import { findSpawnPoint } from './spawn.ts';
 
 /** Sleeping monsters wake when the player is this near. */
@@ -26,6 +29,7 @@ const MAX_EDGE_RADIUS = 20;
 /** Moves every monster except the boss, lets it attack, and removes the dead. */
 export function updateEnemies(deltaSeconds: number) {
   state.leapCooldown -= deltaSeconds;
+  updateLamplight();
   const crowd = new CrowdGrid(state.enemies);
   // elites call for help while this runs; the newcomers act in the same tick
   for (const enemy of state.enemies) {
@@ -75,10 +79,21 @@ function updateEnemy(enemy: HordeEnemy | EliteEnemy, crowd: CrowdGrid, deltaSeco
   }
 
   // the first attack comes after a random wait, so a group does not leap all at once
-  enemy.abilityCooldown = (enemy.abilityCooldown ?? randomBetween(0.5, 3)) - deltaSeconds;
+  const longestWait = enemy.kind === 'powderCarrier' ? 1.2 : 3;
+  enemy.abilityCooldown = (enemy.abilityCooldown ?? randomBetween(0.5, longestWait)) - deltaSeconds;
+  if (enemy.kind === 'digger') {
+    tryDigIn(enemy, distance);
+  }
+  if (enemy.isBuried) {
+    throwUpDirt(enemy, deltaSeconds);
+  }
+  turnShield(enemy, deltaSeconds);
   tryStartLeap(enemy, distance);
   if (enemy.leap) {
     updateLeap(enemy, enemy.leap, deltaSeconds);
+    if (enemy.isDead) {
+      return; // a powder carrier does not survive its leap
+    }
     keepOnGround(enemy, edgeRadius(enemy));
   } else {
     walk(enemy, distance, deltaSeconds);
@@ -129,21 +144,36 @@ function directionFor(enemy: Enemy, distance: number): Point {
   return directionToHero(enemy) ?? straight;
 }
 
+/** Most monsters walk at the player. Acolytes and lampkeepers keep their distance. */
+function chooseMovement(
+  enemy: HordeEnemy | EliteEnemy,
+  distance: number,
+  deltaSeconds: number,
+): Movement {
+  switch (enemy.kind) {
+    case 'acolyte':
+      return updateAcolyte(enemy, distance, deltaSeconds);
+    case 'lampkeeper':
+      return lampkeeperMovement(distance);
+    default:
+      return 'approach';
+  }
+}
+
 function walk(enemy: HordeEnemy | EliteEnemy, distance: number, deltaSeconds: number) {
   const { hero } = state;
   let [directionX, directionY] = directionFor(enemy, distance);
   let speed = enemy.speed;
   speed *= enemy.slowSeconds > 0 ? 0.5 : 1;
   speed *= hasRouteEffect('swift') ? 1.2 : 1;
+  speed *= enemy.isBuried ? TUNNEL_SPEED : 1;
 
-  if (enemy.kind === 'acolyte') {
-    const movement = updateAcolyte(enemy, distance, deltaSeconds);
-    if (movement === 'retreat') {
-      directionX = -(hero.x - enemy.x) / distance;
-      directionY = -(hero.y - enemy.y) / distance;
-    } else if (movement === 'stand') {
-      speed = 0;
-    }
+  const movement = chooseMovement(enemy, distance, deltaSeconds);
+  if (movement === 'retreat') {
+    directionX = -(hero.x - enemy.x) / distance;
+    directionY = -(hero.y - enemy.y) / distance;
+  } else if (movement === 'stand') {
+    speed = 0;
   }
   if (enemy.stunSeconds > 0) {
     enemy.stunSeconds -= deltaSeconds;
@@ -169,7 +199,7 @@ function contactName(enemy: HordeEnemy | EliteEnemy) {
 }
 
 function hitOnContact(enemy: HordeEnemy | EliteEnemy, distance: number) {
-  const canHit = enemy.contactCooldown <= 0 && enemy.stunSeconds <= 0;
+  const canHit = enemy.contactCooldown <= 0 && enemy.stunSeconds <= 0 && !enemy.isBuried;
   if (!canHit || distance >= enemy.radius + 20) {
     return;
   }

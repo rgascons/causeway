@@ -2,7 +2,7 @@
 import { startTestRun, withSeed } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { CAMP_STAGE } from '../src/data/acts.ts';
+import { ACTS, campStageOf } from '../src/data/acts.ts';
 import { MAP_TILE_IDS, TILESETS } from '../src/data/tiles.ts';
 import type { GameMap, Point } from '../src/types/index.ts';
 import { distanceToGround } from '../src/world/geometry.ts';
@@ -93,7 +93,7 @@ test('only the last map has the boss arena, with four columns and an open gate',
 });
 
 test('the camp has a pool and a store, and no gates', () => {
-  const { map } = startTestRun({ stage: CAMP_STAGE });
+  const { map } = startTestRun({ stage: campStageOf(ACTS[0]) });
   assert.deepEqual(
     map.stations!.map(({ kind }) => kind),
     ['pool', 'shop'],

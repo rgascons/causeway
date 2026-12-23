@@ -25,6 +25,7 @@ const PAINTERS: Record<Tileset['floorPattern'], Painter> = {
   plate: paintPlates,
   hex: paintHexagons,
   leaf: paintLeaves,
+  rubble: paintRubble,
 };
 
 /** The floor of a tileset, painted the first time it is needed. */
@@ -114,14 +115,64 @@ function paintHexagons(context: CanvasRenderingContext2D, colors: string[]) {
   }
 }
 
-/** Patches of grass with fallen leaves on them, always scattered in the same way. */
-function paintLeaves(context: CanvasRenderingContext2D) {
-  const leafColors = ['#a5533a', '#b8703f', '#8a4632', '#c08a4a'];
-  let seed = 7;
-  const nextRandom = () => {
+/** Numbers from 0 to 1 that are the same every time, so that a floor never changes. */
+function createPatternRandom(firstSeed: number) {
+  let seed = firstSeed;
+  return () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
+}
+
+/** Rough stones of many shapes, with a glint of copper here and there. */
+function paintRubble(context: CanvasRenderingContext2D, colors: string[]) {
+  const nextRandom = createPatternRandom(11);
+  for (let row = 0; row < CELLS; row++) {
+    for (let column = 0; column < CELLS; column++) {
+      const x = column * CELL_SIZE + (row % 2 ? 48 : 16);
+      const y = row * CELL_SIZE + 32;
+      const corners = Array.from({ length: 7 }, (_, index): Point => {
+        const angle = (index / 7) * TAU + nextRandom() * 0.5;
+        const reach = 29 + nextRandom() * 9;
+        return [Math.cos(angle) * reach, Math.sin(angle) * reach];
+      });
+      const color = colors[Math.floor(nextRandom() * colors.length)];
+      const hasOre = nextRandom() < 0.35;
+      for (const offsetX of [0, -PATTERN_SIZE]) {
+        for (const offsetY of [-PATTERN_SIZE, 0, PATTERN_SIZE]) {
+          paintStone(context, x + offsetX, y + offsetY, corners, color, hasOre);
+        }
+      }
+    }
+  }
+}
+
+function paintStone(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  corners: Point[],
+  color: string,
+  hasOre: boolean,
+) {
+  context.fillStyle = color;
+  context.beginPath();
+  for (const [cornerX, cornerY] of corners) {
+    context.lineTo(x + cornerX, y + cornerY);
+  }
+  context.closePath();
+  context.fill();
+  if (hasOre) {
+    context.fillStyle = '#c98a4a';
+    context.fillRect(x - 8, y - 4, 6, 4);
+    context.fillRect(x + 3, y + 5, 4, 4);
+  }
+}
+
+/** Patches of grass with fallen leaves on them, always scattered in the same way. */
+function paintLeaves(context: CanvasRenderingContext2D) {
+  const leafColors = ['#a5533a', '#b8703f', '#8a4632', '#c08a4a'];
+  const nextRandom = createPatternRandom(7);
   const paintSpot = (radiusX: () => number, radiusY: () => number, color: string) => {
     const x = nextRandom() * PATTERN_SIZE;
     const y = nextRandom() * PATTERN_SIZE;

@@ -2,7 +2,7 @@
 import { kill, passTime, startTestRun } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { LAST_STAGE } from '../src/data/acts.ts';
+import { ACTS, lastStageOf } from '../src/data/acts.ts';
 import { evolutionHint, readyEvolutions } from '../src/game/evolutions.ts';
 import { createSampleBuild, startPractice } from '../src/game/practice.ts';
 import { finishRun } from '../src/game/run.ts';
@@ -38,7 +38,7 @@ describe('evolutions', () => {
   });
 
   test('unlock when he falls in a full run, and the result says so', () => {
-    const run = startTestRun({ stage: LAST_STAGE, actsBeaten: 0 });
+    const run = startTestRun({ stage: lastStageOf(ACTS[0]), actsBeaten: 0 });
     defeatBoss();
     assert.equal(bankModule.bank.actsBeaten, 1);
     assert.equal(run.isFirstActWin, true);
@@ -50,7 +50,7 @@ describe('evolutions', () => {
   });
 
   test('are only announced the first time', () => {
-    const run = startTestRun({ stage: LAST_STAGE, actsBeaten: 1 });
+    const run = startTestRun({ stage: lastStageOf(ACTS[0]), actsBeaten: 1 });
     defeatBoss();
     assert.equal(run.isFirstActWin, false);
     finishRun('won');

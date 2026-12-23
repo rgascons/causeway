@@ -1,6 +1,7 @@
 /**
  * Leaps and slams: a monster winds up, jumps to a marked spot, and is stuck for a moment if it
- * misses. Runners and brutes leap once; yellow elites chain a few leaps.
+ * misses. Runners and brutes leap once, diggers burst out of the ground, and yellow
+ * elites chain a few leaps.
  */
 import type { EliteEnemy, HordeEnemy, Leap, MonsterLeapType } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
@@ -11,18 +12,26 @@ import { emitRing, shakeScreen } from '../game/effects.ts';
 import { addToTally, state } from '../game/state.ts';
 import { TUNING } from '../tuning.ts';
 import { cellAt, CELL_SIZE, isCellOpen } from '../world/grid.ts';
+import { burstOut, tunnelToBurst } from './digger.ts';
+import { landWithPowder } from './powder.ts';
 
 type LeapingEnemy = HordeEnemy | EliteEnemy;
 type MonsterLeap = Leap<MonsterLeapType>;
 
 function leapTypeOf(enemy: LeapingEnemy): MonsterLeapType | null {
+  if (enemy.kind === 'digger') {
+    return enemy.isBuried ? LEAP_TYPES.digger : null;
+  }
   if (enemy.elite && enemy.modifiers.includes('blinking')) {
     return null; // these teleport instead
   }
   if (enemy.elite === 'yellow') {
     return LEAP_TYPES.elite;
   }
-  return enemy.kind === 'runner' || enemy.kind === 'brute' ? LEAP_TYPES[enemy.kind] : null;
+  if (enemy.kind === 'runner' || enemy.kind === 'brute' || enemy.kind === 'powderCarrier') {
+    return LEAP_TYPES[enemy.kind];
+  }
+  return null;
 }
 
 /** Ordinary monsters take turns, so that the screen stays readable. Yellow elites do not wait. */
@@ -98,9 +107,15 @@ function aimLeap(enemy: LeapingEnemy, leap: MonsterLeap, windUpSeconds: number) 
 
 /** Carries on with a leap: the wind-up, the flight, and the landing. */
 export function updateLeap(enemy: LeapingEnemy, leap: MonsterLeap, deltaSeconds: number) {
+  if (leap.phase === 'windUp' && enemy.isBuried) {
+    tunnelToBurst(enemy, leap, deltaSeconds);
+  }
   leap.secondsLeft -= deltaSeconds;
   if (leap.phase === 'windUp') {
     if (leap.secondsLeft <= 0) {
+      if (enemy.isBuried) {
+        burstOut(enemy);
+      }
       leap.phase = 'air';
       leap.secondsLeft = leap.type.airSeconds;
       leap.velocityX = (leap.x - enemy.x) / leap.type.airSeconds;
@@ -116,6 +131,10 @@ export function updateLeap(enemy: LeapingEnemy, leap: MonsterLeap, deltaSeconds:
 }
 
 function land(enemy: LeapingEnemy, leap: MonsterLeap) {
+  if (enemy.kind === 'powderCarrier') {
+    landWithPowder(enemy);
+    return;
+  }
   const { type } = leap;
   const { hero } = state;
   const isOnHero = hypot(hero.x - enemy.x, hero.y - enemy.y) < type.landingRadius + 8;

@@ -48,6 +48,7 @@ export function repeat<T>(times: number, action: () => T): T[] {
 }
 
 interface NewRunOptions {
+  act?: number;
   stage?: number;
   upgrades?: Upgrades;
   /** Evolutions are unlocked unless this is 0. */
@@ -56,12 +57,13 @@ interface NewRunOptions {
 
 /** A new run on a map without monsters, and with no dialogs in the way. */
 export function startTestRun({
+  act = 1,
   stage = 0,
   upgrades = {},
   actsBeaten = 1,
 }: NewRunOptions = {}): RunState {
   replaceBank({ ...createEmptyBank(), upgrades, actsBeaten });
-  startRun();
+  startRun(undefined, act);
   if (stage > 0) {
     enterStage(stage, { tile: 'causeway' });
   }

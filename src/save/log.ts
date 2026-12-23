@@ -8,7 +8,7 @@ import { state } from '../game/state.ts';
 import { store } from './store.ts';
 
 /** Raise this with every release, so logs from different versions can be told apart. */
-export const GAME_VERSION = '18';
+export const GAME_VERSION = '19';
 
 const SECONDS_PER_SAMPLE = 5;
 const SAMPLES_PER_SAVE = 6;
@@ -31,13 +31,14 @@ function roundTo(value: number, decimals: number) {
 }
 
 /** An empty log for a new run. */
-export function createRunRecord(classId: ClassId): RunRecord {
+export function createRunRecord(classId: ClassId, act: number): RunRecord {
   const uniquePart = Math.floor(random() * 1e6).toString(36);
   return {
     id: Date.now().toString(36) + uniquePart,
     version: GAME_VERSION,
     startedAt: Date.now(),
     startedFrom: 'start',
+    act,
     classId,
     events: [],
     samples: [],
@@ -165,6 +166,7 @@ function toStoredRun(record: RunRecord) {
     at: record.startedAt,
     v: record.version,
     from: record.startedFrom,
+    act: record.act,
     class: record.classId,
     result: record.result ?? 'playing',
     lvl: state.level,

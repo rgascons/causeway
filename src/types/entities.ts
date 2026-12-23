@@ -90,6 +90,13 @@ export interface PackOptions {
   healthLevel?: number;
 }
 
+export interface Shield {
+  /** The direction it is held in. */
+  angle: number;
+  /** 1 when it is new. It breaks at 0. */
+  strength: number;
+}
+
 /** What all monsters have. Seconds count down; the moments are on the run's clock. */
 export interface EnemyBase extends Position {
   health: number;
@@ -109,6 +116,13 @@ export interface EnemyBase extends Position {
   /** Rose from the water, and is not part of the map's own horde. */
   isDrowned?: boolean;
   leap?: Leap<MonsterLeapType> | null;
+  /** Under the ground, where nothing can hit it. */
+  isBuried?: boolean;
+  shield?: Shield;
+  /** Only for powder carriers: whether it reached the player, and so blows up for real. */
+  hasLandedLeap?: boolean;
+  /** Close to a lampkeeper, and so hard to hurt. */
+  isInLamplight?: boolean;
 
   /** Until it may hurt the player by touching them again. */
   contactCooldown: number;
@@ -273,9 +287,9 @@ export interface FirePatch extends Circle {
   source?: string;
 }
 
-/** A blink or a freezing burst that is about to happen. */
+/** A blink, a freezing burst or a blast of powder that is about to happen. */
 export interface Telegraph extends Circle {
-  kind: 'frost' | 'blink';
+  kind: 'frost' | 'blink' | 'powder';
   enemy: Enemy;
   secondsLeft: number;
   totalSeconds: number;
@@ -347,6 +361,8 @@ export interface FloatingText extends Position {
   secondsLeft: number;
   isCritical?: boolean;
   isHealing?: boolean;
+  /** Most of the hit was lost in the light of a lampkeeper. */
+  isWeak?: boolean;
 }
 
 /** How a hit on an enemy behaves. */
@@ -357,6 +373,8 @@ export interface HitOptions {
   isRaw?: boolean;
   /** The damage already includes the player's bonuses. */
   ignoresBonuses?: boolean;
+  /** Where it comes from. Shields can only block hits that come from somewhere. */
+  origin?: Position;
   knockbackX?: number;
   knockbackY?: number;
   /** Only for explosions: how hard they push things away, and how long they stun. */

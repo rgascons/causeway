@@ -45,6 +45,68 @@ export const SPRITE_PAINTERS = {
     context.fill();
   },
   /** A hooded giant, bent under the great bell on his back. */
+  digger(context: SpriteContext, color: string) {
+    drawPrism(context, 0, 0, 16, 15, color, 0.85);
+    drawPrism(context, 0, -14, 11, 11, shadeColor(color, 0.12), 0.7);
+    // claws, larger than the rest of it
+    drawPrism(context, -17, 4, 6, 15, '#e8dcc4', 0.15);
+    drawPrism(context, 17, 4, 6, 15, '#e8dcc4', 0.15);
+    drawEyes(context, -3, -18, 2);
+    context.fillStyle = '#e8a0a0';
+    context.fillRect(-4, -12, 5, 4);
+  },
+  /** What shows of a digger under the ground. */
+  mound(context: SpriteContext) {
+    drawPrism(context, -9, 3, 9, 9, '#6f5a47', 0.4);
+    drawPrism(context, 10, 2, 8, 7, '#7d6650', 0.4);
+    drawPrism(context, 0, 0, 14, 14, '#8a735c', 0.35);
+  },
+  shieldbearer(context: SpriteContext, color: string) {
+    drawPrism(context, 0, 0, 18, 27, color, 0.9);
+    drawPrism(context, 0, -27, 11, 13, '#8d949c', 0.85);
+    context.fillStyle = '#16181c';
+    context.fillRect(-9, -33, 13, 4);
+    context.fillStyle = '#fff3c4';
+    context.fillRect(-7, -32, 3, 2);
+    context.fillRect(-1, -31, 3, 2);
+  },
+  lampkeeper(context: SpriteContext, color: string) {
+    drawPrism(context, 0, 0, 12, 30, color, 0.6);
+    drawPrism(context, 0, -29, 8, 12, shadeColor(color, 0.15), 0.7);
+    drawEyes(context, -2, -36, 1.8);
+    context.strokeStyle = '#3b2a22';
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(-10, 2);
+    context.lineTo(-13, -56);
+    context.lineTo(-22, -56);
+    context.stroke();
+    context.fillStyle = '#ffd98a66';
+    context.beginPath();
+    context.arc(-23, -44, 14, 0, TAU);
+    context.fill();
+    drawPrism(context, -23, -38, 6, 12, '#ffd23f', 0.8);
+    drawPrism(context, -23, -50, 7, 3, '#4a3a2a', 0.5);
+  },
+  powderCarrier(context: SpriteContext, color: string) {
+    drawPrism(context, 0, 0, 12, 17, color, 0.85);
+    drawPrism(context, -1, -17, 8, 9, shadeColor(color, 0.12), 0.9);
+    drawEyes(context, -4, -20, 2);
+    // a keg on its back, with a lit fuse
+    drawPrism(context, 9, -8, 11, 22, '#c23a22', 0.95);
+    context.fillStyle = '#ffd98a';
+    context.fillRect(-2, -20, 11, 3);
+    context.strokeStyle = '#3b2a22';
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(9, -31);
+    context.quadraticCurveTo(10, -40, 16, -40);
+    context.stroke();
+    context.fillStyle = '#ffd23f';
+    context.beginPath();
+    context.arc(16, -40, 3.5, 0, TAU);
+    context.fill();
+  },
   boss(context: SpriteContext, color: string) {
     drawPrism(context, 0, 0, 25, 40, color, 0.95);
     drawPrism(context, -27, -8, 8, 34, shadeColor(color, -0.12), 1.1);
@@ -102,6 +164,42 @@ export const SPRITE_PAINTERS = {
     drawPrism(context, 0, 3, 23, 7, '#5a4530');
     drawPrism(context, 0, -3, 16, 20, '#7d5d3e', 0.9);
     drawPrism(context, 0, -23, 13, 2, '#c9a472', 1);
+  },
+  ore(context: SpriteContext) {
+    drawPrism(context, 0, 2, 26, 22, '#5d5662', 0.7);
+    drawPrism(context, -6, -16, 15, 18, '#6e6673', 0.5);
+    context.fillStyle = '#e0a050';
+    context.fillRect(-17, -9, 7, 5);
+    context.fillRect(-8, -24, 5, 5);
+    context.fillRect(6, -10, 6, 4);
+    context.fillRect(-4, -4, 4, 4);
+  },
+  cart(context: SpriteContext) {
+    context.fillStyle = '#1b191e';
+    for (const x of [-16, 14]) {
+      context.beginPath();
+      context.ellipse(x, 5, 6, 7, 0, 0, TAU);
+      context.fill();
+    }
+    drawPrism(context, 0, -1, 23, 22, '#6a4a33', 1.15);
+    drawPrism(context, -4, -24, 13, 9, '#5d5662', 0.4);
+    drawPrism(context, 8, -22, 10, 8, '#e0a050', 0.4);
+  },
+  timber(context: SpriteContext) {
+    drawPrism(context, -30, 15, 7, 88, '#6b4c33');
+    drawPrism(context, 30, -15, 7, 88, '#6b4c33');
+    context.strokeStyle = '#83603f';
+    context.lineWidth = 13;
+    context.beginPath();
+    context.moveTo(-40, -68);
+    context.lineTo(40, -108);
+    context.stroke();
+    drawPrism(context, 0, -72, 5, 10, '#ffd98a', 0.8);
+  },
+  stalagmite(context: SpriteContext) {
+    drawPrism(context, -15, 5, 10, 30, '#453e4d', 0.1);
+    drawPrism(context, 14, 6, 9, 22, '#3d3745', 0.1);
+    drawPrism(context, 0, 0, 16, 62, '#524a5b', 0.1);
   },
   redtree(context: SpriteContext) {
     drawPrism(context, 0, 2, 8, 44, '#4a3626', 0.7);

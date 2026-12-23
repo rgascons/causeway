@@ -85,6 +85,14 @@ export const sounds = {
   cast: () => playTone(420, 0.5, 'sine', 0.04, 840, 'cast', 0.2),
   orb: () => playTone(700, 0.16, 'triangle', 0.05, 300, 'orb', 0.05),
 
+  // the monsters of the mines
+  dig: () => playTone(70, 0.3, 'sawtooth', 0.04, 45, 'dig', 0.2),
+  burst: () => playTone(60, 0.25, 'sawtooth', 0.08, 150, 'burst', 0.1),
+  clank: () => playTone(900, 0.07, 'square', 0.03, 620, 'clank', 0.08),
+  shieldBreak: () => playMelody([880, 520, 300], 0.05, 0.16, 'square', 0.05),
+  fuse: () => playTone(1800, 0.6, 'sawtooth', 0.02, 2600, 'fuse', 0.2),
+  blast: () => playTone(95, 0.45, 'sawtooth', 0.13, 28, 'blast', 0.08),
+
   burning: () => playTone(90, 0.3, 'sawtooth', 0.035, 45, 'burning', 0.8),
   freezing: () => playTone(1500, 0.5, 'sine', 0.05, 2300, 'freezing', 0.4),
   blinking: () => playTone(300, 0.3, 'square', 0.04, 1300, 'blinking', 0.3),

@@ -30,6 +30,8 @@ const GATE_FRACTION = 0.62;
 /** How far in front of a gate its guards wait. */
 const GUARD_DISTANCE = 190;
 const COLUMN_RADIUS = 26;
+const CORNER_MARGIN = 45;
+const WIDE_CORNER_MARGIN = 105;
 /** The last segment, which has to be longer than the arena at its end is wide. */
 const WAY_TO_BOSS_LENGTH = 1140;
 /** The angles of the boss arena's columns, compared to the way in. */
@@ -110,7 +112,7 @@ function createPathMap(tileset: Tileset, isLastMap: boolean): GameMap {
   const halfWidth = tileset.pathHalfWidth;
   const corners = generateCorners(tileset.bendRange ?? DEFAULT_BEND, isLastMap);
   const map = createEmptyMap(corners, halfWidth);
-  clearCorners(map, halfWidth, isLastMap);
+  clearCorners(map, tileset, isLastMap);
   placeGates(map, halfWidth, isLastMap);
   placeShrines(map, halfWidth);
   if (isLastMap) {
@@ -145,10 +147,12 @@ function generateCorners(bend: Range, isLastMap: boolean): Point[] {
 }
 
 /** Widens the path at its corners, more so at every third one, and most of all for the boss. */
-function clearCorners(map: GameMap, halfWidth: number, isLastMap: boolean) {
+function clearCorners(map: GameMap, tileset: Tileset, isLastMap: boolean) {
   const lastCorner = map.corners.length - 1;
   map.corners.forEach(([x, y], corner) => {
-    let radius = halfWidth + (corner % SEGMENTS_PER_GATE === 0 ? 105 : 45);
+    const isWide = corner % SEGMENTS_PER_GATE === 0;
+    const margin = isWide ? WIDE_CORNER_MARGIN : (tileset.cornerMargin ?? CORNER_MARGIN);
+    let radius = tileset.pathHalfWidth + margin;
     if (isLastMap && corner === lastCorner) {
       radius = BOSS.arenaRadius;
     }

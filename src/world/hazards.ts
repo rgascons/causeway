@@ -2,7 +2,8 @@
 import type { FirePatch, Telegraph } from '../types/index.ts';
 import { hypot } from '../core/utils.ts';
 import { MODIFIERS } from '../data/modifiers.ts';
-import { damageEnemy, damageHero } from '../game/combat.ts';
+import { explodePowder } from '../enemies/powder.ts';
+import { canBeHit, damageEnemy, damageHero } from '../game/combat.ts';
 import { emitParticles, emitRing } from '../game/effects.ts';
 import { enemyDamageScale, state } from '../game/state.ts';
 import { TUNING } from '../tuning.ts';
@@ -19,7 +20,7 @@ function isHeroWithin(spot: { x: number; y: number; radius: number }) {
   return hypot(state.hero.x - spot.x, state.hero.y - spot.y) < spot.radius;
 }
 
-/** Blinks and freezing bursts, from elites and from the boss. */
+/** Blinks and freezing bursts, from elites and from the boss, and powder that blows up. */
 export function updateTelegraphs(deltaSeconds: number) {
   for (const telegraph of state.telegraphs) {
     const { enemy } = telegraph;
@@ -33,6 +34,8 @@ export function updateTelegraphs(deltaSeconds: number) {
     }
     if (telegraph.kind === 'frost') {
       burstWithFrost(telegraph);
+    } else if (telegraph.kind === 'powder') {
+      explodePowder(telegraph);
     } else if (!enemy.isDead) {
       finishBlink(telegraph);
     }
@@ -93,7 +96,7 @@ function burnEnemies(patch: FirePatch, deltaSeconds: number) {
   for (const enemy of state.enemies) {
     const distance = hypot(enemy.x - patch.x, enemy.y - patch.y);
     const isBurning = distance < patch.radius + enemy.radius * 0.6;
-    if (isBurning && !enemy.isDead && enemy.nextFireHitAt < state.time) {
+    if (isBurning && canBeHit(enemy) && enemy.nextFireHitAt < state.time) {
       enemy.nextFireHitAt = state.time + ENEMY_BURN_INTERVAL;
       damageEnemy(enemy, (patch.damage ?? 0) * PATCH_TICK_SECONDS, {
         isRaw: true,

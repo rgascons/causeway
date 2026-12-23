@@ -3,8 +3,9 @@ import type { Circle, Point, Position } from './ids.ts';
 import type { Pack } from './entities.ts';
 
 export type ObstacleKind =
-  'column' | 'grave' | 'crucible' | 'crystal' | 'stump' | 'fire' | 'stall' | 'log';
-export type SceneryKind = 'tree' | 'arch' | 'chimney' | 'crystal' | 'redtree';
+  'column' | 'grave' | 'crucible' | 'crystal' | 'stump' | 'fire' | 'stall' | 'log' | 'cart' | 'ore';
+export type SceneryKind =
+  'tree' | 'arch' | 'chimney' | 'crystal' | 'redtree' | 'timber' | 'stalagmite';
 
 /** One piece of walkable ground: a line with rounded ends, `radius` wide on each side. */
 export interface Capsule {

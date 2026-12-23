@@ -14,7 +14,7 @@ import {
   saveBank,
 } from '../save/bank.ts';
 import { store } from '../save/store.ts';
-import { openNewRun } from './classes.ts';
+import { openNewRun } from './acts.ts';
 import { acceptInputAfter, openDialog } from './dialog.ts';
 import { buttonHtml, joinHtml } from './html.ts';
 import { openStartScreen } from './start.ts';

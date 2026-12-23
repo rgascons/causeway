@@ -15,6 +15,7 @@ import { pickModifiers, pickYellowModifiers } from '../data/modifiers.ts';
 import { MONSTERS } from '../data/monsters.ts';
 import { toScreen, viewHeight, viewWidth } from '../draw/view.ts';
 import {
+  currentAct,
   currentMapIndex,
   enemyDamageScale,
   enemyHealthScale,
@@ -23,11 +24,22 @@ import {
 } from '../game/state.ts';
 import { cellCenter } from '../world/grid.ts';
 import { keepOnGround, progressAt } from '../world/paths.ts';
+import { HORDE_MIXES } from './horde-mixes.ts';
+import { createShield } from './shield.ts';
 
 const MAX_MODIFIERS = 4;
 const BLUE_PACK_SIZE = 4;
 /** Health of a blue elite, compared to an ordinary monster of its kind. */
-const BLUE_HEALTH: Record<HordeKind, number> = { runner: 9, grunt: 7, brute: 5, acolyte: 5 };
+const BLUE_HEALTH: Record<HordeKind, number> = {
+  runner: 9,
+  grunt: 7,
+  brute: 5,
+  acolyte: 5,
+  digger: 5,
+  shieldbearer: 3.5,
+  lampkeeper: 5,
+  powderCarrier: 7,
+};
 const SPAWN_ATTEMPTS = 60;
 /** After this many attempts, any place out of sight will do. */
 const PICKY_ATTEMPTS = 45;
@@ -70,6 +82,9 @@ export function spawnEnemy<T extends Enemy = HordeEnemy>(
     frozenUntil: 0,
   };
   const enemy = { ...base, kind, ...overrides } as Enemy as T;
+  if (kind === 'shieldbearer') {
+    enemy.shield = createShield(x, y);
+  }
   state.enemies.push(enemy);
   return enemy;
 }
@@ -136,8 +151,8 @@ export function spawnPack(kind: EliteKind, x: number, y: number, options: PackOp
 
 function spawnBlueElites(pack: Pack, x: number, y: number, options: PackOptions) {
   const isPastTheStart = state.zone + currentMapIndex() > 0 || (options.gate?.index ?? 0) > 1;
-  const kinds: HordeKind[] = isPastTheStart ? ['grunt', 'runner', 'acolyte'] : ['grunt', 'runner'];
-  const monster = pickRandom(kinds);
+  const { blueElites } = HORDE_MIXES[currentAct().monsters];
+  const monster = pickRandom(blueElites(isPastTheStart));
   const lateBonus = 1 + Math.min(1, currentMapIndex()) * 0.35;
   for (let index = 0; index < BLUE_PACK_SIZE; index++) {
     const elite = spawnElite(pack, monster, x, y, 60, 1.45, options);

@@ -1,7 +1,7 @@
 /** Things in flight: the player's bolts and ice shards, and the monsters' orbs. */
 import type { Enemy, Orb, Shot } from '../types/index.ts';
 import { hypot } from '../core/utils.ts';
-import { damageEnemy, damageHero } from './combat.ts';
+import { canBeHit, damageEnemy, damageHero } from './combat.ts';
 import { emitParticles } from './effects.ts';
 import { leaveCometTrail } from './evolutions.ts';
 import { BOLT_SPEED } from './powers.ts';
@@ -33,6 +33,10 @@ function hitEnemies(shot: Shot) {
     shot.alreadyHit.add(enemy);
     damageEnemy(enemy, shot.damage, {
       source: shot.source ?? 'bolt',
+      origin: {
+        x: enemy.x - shot.velocityX,
+        y: enemy.y - shot.velocityY,
+      },
       knockbackX: shot.velocityX * 0.22,
       knockbackY: shot.velocityY * 0.22,
     });
@@ -47,7 +51,7 @@ function hitEnemies(shot: Shot) {
 
 function isHitting(shot: Shot, enemy: Enemy) {
   const isTouching = hypot(enemy.x - shot.x, enemy.y - shot.y) < enemy.radius + SHOT_RADIUS;
-  return isTouching && !enemy.isDead && !shot.alreadyHit.has(enemy);
+  return isTouching && canBeHit(enemy) && !shot.alreadyHit.has(enemy);
 }
 
 /** Forking items split a bolt in two, the first time it hits. */

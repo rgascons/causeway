@@ -45,8 +45,8 @@ Compare it with the others: `npm run simulate -- 40 '{"mine": {"classId": "..."}
 1. Add its id to `HordeKind`.
 2. Give it numbers in [`src/data/monsters.ts`](../src/data/monsters.ts). If it leaps, add its leap to `LEAP_TYPES` as well.
 3. Paint it in [`src/draw/sprite-painters.ts`](../src/draw/sprite-painters.ts).
-4. Let it appear, in [`src/enemies/horde.ts`](../src/enemies/horde.ts).
-5. If it does more than walk at the player, add that to [`src/enemies/enemies.ts`](../src/enemies/enemies.ts).
+4. Let it appear in an act, in [`src/enemies/horde-mixes.ts`](../src/enemies/horde-mixes.ts). How large its groups are is in [`src/enemies/horde.ts`](../src/enemies/horde.ts).
+5. If it does more than walk at the player, give it a file of its own like [`src/enemies/digger.ts`](../src/enemies/digger.ts), and call it from [`src/enemies/enemies.ts`](../src/enemies/enemies.ts).
 
 ## A place
 
@@ -54,13 +54,15 @@ Compare it with the others: `npm run simulate -- 40 '{"mine": {"classId": "..."}
 2. Describe it in [`src/data/tiles.ts`](../src/data/tiles.ts): the width and bends of its path, its obstacles and its colors.
 3. A new floor pattern also needs a painter in [`src/draw/tiles.ts`](../src/draw/tiles.ts).
 
+4. Add it to the `tiles` of an act in [`src/data/acts.ts`](../src/data/acts.ts).
+
 The map tests pick up new places by themselves, and check that the player can always get through.
 
-## The length of an act
+## An act
 
-Set it in [`src/data/acts.ts`](../src/data/acts.ts): how many maps there are, and after which one the camp comes. Every map needs a row in `GATE_GUARDS` in [`src/data/monsters.ts`](../src/data/monsters.ts).
+Describe it in [`src/data/acts.ts`](../src/data/acts.ts): its places and monsters, how many maps there are, after which one the camp comes, and how strong monsters are at its start. It opens once the boss of the act before it is defeated. Compare it with the others: `npm run simulate -- 40 '{"act 1": {}, "act 2": {"act": 2}}'`. Every map needs a row in `GATE_GUARDS` in [`src/data/monsters.ts`](../src/data/monsters.ts).
 
-Players reach the boss with a different build then, so tune him again: `npm run simulate -- 40 '{"boss": {"startsAtBoss": true}}'`. Adjust `createSampleBuild` in [`src/game/practice.ts`](../src/game/practice.ts) first, so that practice matches a real run.
+If the length changes, players reach the boss with a different build, so tune him again: `npm run simulate -- 40 '{"boss": {"startsAtBoss": true}}'`. Adjust `createSampleBuild` in [`src/game/practice.ts`](../src/game/practice.ts) first, so that practice matches a real run.
 
 ## A permanent upgrade
 

@@ -12,7 +12,7 @@ const CAST_DISTANCE = 380;
 /** Radians between the orbs that elites throw together. */
 const ORB_SPREAD = 0.32;
 
-type Movement = 'approach' | 'stand' | 'retreat';
+export type Movement = 'approach' | 'stand' | 'retreat';
 
 /** Runs an acolyte's attack, and says how it should move. */
 export function updateAcolyte(

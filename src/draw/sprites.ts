@@ -23,6 +23,10 @@ export const MONSTER_COLORS: Record<MonsterKind, string> = {
   grunt: '#8c4452',
   runner: '#a85a48',
   brute: '#6d3a58',
+  digger: '#a8743a',
+  shieldbearer: '#8f4a3a',
+  lampkeeper: '#4a5a4a',
+  powderCarrier: '#7a4a62',
 };
 
 type SpriteKind = keyof typeof SPRITE_PAINTERS;
@@ -42,8 +46,14 @@ function crownHeight(kind: SpriteKind) {
       return 46;
     case 'brute':
       return 44;
+    case 'lampkeeper':
+      return 48;
+    case 'shieldbearer':
+      return 42;
     case 'grunt':
       return 32;
+    case 'digger':
+      return 27;
     default:
       return 17;
   }

@@ -5,7 +5,7 @@
  * fields, but only `startRun` in run.ts replaces the object itself.
  */
 import type { BoonId, CurseId, Position, RunState } from '../types/index.ts';
-import { mapIndexOf } from '../data/acts.ts';
+import { ACTS, mapIndexOf } from '../data/acts.ts';
 import { TUNING } from '../tuning.ts';
 
 export let state: RunState;
@@ -23,24 +23,30 @@ export function hasRouteEffect(id: CurseId | BoonId) {
   return state.route.curse === id || state.route.boon === id;
 }
 
-/** The current map, counting from 0 and leaving out the camp. */
-export function currentMapIndex() {
-  return mapIndexOf(state.stage);
+/** The act this run crosses. */
+export function currentAct() {
+  return ACTS[state.act - 1];
 }
 
-/** How far into the act the player has come, in maps: 0 at the start, 5 at the end. */
+/** The current map, counting from 0 and leaving out the camp. */
+export function currentMapIndex() {
+  return mapIndexOf(currentAct(), state.stage);
+}
+
+/** How far into the act the player has come, in maps: 0 at the start, 4 at the end. */
 export function runProgress() {
   return state.bestProgress + currentMapIndex();
 }
 
 /** What enemy damage is multiplied by at this point in the run. */
 export function enemyDamageScale() {
-  return TUNING.enemyDamageScale(runProgress());
+  return TUNING.enemyDamageScale(runProgress() + currentAct().startProgress);
 }
 
 /** What enemy health is multiplied by at a given point in the act. */
 export function healthScaleAt(progress: number) {
-  return TUNING.enemyHealthScale(progress) * (hasRouteEffect('tough') ? 1.3 : 1);
+  const scale = TUNING.enemyHealthScale(progress + currentAct().startProgress);
+  return scale * (hasRouteEffect('tough') ? 1.3 : 1);
 }
 
 /** What enemy health is multiplied by at this point in the run. */

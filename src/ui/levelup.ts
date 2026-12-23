@@ -7,6 +7,7 @@ import { MAX_POWER_RANK, POWERS } from '../data/powers.ts';
 import { STATS } from '../data/stats.ts';
 import { evolve, readyEvolutions } from '../game/evolutions.ts';
 import { healingMultiplier, healWithText } from '../game/healing.ts';
+import { startingPickCount } from '../game/run.ts';
 import { state } from '../game/state.ts';
 import { recalculateTotals } from '../game/totals.ts';
 import { logEvent, secondsSince } from '../save/log.ts';
@@ -149,6 +150,14 @@ function healCardHtml(healAmount: number) {
     </button>`;
 }
 
+/** Numbers the choices if there are several, so that a second one does not look like a mistake. */
+function startingPickTitle() {
+  const count = startingPickCount();
+  const number = count - state.startingPicks;
+  const progress = count > 1 ? ` (${number} of ${count})` : '';
+  return `Choose a power to start with${progress}`;
+}
+
 function openPowerChoice(level: number, isStartingPick = false) {
   const openedAt = performance.now();
   const { evolutions, powers } = pickPowerChoices(isStartingPick);
@@ -198,7 +207,7 @@ function openPowerChoice(level: number, isStartingPick = false) {
   }
 
   openDialog(
-    `<h2>${isStartingPick ? 'Choose a power to start with' : `Level ${level}`}</h2>
+    `<h2>${isStartingPick ? startingPickTitle() : `Level ${level}`}</h2>
     <div class="cards">
       ${joinHtml(evolutions, (id, index) => evolutionCardHtml(id, index + 1))}
       ${joinHtml(powers, (id, index) => powerCardHtml(id, firstPowerKey + index))}

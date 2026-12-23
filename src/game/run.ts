@@ -171,6 +171,11 @@ function createRunState(classId: ClassId): RunState {
   };
 }
 
+/** How many powers the player may choose before the first map. */
+export function startingPickCount() {
+  return 1 + (state.upgrades.headStart ?? 0);
+}
+
 /** Starts a new run on the first map. */
 export function startRun(classId: ClassId = DEFAULT_CLASS) {
   setState(createRunState(classId));
@@ -197,7 +202,7 @@ export function enterStage(stage: number, route: Route = state.route) {
     populateZone(0);
   }
   if (stage === 0) {
-    state.startingPicks = 1 + (state.upgrades.headStart ?? 0);
+    state.startingPicks = startingPickCount();
   }
 
   updatePathfinding();

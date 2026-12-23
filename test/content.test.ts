@@ -12,10 +12,11 @@ import { STATS } from '../src/data/stats.ts';
 import { evolutionHint, evolve, readyEvolutions } from '../src/game/evolutions.ts';
 import { makeItem } from '../src/game/items.ts';
 import { createSampleBuild } from '../src/game/practice.ts';
+import { startingPickCount } from '../src/game/run.ts';
 import { recalculateTotals } from '../src/game/totals.ts';
 import { TICK_SECONDS, updateGame } from '../src/game/update.ts';
 import type { Item } from '../src/types/index.ts';
-import { acceptInputAfter, chooseAction } from '../src/ui/dialog.ts';
+import { acceptInputAfter, chooseAction, dialogElement } from '../src/ui/dialog.ts';
 import { openRouteChoice } from '../src/ui/routes.ts';
 
 function createRing(details: Partial<Item>): Item {
@@ -183,4 +184,24 @@ test('every act has guards for all of its gates, and a camp before its last map'
     const ordinaryMaps = GATE_GUARDS.slice(0, mapCount - 1);
     assert.ok(ordinaryMaps.every((plan) => plan.length === 4));
   }
+});
+
+test('starting picks are numbered when Head start gives more than one', () => {
+  const readTitles = (headStart: number) => {
+    const run = startTestRun({ upgrades: { headStart } });
+    run.startingPicks = startingPickCount();
+    const titles: string[] = [];
+    while (run.startingPicks > 0) {
+      updateGame(TICK_SECONDS);
+      titles.push(dialogElement.innerHTML.match(/<h2>(.*?)<\/h2>/)![1]);
+      run.dialogActions = null;
+    }
+    return titles;
+  };
+  assert.deepEqual(readTitles(0), ['Choose a power to start with']);
+  assert.deepEqual(readTitles(2), [
+    'Choose a power to start with (1 of 3)',
+    'Choose a power to start with (2 of 3)',
+    'Choose a power to start with (3 of 3)',
+  ]);
 });

@@ -17,6 +17,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 - An act has four maps instead of five: three, the camp, and one more that ends with the boss. How long an act is can now be set for each act.
 - The Drowned Bellringer is more dangerous. He hits harder, moves faster and barely rests, attacks while his bells are still falling, slams at least twice in a row, and aims his orbs at you. Many more of the drowned join in, and his arena is 20% bigger. He has less health, and the gap in his shockwaves is wider.
 
+- The powers you choose at the start are numbered if Head start gives you more than one.
 - Warnings on the ground show where a hit will come from: falling bells are teal, slams are red, and the small leaps of runners are faint.
 
 ### Fixed

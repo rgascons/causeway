@@ -6,11 +6,13 @@ import type { BossEnemy, BossFight, BossState } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { hypot, randomBetween } from '../core/utils.ts';
 import { BOSS, BOSS_SLAM } from '../data/boss.ts';
+import { CURRENT_ACT } from '../data/routes.ts';
 import { damageHero } from '../game/combat.ts';
 import { emitParticles, emitRing } from '../game/effects.ts';
 import { gainLevel } from '../game/levels.ts';
 import { spawnDrop } from '../game/loot.ts';
 import { enemyDamageScale, hasRouteEffect, runProgress, state } from '../game/state.ts';
+import { recordActWin } from '../save/bank.ts';
 import { logEvent, saveRun } from '../save/log.ts';
 import { showMessage } from '../ui/hud.ts';
 import { fellEveryone, getArena, raiseDrowned } from './arena.ts';
@@ -189,7 +191,14 @@ export function finishBossFight(boss: BossEnemy) {
   logBossEvent('won');
   sounds.toll();
   sounds.level();
-  showMessage('The bell falls silent', 'Step into the light to finish the act');
+  // practice does not count: the reward is for crossing the whole act
+  state.isFirstActWin = state.record.startedFrom === 'start' && recordActWin(CURRENT_ACT);
+  showMessage(
+    'The bell falls silent',
+    state.isFirstActWin
+      ? 'Your powers can now evolve. Step into the light'
+      : 'Step into the light to finish the act',
+  );
 }
 
 function dropBossGold(boss: BossEnemy) {

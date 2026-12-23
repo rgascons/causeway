@@ -3,6 +3,8 @@ import type { LeapType } from '../types/index.ts';
 
 export const BOSS = {
   name: 'The Drowned Bellringer',
+  /** For the middle of a sentence. */
+  nameInText: 'the Drowned Bellringer',
   health: 52000,
   radius: 44,
   /** Size on screen. */

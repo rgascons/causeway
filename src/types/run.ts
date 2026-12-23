@@ -201,6 +201,8 @@ export interface RunState {
   floatingTexts: FloatingText[];
   bossFight: BossFight | null;
   bossCrashes: number;
+  /** Whether this run was the first to beat its act. */
+  isFirstActWin: boolean;
 
   // ---------- where monsters come from ----------
   /** Monsters of this zone that have not appeared yet. */

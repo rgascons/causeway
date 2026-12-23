@@ -8,7 +8,7 @@ const { damageEnemy } = await import('../src/game/combat.ts');
 const { enterStage, startRun } = await import('../src/game/run.ts');
 const game = await import('../src/game/state.ts');
 const { TICK_SECONDS, updateGame } = await import('../src/game/update.ts');
-const { replaceBank } = await import('../src/save/bank.ts');
+const { createEmptyBank, replaceBank } = await import('../src/save/bank.ts');
 
 /** Runs an action while Math.random is replaced. */
 function withRandom<T>(random: () => number, action: () => T): T {
@@ -49,11 +49,17 @@ export function repeat<T>(times: number, action: () => T): T[] {
 interface NewRunOptions {
   stage?: number;
   upgrades?: Upgrades;
+  /** Evolutions are unlocked unless this is 0. */
+  actsBeaten?: number;
 }
 
 /** A new run on a map without monsters, and with no dialogs in the way. */
-export function startTestRun({ stage = 0, upgrades = {} }: NewRunOptions = {}): RunState {
-  replaceBank({ gold: 0, upgrades, unlockedClasses: [] });
+export function startTestRun({
+  stage = 0,
+  upgrades = {},
+  actsBeaten = 1,
+}: NewRunOptions = {}): RunState {
+  replaceBank({ ...createEmptyBank(), upgrades, actsBeaten });
   startRun();
   if (stage > 0) {
     enterStage(stage, { tile: 'causeway' });

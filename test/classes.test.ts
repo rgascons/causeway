@@ -14,12 +14,12 @@ import { openStartScreen } from '../src/ui/start.ts';
 
 const game = await import('../src/game/state.ts');
 const bankModule = await import('../src/save/bank.ts');
-const { canUnlockClass, isClassUnlocked, replaceBank, unlockClass } = bankModule;
+const { canUnlockClass, createEmptyBank, isClassUnlocked, replaceBank, unlockClass } = bankModule;
 
 const PAID_CLASSES: ClassId[] = ['reaper', 'winterling', 'ringer'];
 
 function ownNothing(gold = 0) {
-  replaceBank({ gold, upgrades: {}, unlockedClasses: [] });
+  replaceBank({ ...createEmptyBank(), gold });
 }
 
 function pressKey(key: string) {
@@ -84,7 +84,7 @@ describe('unlocking', () => {
 
 describe('the class choice', () => {
   beforeEach(() => {
-    replaceBank({ gold: 0, upgrades: {}, unlockedClasses: [...PAID_CLASSES] });
+    replaceBank({ ...createEmptyBank(), unlockedClasses: [...PAID_CLASSES] });
     openStartScreen();
   });
 

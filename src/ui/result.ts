@@ -3,6 +3,7 @@ import type { MapSummary, RunResult } from '../types/index.ts';
 import { getElement } from '../core/dom.ts';
 import { formatTime } from '../core/utils.ts';
 import { BOSS } from '../data/boss.ts';
+import { EVOLUTION_RANK } from '../data/evolutions.ts';
 import { CAMP_STAGE, MAP_COUNT, stageName } from '../data/routes.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
 import { state } from '../game/state.ts';
@@ -84,6 +85,21 @@ function factsHtml(goldKept: number) {
   )}</dl>`;
 }
 
+/** What the player unlocked with this run, if anything. */
+function rewardHtml() {
+  if (!state.isFirstActWin) {
+    return '';
+  }
+  return `
+    <div class="card evolution reward">
+      <strong>New: your powers can evolve</strong>
+      <div>
+        Bring a power to rank ${EVOLUTION_RANK} and own its partner, and it can become something
+        greater. Pause during a run to see the recipes.
+      </div>
+    </div>`;
+}
+
 function goldHtml(result: RunResult, goldKept: number, goldLost: number) {
   const rest = result === 'won' ? ', all of it' : `, ${goldLost} lost`;
   const notes = [
@@ -109,6 +125,7 @@ export function openResultScreen(
   openDialog(
     `<h1>${TITLES[result]}</h1>
     <p>${describeEnding(result)} ${goldHtml(result, goldKept, goldLost)}</p>
+    ${rewardHtml()}
     ${mapTableHtml()}
     ${factsHtml(goldKept)}
     <p id="save-status">${saveStatus}</p>

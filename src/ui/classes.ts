@@ -6,6 +6,7 @@ import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
 import { EVOLUTIONS } from '../data/evolutions.ts';
 import { POWERS } from '../data/powers.ts';
 import { spriteUrl } from '../draw/sprites.ts';
+import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { startRun } from '../game/run.ts';
 import { state } from '../game/state.ts';
 import { bank, canUnlockClass, isClassUnlocked, unlockClass } from '../save/bank.ts';
@@ -25,6 +26,7 @@ let beginWithClass: BeginWithClass = (id) => startRun(id);
 function classCardHtml(id: ClassId, key: number) {
   const { name, description, startingPower, price } = CLASSES[id];
   const evolution = EVOLUTIONS[startingPower];
+  const canEvolve = areEvolutionsUnlocked();
   const isLocked = !isClassUnlocked(id);
   const isDisabled = isLocked && !canUnlockClass(id);
   return `
@@ -37,7 +39,7 @@ function classCardHtml(id: ClassId, key: number) {
       <strong>${name}</strong>
       <span>${description}</span>
       <div class="starting-power">${POWERS[startingPower].icon} ${POWERS[startingPower].name}</div>
-      <em class="hint">With ${POWERS[evolution.partner].name}: ${evolution.name}</em>
+      ${canEvolve ? `<em class="hint">With ${POWERS[evolution.partner].name}: ${evolution.name}</em>` : ''}
       ${isLocked ? `<b class="cost">Unlock for ${price} gold (${key})</b>` : ''}
     </button>`;
 }

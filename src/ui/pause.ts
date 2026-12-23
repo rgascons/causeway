@@ -1,4 +1,4 @@
-/** The pause screen, which also shows the player's build. */
+/** The pause screen, which also shows the player's build and the recipes for evolving it. */
 import { entriesOf } from '../core/utils.ts';
 import { BOONS, CURSES } from '../data/routes.ts';
 import { STATS } from '../data/stats.ts';
@@ -6,6 +6,7 @@ import { finishRun } from '../game/run.ts';
 import { state } from '../game/state.ts';
 import { openDialog } from './dialog.ts';
 import { buttonHtml, wornItemsHtml } from './html.ts';
+import { recipePanelHtml } from './recipes.ts';
 
 function routeHtml() {
   const { curse, boon } = state.route;
@@ -27,6 +28,7 @@ export function openPauseScreen() {
     ${routeHtml()}
     <p>${hasItems ? '' : 'You have no items yet. Elites drop them.'} ${stats.join(', ')}</p>
     <div class="cards">${wornItemsHtml()}</div>
+    ${recipePanelHtml()}
     ${buttonHtml('g', 'Resume (P)')}
     ${buttonHtml('e', 'End the run and keep half the gold (E)', { isSecondary: true })}`,
     { g: resume, p: resume, e: () => finishRun('quit') },

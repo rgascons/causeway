@@ -1,5 +1,7 @@
 /** The start screen. */
 import { keysOf } from '../core/utils.ts';
+import { BOSS } from '../data/boss.ts';
+import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { createSampleBuild, startPractice } from '../game/practice.ts';
 import { state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
@@ -8,12 +10,16 @@ import { openDialog } from './dialog.ts';
 import { buttonHtml } from './html.ts';
 import { bankStatusText, openUpgradeScreen } from './upgrades.ts';
 
-const INTRODUCTION = `
+/** How to play. What evolving means is only explained once it is unlocked. */
+function introductionHtml() {
+  const evolutionText = areEvolutionsUnlocked()
+    ? 'A power at rank 5 can evolve if you also own its partner: pause to see the recipes.'
+    : `Defeat ${BOSS.nameInText} to learn how powers evolve.`;
+  return `
   <p>
     Cross five maps, each harder than the last, with one camp after map 3 and a boss at the end.
     Attacks fire on their own, so your job is where to stand and when to move. Between maps you
-    choose the way on: a place, a curse and a boon. A power at rank 5 can evolve if you also own
-    its partner.
+    choose the way on: a place, a curse and a boon. ${evolutionText}
   </p>
   <p>
     <b>WASD, arrow keys, or hold and drag</b> to move. <b>Space</b> dodges: you can't be hurt while
@@ -24,6 +30,7 @@ const INTRODUCTION = `
     carries double gold. Gold you bring back buys permanent upgrades and unlocks classes. Dying costs half of it. Your
     runs are recorded privately for tuning.
   </p>`;
+}
 
 /** The first screen: how to play, and where to begin. */
 export function openStartScreen() {
@@ -31,7 +38,7 @@ export function openStartScreen() {
     bank.gold > 0 || keysOf(bank.upgrades).length > 0 || bank.unlockedClasses.length > 0;
   openDialog(
     `<h1>Causeway</h1>
-    ${INTRODUCTION}
+    ${introductionHtml()}
     ${hasProgress ? `<p><b class="gold">${bank.gold} gold banked</b></p>` : ''}
     <p>${bankStatusText()}</p>
     ${buttonHtml('g', 'Start (Enter)')}

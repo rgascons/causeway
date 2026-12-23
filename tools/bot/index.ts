@@ -10,6 +10,7 @@ import type { BotOptions } from './options.ts';
 
 // the game needs the fake page, so it can only be loaded after that
 await import('../../src/main.ts');
+const { EVOLUTION_UNLOCK_ACT } = await import('../../src/data/evolutions.ts');
 const { camera } = await import('../../src/draw/view.ts');
 const { updateEffects } = await import('../../src/game/effects.ts');
 const { readyEvolutions } = await import('../../src/game/evolutions.ts');
@@ -17,7 +18,7 @@ const { createSampleBuild, startPractice } = await import('../../src/game/practi
 const { startRun } = await import('../../src/game/run.ts');
 const game = await import('../../src/game/state.ts');
 const { TICK_SECONDS, updateGame } = await import('../../src/game/update.ts');
-const { replaceBank } = await import('../../src/save/bank.ts');
+const { createEmptyBank, replaceBank } = await import('../../src/save/bank.ts');
 const { BossFighter } = await import('./boss-fight.ts');
 const { answerDialog } = await import('./menus.ts');
 const { crossMap, walkThroughCamp } = await import('./travel.ts');
@@ -28,7 +29,11 @@ export type { BotOptions };
 const MAX_RUN_SECONDS = 2700;
 
 function startBotRun(options: BotOptions) {
-  replaceBank({ gold: 0, upgrades: { ...options.upgrades }, unlockedClasses: [] });
+  replaceBank({
+    ...createEmptyBank(),
+    upgrades: { ...options.upgrades },
+    actsBeaten: options.canEvolve === false ? 0 : EVOLUTION_UNLOCK_ACT,
+  });
   if (options.startsAtBoss || options.startsAtCamp) {
     startPractice(createSampleBuild(options.startsAtBoss, options.classId), options.startsAtBoss);
   } else {
@@ -40,9 +45,6 @@ function startBotRun(options: BotOptions) {
     for (const id of readyEvolutions()) {
       state.evolutions[id] = true;
     }
-  }
-  if (options.canEvolve === false) {
-    state.evolutions = {};
   }
 }
 

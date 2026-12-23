@@ -148,6 +148,7 @@ function createRunState(classId: ClassId): RunState {
     hasBoughtPower: false,
     gambleCount: 0,
     bossCrashes: 0,
+    isFirstActWin: false,
 
     nextPackKind: 'blue',
     directorCooldown: 0,

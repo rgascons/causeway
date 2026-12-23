@@ -2,8 +2,9 @@
 import type { Enemy, EvolutionId, PowerId, Shot } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { hypot, keysOf, random, TAU } from '../core/utils.ts';
-import { EVOLUTION_RANK, EVOLUTIONS } from '../data/evolutions.ts';
+import { EVOLUTION_RANK, EVOLUTION_UNLOCK_ACT, EVOLUTIONS } from '../data/evolutions.ts';
 import { POWERS } from '../data/powers.ts';
+import { bank } from '../save/bank.ts';
 import { showMessage } from '../ui/hud.ts';
 import { damageEnemy } from './combat.ts';
 import { emitParticles, emitRing } from './effects.ts';
@@ -22,6 +23,11 @@ function canEvolve(id: PowerId): id is EvolutionId {
   return id in EVOLUTIONS;
 }
 
+/** Whether powers can evolve at all. Defeating the first boss unlocks it. */
+export function areEvolutionsUnlocked() {
+  return bank.actsBeaten >= EVOLUTION_UNLOCK_ACT;
+}
+
 /** Whether a power has evolved in this run. */
 export function hasEvolved(id: PowerId) {
   return canEvolve(id) && Boolean(state.evolutions[id]);
@@ -29,6 +35,9 @@ export function hasEvolved(id: PowerId) {
 
 /** The powers that could evolve right now. */
 export function readyEvolutions() {
+  if (!areEvolutionsUnlocked()) {
+    return [];
+  }
   return keysOf(EVOLUTIONS).filter((id) => {
     const hasRank = (state.powers[id] ?? 0) >= EVOLUTION_RANK;
     const hasPartner = Boolean(state.powers[EVOLUTIONS[id].partner]);
@@ -38,6 +47,9 @@ export function readyEvolutions() {
 
 /** The line on a power's card that says what it could lead to, or an empty string. */
 export function evolutionHint(id: PowerId) {
+  if (!areEvolutionsUnlocked()) {
+    return '';
+  }
   if (canEvolve(id) && !state.evolutions[id]) {
     const { name, partner } = EVOLUTIONS[id];
     return `Rank ${EVOLUTION_RANK} with ${POWERS[partner].name}: ${name}`;

@@ -16,6 +16,7 @@ The game stores small documents by path, through the `Store` interface in [`src/
   "gold": 1200,
   "up": { "dmg": 2, "hp": 1 },
   "classes": ["reaper"],
+  "acts": 1,
   "got": "",
   "at": 1766440000000
 }
@@ -26,6 +27,7 @@ The game stores small documents by path, through the `Store` interface in [`src/
 | `gold`    | Banked gold                                                                             |
 | `up`      | The rank of each permanent upgrade, by its stored name                                  |
 | `classes` | The classes that were unlocked, by stored name. Missing in saves from before version 17 |
+| `acts`    | The highest act whose boss was defeated. Missing in saves from before version 18        |
 | `got`     | The id of the last payment collected from `save/owed`                                   |
 | `at`      | When it was saved, in milliseconds                                                      |
 

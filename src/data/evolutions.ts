@@ -7,6 +7,9 @@ import type { Evolution, EvolutionId } from '../types/index.ts';
 /** The rank a power needs before it can evolve. */
 export const EVOLUTION_RANK = 5;
 
+/** Powers only evolve once the boss of this act has been defeated. */
+export const EVOLUTION_UNLOCK_ACT = 1;
+
 export const EVOLUTIONS: Record<EvolutionId, Evolution> = {
   bells: {
     partner: 'chain',

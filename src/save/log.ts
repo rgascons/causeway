@@ -8,7 +8,7 @@ import { state } from '../game/state.ts';
 import { store } from './store.ts';
 
 /** Raise this with every release, so logs from different versions can be told apart. */
-export const GAME_VERSION = '17';
+export const GAME_VERSION = '18';
 
 const SECONDS_PER_SAMPLE = 5;
 const SAMPLES_PER_SAVE = 6;

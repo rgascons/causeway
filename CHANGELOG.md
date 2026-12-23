@@ -2,7 +2,17 @@
 
 Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run log.
 
-## 17, unreleased
+## 18, unreleased
+
+### Added
+
+- The pause screen has a recipe panel that shows what each evolution needs, and how far you are.
+
+### Changed
+
+- Powers can only evolve after you defeat the Drowned Bellringer in a full run. Practice fights do not count.
+
+## 17
 
 ### Added
 

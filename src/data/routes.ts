@@ -37,6 +37,9 @@ export const CONFLICTING_BOONS: Partial<Record<CurseId, BoonId[]>> = {
 };
 
 // Stages 0 to 2 are maps 1 to 3, stage 3 is the camp, and stages 4 and 5 are maps 4 and 5.
+/** The act being played. There is only one so far. */
+export const CURRENT_ACT = 1;
+
 export const CAMP_STAGE = 3;
 export const LAST_STAGE = 5;
 export const MAP_COUNT = 5;

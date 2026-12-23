@@ -10,6 +10,8 @@ export interface Bank {
   upgrades: Upgrades;
   /** Classes that were bought. Free ones are not listed. */
   unlockedClasses: ClassId[];
+  /** The highest act whose boss was defeated in a full run, or 0. Bosses unlock new things. */
+  actsBeaten: number;
   /** The last extra payment collected, so that none is collected twice. */
   lastPaymentId?: string;
 }

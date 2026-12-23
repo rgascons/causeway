@@ -45,6 +45,8 @@ interface StoredBank {
   up: Record<string, number>;
   /** Unlocked classes, by stored name. Missing in saves from before version 17. */
   classes?: string[];
+  /** The highest act beaten. Missing in saves from before version 18. */
+  acts?: number;
   /** Id of the last payment collected. */
   got: string;
   /** When it was saved, in milliseconds. */
@@ -57,7 +59,12 @@ interface StoredPayment {
   gold: number;
 }
 
-export let bank: Bank = { gold: 0, upgrades: {}, unlockedClasses: [] };
+/** The bank of someone who has never played. */
+export function createEmptyBank(): Bank {
+  return { gold: 0, upgrades: {}, unlockedClasses: [], actsBeaten: 0 };
+}
+
+export let bank: Bank = createEmptyBank();
 
 /** Whether the stored bank has been read. Until then nothing may be bought or saved. */
 export let isBankLoaded = false;
@@ -112,6 +119,16 @@ export function unlockClass(id: ClassId) {
   void saveBank();
 }
 
+/** Notes that the boss of an act was defeated. Returns whether that is new. */
+export function recordActWin(act: number) {
+  if (act <= bank.actsBeaten) {
+    return false;
+  }
+  bank.actsBeaten = act;
+  void saveBank();
+  return true;
+}
+
 function toNumber(value: unknown) {
   return Number(value) || 0;
 }
@@ -131,6 +148,7 @@ function mergeStoredBank(stored: Partial<StoredBank>, payment: Partial<StoredPay
       bank.unlockedClasses.push(id);
     }
   }
+  bank.actsBeaten = Math.max(bank.actsBeaten, toNumber(stored.acts));
   bank.lastPaymentId = String(stored.got ?? '');
   if (payment.id && payment.id !== bank.lastPaymentId) {
     bank.gold += toNumber(payment.gold);
@@ -147,6 +165,7 @@ function toStoredBank(): StoredBank {
     gold: bank.gold,
     up: ranks,
     classes: bank.unlockedClasses.map((id) => STORED_CLASS_NAMES[id]),
+    acts: bank.actsBeaten,
     got: bank.lastPaymentId ?? '',
     at: Date.now(),
   };

@@ -11,22 +11,18 @@ const HEAL_KEY = '4';
 /** Which of the offered choices to take: the index in the list. */
 function pickChoice(choices: string[], options: BotOptions) {
   const evolution = choices.findIndex((id) => id.startsWith(EVOLUTION_PREFIX));
-  if (evolution >= 0 && options.canEvolve !== false) {
+  if (evolution >= 0) {
     return evolution;
   }
   const favorite = options.favorites?.find((id) => choices.includes(id));
   if (favorite) {
     return choices.indexOf(favorite);
   }
-  const plainChoices = choices.filter((id) => !id.startsWith(EVOLUTION_PREFIX));
-  if (plainChoices.length === 0) {
-    return 0;
-  }
   // half of the time it improves what it has most of, and otherwise it picks anything
   const powers = state.powers as Record<string, number>;
   const rankOf = (id: string) => powers[id] ?? 0;
-  const bestOwned = plainChoices.reduce((best, id) => (rankOf(id) > rankOf(best) ? id : best));
-  return choices.indexOf(Math.random() < 0.5 ? bestOwned : pickRandom(plainChoices));
+  const bestOwned = choices.reduce((best, id) => (rankOf(id) > rankOf(best) ? id : best));
+  return choices.indexOf(Math.random() < 0.5 ? bestOwned : pickRandom(choices));
 }
 
 function pickKey(options: BotOptions, run: RunState): string {

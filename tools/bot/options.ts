@@ -10,7 +10,7 @@ export interface BotOptions {
   /** Permanent upgrades, and powers to start with. */
   upgrades?: Upgrades;
   powers?: Powers;
-  /** Set to false to never evolve a power. */
+  /** Set to false to play like someone who has not beaten the first boss yet. */
   canEvolve?: boolean;
 
   /** Share of all damage that is given back, from 0 to 1. Makes up for what the bot cannot do. */

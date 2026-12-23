@@ -39,7 +39,7 @@ A class is bought with banked gold, once, and cannot be refunded.
 
 **Levels** come from XP and from opened gates. Even levels offer powers and odd ones offer stats. A badly hurt player may heal instead of taking a power.
 
-**Powers** fire by themselves and go up to rank 8. At rank 5, some can **evolve** if the player also owns their partner:
+**Powers** fire by themselves and go up to rank 8. At rank 5, some can **evolve** if the player also owns their partner. This has to be [unlocked](#what-bosses-unlock) first, and the pause screen shows the recipes:
 
 | Power            | Partner      | Evolution      | What changes                                               |
 | ---------------- | ------------ | -------------- | ---------------------------------------------------------- |
@@ -76,3 +76,11 @@ His health has three phases. No hit can skip one, and each new phase grants a le
 - **Bells:** bells fall on marked spots.
 - **Orbs:** rings of orbs in every direction.
 - **Frost:** from the second phase on, he appears beside the player and bursts with frost.
+
+## What bosses unlock
+
+Defeating the boss of an act for the first time unlocks something for good. Only a full run counts, not a practice fight.
+
+| Act | Unlocks                                 |
+| --- | --------------------------------------- |
+| 1   | Evolutions, and the recipes to get them |

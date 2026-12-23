@@ -3,7 +3,7 @@ import { getElement } from './core/dom.ts';
 import { BOSS } from './data/boss.ts';
 import { draw } from './draw/draw.ts';
 import { camera, resizeCanvas } from './draw/view.ts';
-import { updateEffects } from './game/effects.ts';
+import { toGameSeconds, updateEffects } from './game/effects.ts';
 import { startRun } from './game/run.ts';
 import { state } from './game/state.ts';
 import { TICK_SECONDS, updateGame } from './game/update.ts';
@@ -34,7 +34,8 @@ function followHero(deltaSeconds: number) {
 
 /** The game moves in ticks of a fixed length, so it plays the same on slow and fast screens. */
 function runFrame(now: number) {
-  const deltaSeconds = Math.min(MAX_FRAME_SECONDS, (now - previousFrameTime) / 1000);
+  const realSeconds = Math.min(MAX_FRAME_SECONDS, (now - previousFrameTime) / 1000);
+  const deltaSeconds = toGameSeconds(realSeconds);
   previousFrameTime = now;
 
   readInput();
@@ -47,7 +48,7 @@ function runFrame(now: number) {
   followHero(deltaSeconds);
   draw(now);
 
-  hudCooldown -= deltaSeconds;
+  hudCooldown -= realSeconds;
   if (hudCooldown < 0) {
     hudCooldown = SECONDS_BETWEEN_HUD_UPDATES;
     updateHud();

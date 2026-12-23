@@ -2,6 +2,7 @@
 import { context } from '../core/dom.ts';
 import { hypot, randomBetween, TAU } from '../core/utils.ts';
 import { TILESETS } from '../data/tiles.ts';
+import { SECOND_WIND_SECONDS } from '../game/effects.ts';
 import { state } from '../game/state.ts';
 import { pointerStick } from '../input.ts';
 import { drawActors } from './actors.ts';
@@ -24,19 +25,32 @@ function drawBackground() {
   context.fillRect(0, 0, viewWidth, viewHeight);
 }
 
-function drawLowHealthWarning() {
-  if (state.hero.health >= state.totals.maxHealth * LOW_HEALTH || state.isOver) {
-    return;
-  }
+/** Colors the screen from its edges inwards. */
+function drawVignette(color: string, opacity: number) {
   const x = viewWidth / 2;
   const y = viewHeight / 2;
   const innerRadius = Math.min(viewWidth, viewHeight) * 0.35;
   const outerRadius = Math.max(viewWidth, viewHeight) * 0.65;
   const gradient = context.createRadialGradient(x, y, innerRadius, x, y, outerRadius);
-  gradient.addColorStop(0, '#c0201000');
-  gradient.addColorStop(1, '#c02010aa');
+  gradient.addColorStop(0, `${color}00`);
+  gradient.addColorStop(1, color);
+  context.globalAlpha = opacity;
   context.fillStyle = gradient;
   context.fillRect(0, 0, viewWidth, viewHeight);
+  context.globalAlpha = 1;
+}
+
+function drawLowHealthWarning() {
+  if (state.hero.health < state.totals.maxHealth * LOW_HEALTH && !state.isOver) {
+    drawVignette('#c02010', 0.67);
+  }
+}
+
+/** A golden glow that fades while the game picks up speed again after a second wind. */
+function drawSecondWindGlow() {
+  if (state.slowMotionSeconds > 0) {
+    drawVignette('#ffc02e', Math.min(1, state.slowMotionSeconds / SECOND_WIND_SECONDS));
+  }
 }
 
 /** On touch screens, shows where the finger went down and which way it pulls. */
@@ -78,6 +92,7 @@ export function draw(now: number) {
   drawNight();
   drawLabels();
   drawLowHealthWarning();
+  drawSecondWindGlow();
   drawTouchStick();
   camera.x = cameraX;
 }

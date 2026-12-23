@@ -163,6 +163,7 @@ function createRunState(classId: ClassId): RunState {
     nextSpiteAt: 0,
 
     screenShake: 0,
+    slowMotionSeconds: 0,
     messageSeconds: 0,
 
     record,

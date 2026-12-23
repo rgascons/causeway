@@ -67,6 +67,7 @@ export const sounds = {
   item: () => playMelody([660, 990], 0.09, 0.18, 'sine', 0.09),
   level: () => playMelody([523, 659, 784], 0.08, 0.2, 'triangle', 0.08),
   evolve: () => playMelody([392, 523, 659, 1047], 0.11, 0.5, 'triangle', 0.09),
+  secondWind: () => playMelody([147, 220, 294, 440, 587, 880], 0.12, 0.7, 'triangle', 0.12),
 
   // elite packs, by their kind
   blue: () => playMelody([330, 415], 0.13, 0.35, 'sawtooth', 0.05),

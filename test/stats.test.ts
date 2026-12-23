@@ -2,6 +2,9 @@
 import { startTestRun } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { getElement } from '../src/core/dom.ts';
+import { damageHero } from '../src/game/combat.ts';
+import { toGameSeconds } from '../src/game/effects.ts';
 import { recalculateTotals } from '../src/game/totals.ts';
 import { dialogElement } from '../src/ui/dialog.ts';
 import { openPauseScreen } from '../src/ui/pause.ts';
@@ -51,4 +54,30 @@ test('shows healing as halved under the Withering curse', () => {
   run.route.curse = 'wither';
   openPauseScreen();
   assert.equal(readStat('Health per second').value, '0.38');
+});
+
+test('shows a second wind as used once it has saved the player', () => {
+  const run = startTestRun({ upgrades: { secondWind: 1 } });
+  openPauseScreen();
+  assert.deepEqual(readStat('Extra lives'), { value: '1', isRaised: true });
+
+  run.dialogActions = null;
+  damageHero(9999, 'test');
+  assert.equal(run.isOver, false);
+  openPauseScreen();
+  assert.deepEqual(readStat('Extra lives'), { value: 'Used', isRaised: false });
+});
+
+test('a second wind slows the game down for a moment, and tells the player what happened', () => {
+  const run = startTestRun({ upgrades: { secondWind: 1 } });
+  assert.equal(toGameSeconds(0.1), 0.1, 'normal speed');
+  damageHero(9999, 'test');
+  assert.match(getElement('#message').innerHTML, /You died, and got back up/);
+
+  let realSeconds = 0;
+  while (toGameSeconds(0.1) < 0.1) {
+    realSeconds += 0.1;
+  }
+  assert.ok(realSeconds > 0.9 && realSeconds < 1.4, `slow for ${realSeconds} seconds`);
+  assert.ok(run.slowMotionSeconds <= 0);
 });

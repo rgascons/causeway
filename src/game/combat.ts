@@ -8,7 +8,7 @@ import { populateZone } from '../enemies/horde.ts';
 import { logEvent, saveRun } from '../save/log.ts';
 import { TUNING } from '../tuning.ts';
 import { showMessage, updateProgressBar } from '../ui/hud.ts';
-import { emitParticles, emitRing } from './effects.ts';
+import { celebrateSecondWind, emitParticles, emitRing } from './effects.ts';
 import { shatterEnemy } from './evolutions.ts';
 import { healWithText } from './healing.ts';
 import { makeItem } from './items.ts';
@@ -314,6 +314,7 @@ function useSecondWind() {
         pushForce: 700,
       }),
   });
-  sounds.level();
-  showMessage('Second wind');
+  celebrateSecondWind(hero.x, hero.y);
+  sounds.secondWind();
+  showMessage('Second wind!', 'You died, and got back up with half your health');
 }

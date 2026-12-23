@@ -28,7 +28,7 @@ function percentRow(name: string, meaning: string, multiplier: number): StatRow 
 }
 
 function statRows(): StatRow[] {
-  const { totals, hero, secondWinds } = state;
+  const { totals, hero, secondWinds, upgrades } = state;
   const criticalPercent = Math.round(totals.criticalChance * 100);
   const regeneration = tidyNumber(totals.regeneration * healingMultiplier());
   const rows: StatRow[] = [
@@ -72,7 +72,8 @@ function statRows(): StatRow[] {
     {
       name: UPGRADES.secondWind.name,
       meaning: 'Extra lives',
-      value: String(secondWinds),
+      // someone who has bought it and sees 0 would think that it does not work
+      value: upgrades.secondWind && secondWinds === 0 ? 'Used' : String(secondWinds),
       isRaised: secondWinds > 0,
     },
   ];

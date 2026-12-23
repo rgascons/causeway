@@ -242,6 +242,8 @@ export interface RunState {
 
   // ---------- on screen ----------
   screenShake: number;
+  /** Seconds, as the player sees them, that the game still runs slower. */
+  slowMotionSeconds: number;
   messageSeconds: number;
 
   // ---------- for the run log, on this map ----------

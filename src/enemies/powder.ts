@@ -71,14 +71,16 @@ export function explodePowder({ enemy: carrier, x, y, radius }: Telegraph) {
   sounds.blast();
   shakeScreen(shake);
   emitParticles(x, y, POWDER_COLOR, carrier.hasLandedLeap ? 20 : 6);
-  explode(x, y, radius, damage * enemyHealthScale(), POWDER_COLOR, {
+  const { blastproof = 0 } = state.totals;
+  const monsterDamage = damage * enemyHealthScale() * (1 + blastproof);
+  explode(x, y, radius, monsterDamage, POWDER_COLOR, {
     isRaw: true,
     ignoresBonuses: true,
     source: 'powder',
     pushForce: 320,
   });
   shakeLamp(x, y);
-  if (hypot(state.hero.x - x, state.hero.y - y) < radius) {
-    damageHero(carrier.damage * heroDamageMultiplier, 'powder blast');
+  if (blastproof < 1 && hypot(state.hero.x - x, state.hero.y - y) < radius) {
+    damageHero(carrier.damage * heroDamageMultiplier * (1 - blastproof), 'powder blast');
   }
 }

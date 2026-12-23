@@ -1,12 +1,13 @@
 /**
- * The bank: gold brought back from runs, and the permanent upgrades and classes it bought.
+ * The bank: gold brought back from the last run, and the permanent upgrades and classes it bought.
  *
  * It is stored in one document, `save/bank`. The stored copy is never written before it has been
  * read, so a page that cannot reach its store can never replace a player's progress.
  */
-import type { Bank, ClassId, UpgradeId } from '../types/index.ts';
-import { keysOf } from '../core/utils.ts';
+import type { Bank, ClassId, Item, UpgradeId } from '../types/index.ts';
+import { entriesOf, keysOf } from '../core/utils.ts';
 import { CLASSES } from '../data/classes.ts';
+import { AFFIXES, ITEM_SLOTS, SPECIAL_EFFECTS } from '../data/items.ts';
 import { UPGRADES, upgradeRankPrice } from '../data/upgrades.ts';
 import { state } from '../game/state.ts';
 import { refreshClassChoice } from '../ui/classes.ts';
@@ -47,6 +48,8 @@ interface StoredBank {
   classes?: string[];
   /** The highest act beaten. Missing in saves from before version 18. */
   acts?: number;
+  /** The item kept for the next run. Its names are the ones in types/ids.ts. */
+  kept?: Partial<Item>;
   /** Id of the last payment collected. */
   got: string;
   /** When it was saved, in milliseconds. */
@@ -85,18 +88,29 @@ export function nextRankPrice(id: UpgradeId) {
   return upgradeRankPrice(id, (bank.upgrades[id] ?? 0) + 1);
 }
 
-/** What all owned ranks of an upgrade cost together, which is also what a refund pays. */
-export function pricePaidFor(id: UpgradeId) {
-  let total = 0;
-  for (let rank = bank.upgrades[id] ?? 0; rank > 0; rank--) {
-    total += upgradeRankPrice(id, rank);
-  }
-  return total;
-}
-
 /** Whether gold may be spent: not before the stored bank has been read. */
 export function canSpendGold() {
   return !store || isBankLoaded;
+}
+
+/** Whether the player could buy the next rank of an upgrade right now. */
+export function canBuyUpgrade(id: UpgradeId) {
+  const hasRanksLeft = (bank.upgrades[id] ?? 0) < UPGRADES[id].maxRank;
+  return canSpendGold() && hasRanksLeft && bank.gold >= nextRankPrice(id);
+}
+
+/** Whether there is anything at all the player could buy right now. */
+export function canBuyAnything() {
+  return keysOf(UPGRADES).some(canBuyUpgrade) || keysOf(CLASSES).some(canUnlockClass);
+}
+
+/**
+ * Takes away all gold that was not spent, which happens when a new run begins. Saving it up over
+ * many short runs would be as good as one long one otherwise.
+ */
+export function forfeitGold() {
+  bank.gold = 0;
+  void saveBank();
 }
 
 /** Whether the player may play a class. */
@@ -138,6 +152,26 @@ function toNumber(value: unknown) {
   return Number(value) || 0;
 }
 
+/** Checks a stored item, so that a damaged one is left out instead of breaking a run. */
+function readStoredItem(stored: Partial<Item> | undefined): Item | undefined {
+  const { slot, effect, strength, name, isRare, bonuses = {} } = stored ?? {};
+  const isKnown = slot && slot in ITEM_SLOTS && effect && effect in SPECIAL_EFFECTS;
+  if (!isKnown || typeof strength !== 'number' || typeof name !== 'string') {
+    return undefined;
+  }
+  const knownBonuses = entriesOf(bonuses).filter(
+    ([id, amount]) => id in AFFIXES && typeof amount === 'number',
+  );
+  return {
+    slot,
+    effect,
+    strength,
+    name,
+    isRare: Boolean(isRare),
+    bonuses: Object.fromEntries(knownBonuses),
+  };
+}
+
 /** Adds what is stored to anything already earned on this page. */
 function mergeStoredBank(stored: Partial<StoredBank>, payment: Partial<StoredPayment>) {
   bank.gold += toNumber(stored.gold);
@@ -154,6 +188,7 @@ function mergeStoredBank(stored: Partial<StoredBank>, payment: Partial<StoredPay
     }
   }
   bank.actsBeaten = Math.max(bank.actsBeaten, toNumber(stored.acts));
+  bank.keptItem ??= readStoredItem(stored.kept);
   bank.lastPaymentId = String(stored.got ?? '');
   if (payment.id && payment.id !== bank.lastPaymentId) {
     bank.gold += toNumber(payment.gold);
@@ -171,6 +206,7 @@ function toStoredBank(): StoredBank {
     up: ranks,
     classes: bank.unlockedClasses.map((id) => STORED_CLASS_NAMES[id]),
     acts: bank.actsBeaten,
+    ...(bank.keptItem && { kept: bank.keptItem }),
     got: bank.lastPaymentId ?? '',
     at: Date.now(),
   };

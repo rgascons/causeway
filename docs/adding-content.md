@@ -31,8 +31,8 @@ Compare it with the others: `npm run simulate -- 40 '{"mine": {"classId": "..."}
 
 ## An item effect
 
-1. Add its id to `SpecialId`.
-2. Describe it in `SPECIAL_EFFECTS` in [`src/data/items.ts`](../src/data/items.ts), with its strength on blue and on yellow items.
+1. Add its id to `SpecialId`. It [can never change](saves.md), because players can keep items.
+2. Describe it in `SPECIAL_EFFECTS` in [`src/data/items.ts`](../src/data/items.ts), with its strength on blue and on yellow items. Give it a `firstAct` if earlier acts should not have it.
 3. Read `state.totals.<id>` where it should matter. It is the strength of the effect, or `undefined` if the player does not wear it.
 
 ## A curse or a boon
@@ -71,6 +71,8 @@ If the length changes, players reach the boss with a different build, so tune hi
 1. Add its id to `UpgradeId`.
 2. Describe it in [`src/data/upgrades.ts`](../src/data/upgrades.ts).
 3. Give it a stored name in `STORED_UPGRADE_NAMES` in [`src/save/bank.ts`](../src/save/bank.ts). Choose well: it [can never change](saves.md).
+
+Keep its last rank below what one won run brings back, because players cannot save up.
 
 The upgrade screen has keys for ten upgrades, which are all in use. An eleventh needs a new way to choose it with the keyboard.
 

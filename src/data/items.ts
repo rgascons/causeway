@@ -95,6 +95,43 @@ export const SPECIAL_EFFECTS: Record<SpecialId, Special> = {
     strengths: [6, 12],
     describe: (strength) => `Each elite you kill heals you for ${strength}`,
   },
+  ruthless: {
+    prefix: 'Ruthless',
+    firstAct: 2,
+    strengths: [0.5, 1],
+    describe: (strength) =>
+      `Monsters that miss you are stuck for twice as long. Stuck and stunned ones take ${formatPercent(strength)} more damage`,
+  },
+  blastproof: {
+    prefix: 'Blastproof',
+    firstAct: 2,
+    strengths: [0.5, 1],
+    describe: (strength) =>
+      strength >= 1
+        ? 'Powder carriers cannot hurt you, and their blasts hurt monsters twice as much'
+        : `Blasts of powder carriers hurt you ${formatPercent(strength)} less, and monsters ${formatPercent(strength)} more`,
+  },
+  collapsing: {
+    prefix: 'Collapsing',
+    firstAct: 2,
+    strengths: [60, 110],
+    describe: (strength) =>
+      `The ground caves in where you dodge from, for ${strength} damage and a short stun`,
+  },
+  gilded: {
+    prefix: 'Gilded',
+    firstAct: 2,
+    strengths: [0.04, 0.08],
+    describe: (strength) =>
+      `Ordinary monsters have a ${formatPercent(strength)} chance to drop gold`,
+  },
+  plated: {
+    prefix: 'Plated',
+    firstAct: 2,
+    strengths: [14, 8],
+    describe: (strength) =>
+      `An iron plate blocks one hit completely, and is back after ${strength} seconds`,
+  },
 };
 
 export const ITEM_SLOTS: Record<SlotId, Slot> = {

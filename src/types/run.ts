@@ -42,6 +42,8 @@ export interface Item {
   effect: SpecialId;
   /** Strength of the effect. */
   strength: number;
+  /** Came from the run before, and cannot be kept again. */
+  wasKept?: boolean;
 }
 
 export type Items = Partial<Record<SlotId, Item>>;
@@ -248,6 +250,8 @@ export interface RunState {
   rodCooldown: number;
   lanternCooldown: number;
   wisps: Wisp[];
+  /** When the iron plate of a Plated item is back. */
+  plateReadyAt: number;
   /** When Spiteful items may strike back again. */
   nextSpiteAt: number;
 

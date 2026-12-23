@@ -9,19 +9,26 @@ import { spriteUrl } from '../draw/sprites.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { startRun } from '../game/run.ts';
 import { state } from '../game/state.ts';
-import { bank, canUnlockClass, isClassUnlocked, unlockClass } from '../save/bank.ts';
+import {
+  bank,
+  canBuyAnything,
+  canUnlockClass,
+  isClassUnlocked,
+  unlockClass,
+} from '../save/bank.ts';
 import { openDialog } from './dialog.ts';
 import { buttonHtml, joinHtml } from './html.ts';
 import { openStartScreen } from './start.ts';
-import { bankStatusText } from './upgrades.ts';
+import { bankStatusText, openUpgradeScreen } from './upgrades.ts';
 
 type BeginWithClass = (id: ClassId) => void;
 
 /** Suggested the next time, so that playing the same class again takes one key. */
 let lastClass: ClassId = DEFAULT_CLASS;
 
-/** What the open choice does once a class is chosen. */
+/** What the open choice does once a class is chosen, and whether that costs unspent gold. */
 let beginWithClass: BeginWithClass = (id) => startRun(id);
+let losesGold = false;
 
 function classCardHtml(id: ClassId, key: number) {
   const { name, description, startingPower, price } = CLASSES[id];
@@ -57,6 +64,21 @@ function buyClass(id: ClassId) {
   refreshClassChoice();
 }
 
+/** The last warning before unspent gold is lost. */
+function unspentGoldHtml() {
+  if (!losesGold || bank.gold === 0) {
+    return '';
+  }
+  if (!canBuyAnything()) {
+    return `<p>Your last ${bank.gold} gold buys nothing more, and is lost when the run begins.</p>`;
+  }
+  return `
+    <div class="warning">
+      <span><b class="gold">You still have ${bank.gold} gold to spend.</b> It is lost when the run begins.</span>
+      ${buttonHtml('u', 'Spend it (U)')}
+    </div>`;
+}
+
 /** Shows the class choice again, after the bank has changed. */
 export function refreshClassChoice() {
   const classIds = keysOf(CLASSES);
@@ -64,6 +86,7 @@ export function refreshClassChoice() {
     g: () => chooseClass(lastClass),
     x: openStartScreen,
     p: openStartScreen,
+    u: openUpgradeScreen,
   };
   classIds.forEach((id, index) => {
     if (isClassUnlocked(id)) {
@@ -76,7 +99,8 @@ export function refreshClassChoice() {
   const hasLockedClasses = classIds.some((id) => !isClassUnlocked(id));
   openDialog(
     `<h2>Who crosses the causeway?</h2>
-    ${hasLockedClasses ? `<p><b class="gold">${bank.gold} gold.</b> ${bankStatusText()}</p>` : ''}
+    ${unspentGoldHtml()}
+    ${hasLockedClasses && !losesGold ? `<p><b class="gold">${bank.gold} gold.</b> ${bankStatusText()}</p>` : ''}
     <div class="cards class-cards">
       ${joinHtml(classIds, (id, index) => classCardHtml(id, index + 1))}
     </div>
@@ -88,8 +112,12 @@ export function refreshClassChoice() {
   state.openScreen = 'classes';
 }
 
-/** Offers the classes, and begins with the one that is chosen. */
-export function openClassChoice(begin: BeginWithClass) {
+/**
+ * Offers the classes, and begins with the one that is chosen. `isFullRun` warns players who still
+ * have gold, because they are about to lose it.
+ */
+export function openClassChoice(begin: BeginWithClass, isFullRun = false) {
   beginWithClass = begin;
+  losesGold = isFullRun;
   refreshClassChoice();
 }

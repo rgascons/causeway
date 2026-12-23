@@ -1,19 +1,21 @@
 /** The screen at the end of a run. */
-import type { MapSummary, RunResult } from '../types/index.ts';
+import type { Actions, Item, MapSummary, RunResult } from '../types/index.ts';
 import { getElement } from '../core/dom.ts';
 import { isPracticeEnabled } from '../core/flags.ts';
+import { sounds } from '../core/sound.ts';
 import { formatTime } from '../core/utils.ts';
 import { BELLRINGER } from '../data/boss.ts';
 import { EVOLUTION_RANK, EVOLUTION_UNLOCK_ACT } from '../data/evolutions.ts';
 import { campStageOf, stageName } from '../data/acts.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
+import { ITEM_KEEPING_ACT, keepableItems, keepItem } from '../game/keeping.ts';
 import { currentAct, currentBoss, state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
 import { keepsRunLogs } from '../save/store.ts';
 import { openNewRun } from './acts.ts';
 import { openDialog } from './dialog.ts';
-import { buttonHtml, joinHtml } from './html.ts';
+import { buttonHtml, itemCardHtml, joinHtml } from './html.ts';
 import { openUpgradeScreen } from './upgrades.ts';
 
 const TITLES: Record<RunResult, string> = {
@@ -79,7 +81,7 @@ function factsHtml(goldKept: number) {
     ['Kills', state.kills],
     ['Elites killed', state.eliteKills],
     ['Gold spent', state.goldSpent],
-    ['Gold banked', goldKept],
+    ['Gold brought back', goldKept],
     ['Total time', formatTime(state.time)],
   ];
   return `<dl>${joinHtml(
@@ -98,9 +100,18 @@ function rewardHtml(result: RunResult) {
   if (!state.isFirstActWin) {
     return '';
   }
+  if (state.act === ITEM_KEEPING_ACT) {
+    return `
+    <div class="card evolution reward">
+      <strong>New: you can keep an item</strong>
+      <div>
+        When you lose a run, choose one of your items to begin the next one with. Each can be kept
+        only once.
+      </div>
+    </div>`;
+  }
   if (state.act !== EVOLUTION_UNLOCK_ACT) {
-    return `<p>Your first win against ${currentBoss().nameInText}! The reward, keeping one item when you
-      die, is still being built. It will be yours as soon as it is done.</p>`;
+    return '';
   }
   return `
     <div class="card evolution reward">
@@ -110,6 +121,12 @@ function rewardHtml(result: RunResult) {
         greater. Pause during a run to see the recipes.
       </div>
     </div>`;
+}
+
+function spendingText() {
+  return bank.gold > 0
+    ? `You have ${bank.gold} to spend. What is left when your next run begins is lost.`
+    : '';
 }
 
 function goldHtml(result: RunResult, goldKept: number, goldLost: number) {
@@ -122,8 +139,23 @@ function goldHtml(result: RunResult, goldKept: number, goldLost: number) {
     state.starterGold ? 'Leftover starter gold from practice does not count.' : '',
     startedFrom === 'boss' ? 'The boss drops a quarter of his usual gold in practice.' : '',
   ];
-  return `<b class="gold">${goldKept} gold banked</b>${rest}.
-    You now have ${bank.gold} to spend. ${notes.join(' ')}`;
+  return `<b class="gold">${goldKept} gold brought back</b>${rest}.
+    ${spendingText()} ${notes.join(' ')}`;
+}
+
+/** The choice of an item for the next run. It can be changed until that begins. */
+function keepItemHtml(items: Item[]) {
+  if (items.length === 0) {
+    return '';
+  }
+  const cardHtml = (item: Item, index: number) => {
+    const isChosen = item === bank.keptItem;
+    const caption = isChosen ? 'Kept for your next run' : `Keep (${index + 1})`;
+    return itemCardHtml(item, caption, { action: index + 1, isChosen });
+  };
+  return `
+    <h3>${bank.keptItem ? 'You begin your next run with this' : 'Keep one item for your next run'}</h3>
+    <div class="cards keep-cards">${joinHtml(items, cardHtml)}</div>`;
 }
 
 /** Numbers for tuning the game, which would only be in the way after an ordinary run. */
@@ -142,15 +174,25 @@ export function openResultScreen(
   saving: Promise<boolean>,
 ) {
   const showsTuning = isPracticeEnabled();
+  const items = keepableItems();
+  const actions: Actions = { u: openUpgradeScreen, g: openUpgradeScreen, r: openNewRun };
+  items.forEach((item, index) => {
+    actions[index + 1] = () => {
+      keepItem(item);
+      sounds.item();
+      openResultScreen(result, goldKept, goldLost, saving);
+    };
+  });
   openDialog(
     `<h1>${TITLES[result]}</h1>
     <p>${describeEnding(result)} ${goldHtml(result, goldKept, goldLost)}</p>
     ${rewardHtml(result)}
+    ${keepItemHtml(items)}
     ${factsHtml(goldKept)}
     ${showsTuning ? tuningHtml() : ''}
     ${buttonHtml('u', 'Spend gold (U)')}
     ${buttonHtml('r', 'New run (R)', { isSecondary: true })}`,
-    { u: openUpgradeScreen, g: openUpgradeScreen, r: openNewRun },
+    actions,
   );
   if (keepsRunLogs() && showsTuning) {
     void showSaveResult(saving);

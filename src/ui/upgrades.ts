@@ -6,11 +6,10 @@ import { UPGRADES } from '../data/upgrades.ts';
 import { state } from '../game/state.ts';
 import {
   bank,
-  canSpendGold,
+  canBuyUpgrade,
   hasBankSaveFailed,
   isBankLoaded,
   nextRankPrice,
-  pricePaidFor,
   saveBank,
 } from '../save/bank.ts';
 import { hasLookedForStore, store } from '../save/store.ts';
@@ -44,17 +43,6 @@ function buyRank(id: UpgradeId) {
   openUpgradeScreen();
 }
 
-function refundAll() {
-  bank.gold += totalSpent();
-  bank.upgrades = {};
-  void saveBank();
-  openUpgradeScreen();
-}
-
-function totalSpent() {
-  return keysOf(UPGRADES).reduce((total, id) => total + pricePaidFor(id), 0);
-}
-
 /** The keys 1 to 9 and then 0 choose the ten upgrades. */
 function keyFor(index: number) {
   return String((index + 1) % 10);
@@ -74,34 +62,27 @@ function upgradeCardHtml(id: UpgradeId, key: string, canBuy: boolean) {
     </button>`;
 }
 
-/** Where banked gold is spent on permanent upgrades. */
+/** Where gold from the last run is spent on permanent upgrades. */
 export function openUpgradeScreen() {
-  const canBuy = (id: UpgradeId) =>
-    canSpendGold() &&
-    (bank.upgrades[id] ?? 0) < UPGRADES[id].maxRank &&
-    bank.gold >= nextRankPrice(id);
-  const canRefund = canSpendGold() && totalSpent() > 0;
-
   const actions: Actions = { g: openNewRun, x: openStartScreen, p: openStartScreen };
   const upgradeIds = keysOf(UPGRADES);
   upgradeIds.forEach((id, index) => {
-    if (canBuy(id)) {
+    if (canBuyUpgrade(id)) {
       actions[keyFor(index)] = () => buyRank(id);
     }
   });
-  if (canRefund) {
-    actions.z = refundAll;
-  }
 
   openDialog(
     `<h2>Permanent upgrades</h2>
-    <p><b class="gold">${bank.gold} gold.</b> ${bankStatusText()}</p>
+    <p>
+      <b class="gold">${bank.gold} gold.</b> ${bankStatusText()}
+      What you buy is yours for good, and what you do not spend is lost when your next run begins.
+    </p>
     <div class="cards upgrade-cards">
-      ${joinHtml(upgradeIds, (id, index) => upgradeCardHtml(id, keyFor(index), canBuy(id)))}
+      ${joinHtml(upgradeIds, (id, index) => upgradeCardHtml(id, keyFor(index), canBuyUpgrade(id)))}
     </div>
     ${buttonHtml('g', 'Start a run (Enter)')}
-    ${buttonHtml('x', 'Back (X)', { isSecondary: true })}
-    ${canRefund ? buttonHtml('z', `Refund all ${totalSpent()} gold (Z)`, { isSecondary: true }) : ''}`,
+    ${buttonHtml('x', 'Back (X)', { isSecondary: true })}`,
     actions,
   );
   acceptInputAfter(INPUT_DELAY_MILLISECONDS);

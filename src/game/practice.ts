@@ -51,7 +51,7 @@ export function createSampleBuild(
   const itemCount = atBoss ? 4 : 3;
   while (keysOf(items).length < itemCount) {
     const slot = pickRandom(keysOf(ITEM_SLOTS).filter((candidate) => !items[candidate]));
-    items[slot] = makeItem(random() < 0.4, slot);
+    items[slot] = makeItem(random() < 0.4, slot, act);
   }
 
   if (atBoss) {

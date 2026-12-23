@@ -14,7 +14,7 @@ test('an ordinary run ends with what matters to the player', () => {
   finishRun('died');
   const html = dialogElement.innerHTML;
   assert.match(html, /You fell/);
-  assert.match(html, /150 gold banked/);
+  assert.match(html, /150 gold brought back/);
   assert.match(html, /Final level/);
   assert.doesNotMatch(html, TUNING_NUMBERS);
 });
@@ -32,5 +32,5 @@ test('a busted build does not claim that it banked gold', () => {
   startPractice(createBustedBuild(), true);
   finishRun('quit');
   assert.match(dialogElement.innerHTML, /earns no gold/);
-  assert.doesNotMatch(dialogElement.innerHTML, /all of it|gold banked<\/b>/);
+  assert.doesNotMatch(dialogElement.innerHTML, /all of it|gold brought back<\/b>/);
 });

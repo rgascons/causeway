@@ -74,7 +74,7 @@ npm run check    # everything that has to pass before a change is merged
 | `src/world/`    | Building maps, finding the way, gates, shrines, fire and the camp   |
 | `src/draw/`     | Everything on the canvas                                            |
 | `src/ui/`       | Menus and everything around the canvas, styled by `css/style.css`   |
-| `src/save/`     | Banked gold, permanent upgrades and run logs                        |
+| `src/save/`     | Gold, permanent upgrades and run logs                               |
 | `src/types/`    | What every object in the game is made of                            |
 | `tools/`        | The local server, the build, and the bot that plays the game        |
 | `test/`         | The tests                                                           |

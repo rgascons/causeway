@@ -156,7 +156,11 @@ function land(enemy: LeapingEnemy, leap: MonsterLeap) {
   emitRing(enemy.x, enemy.y, type.landingRadius, 0.22, '#fff3e0', true);
 }
 
-/** Monsters that chain their leaps are stuck for longer when the last one misses. */
+/**
+ * Monsters that chain their leaps are stuck for longer when the last one misses. Ruthless items
+ * double it for everyone.
+ */
 function missStunSeconds(type: MonsterLeapType) {
-  return type.chainWindUpSeconds ? 1.2 : TUNING.missStunSeconds;
+  const seconds = type.chainWindUpSeconds ? 1.2 : TUNING.missStunSeconds;
+  return state.totals.ruthless ? seconds * 2 : seconds;
 }

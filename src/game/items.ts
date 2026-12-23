@@ -20,9 +20,12 @@ function rollBonuses(isRare: boolean) {
   return bonuses;
 }
 
-/** Whether an effect would be of any use to the player right now. */
-function isEffectUseful(id: SpecialId) {
-  const { requiredPower } = SPECIAL_EFFECTS[id];
+/** Whether an effect exists in this act, and would be of any use to the player right now. */
+function isEffectUseful(id: SpecialId, act: number) {
+  const { requiredPower, firstAct = 1 } = SPECIAL_EFFECTS[id];
+  if (firstAct > act) {
+    return false;
+  }
   if (requiredPower && !state.powers[requiredPower]) {
     return false;
   }
@@ -33,9 +36,13 @@ function isEffectUseful(id: SpecialId) {
 }
 
 /** Makes an item for the given slot, or for a random one. */
-export function makeItem(isRare: boolean, slot = pickRandom(keysOf(ITEM_SLOTS))): Item {
+export function makeItem(
+  isRare: boolean,
+  slot = pickRandom(keysOf(ITEM_SLOTS)),
+  act = state.act,
+): Item {
   const bonuses = rollBonuses(isRare);
-  const effect = pickRandom(keysOf(SPECIAL_EFFECTS).filter(isEffectUseful));
+  const effect = pickRandom(keysOf(SPECIAL_EFFECTS).filter((id) => isEffectUseful(id, act)));
   const { prefix, strengths } = SPECIAL_EFFECTS[effect];
   const noun = pickRandom(ITEM_SLOTS[slot].nouns).toLowerCase();
   const [blueStrength, yellowStrength] = strengths;

@@ -8,6 +8,8 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 
 - Act 2, the mines. It opens once you have defeated the Drowned Bellringer, and you choose the act before every run. It has four maps with the camp after the second, and monsters start out tougher. This is a first version, with one place.
 - Three powers that only appear from act 2 on: powder kegs, pickaxes and the lantern. Each is the missing partner of a power that could not evolve before: Burning wake becomes Chain blast, Arc chain becomes Lightning rods, and Censer smoke becomes Will-o'-wisps.
+- Beating the Foreman lets you keep one item when you lose a run, and begin the next one with it. Each item can be kept only once.
+- Five item effects that are only found from act 2 on: Ruthless, Blastproof, Collapsing, Gilded and Plated.
 - In act 2 you can carry five powers. Once you do, level-ups and the store only offer those. Until you have a pair that can evolve, one of the choices always makes one.
 - The Foreman, the boss of the mines. He drills up out of the floor and leaves holes, charges, and calls down rocks, and the arena gets smaller with every phase. While his lamp burns, hardly anything hurts him. Let an ironclad blow up in its light to put it out, or lure his charge over one of his own holes. Ironclads are powder carriers in iron plates: only their own blast can kill them.
 - A dodge carries you over a hole.
@@ -18,6 +20,11 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
   - Shieldbearers block hits from the front. Get around them, or wear the shield down.
   - Lampkeepers protect every monster in their light.
   - Powder carriers leap at you and blow up where they land, which hurts monsters too. Kill one before that, and it only goes off with a small pop.
+
+### Changed
+
+- Gold can no longer be saved up. What you have not spent when a new run begins is lost, and the game warns you before that.
+- Permanent upgrades are final. The refund is gone, because it was a way to save up gold after all.
 
 ## 18
 

@@ -30,6 +30,7 @@ import {
 /** Enemies closer than this take more damage from a Reaping item. */
 const REAP_DISTANCE = 170;
 const MAX_FLOATING_TEXTS = 70;
+export const PLATE_COLOR = '#d5dbe2';
 /** An enemy only flashes if at least this share of a hit gets through. */
 const MIN_SHARE_TO_FLASH = 0.1;
 /** Seconds after a hit during which the player cannot be hurt again. */
@@ -58,6 +59,9 @@ function rollDamage(enemy: Enemy, baseDamage: number, options: HitOptions) {
     damage *= lanternMultiplier(enemy);
     if (totals.brittle && enemy.slowSeconds > 0) {
       damage *= 1 + totals.brittle;
+    }
+    if (totals.ruthless && enemy.stunSeconds > 0) {
+      damage *= 1 + totals.ruthless;
     }
     if (totals.reap && hypot(enemy.x - hero.x, enemy.y - hero.y) < REAP_DISTANCE) {
       damage *= 1 + totals.reap;
@@ -181,6 +185,8 @@ export function killEnemy(enemy: Enemy, options: HitOptions) {
   }
   if (enemy.elite) {
     rewardElite(enemy);
+  } else if (enemy.xp && state.totals.gilded && random() < state.totals.gilded) {
+    dropGold(enemy, 1);
   }
 }
 
@@ -195,15 +201,19 @@ function explodeCorpse(enemy: Enemy, damage: number) {
   });
 }
 
+function dropGold({ x, y }: Enemy, multiplier: number) {
+  const base = randomBetween(3, 6) * (1 + runProgress());
+  const amount = Math.round(base * state.totals.gold * multiplier);
+  spawnDrop({ kind: 'gold', amount }, x, y);
+}
+
 function rewardElite(enemy: EliteEnemy) {
   const { pack } = enemy;
   pack.aliveCount--;
   state.eliteKills++;
   const goldDrops = pack.kind === 'blue' ? 2 : 7;
   for (let index = 0; index < goldDrops; index++) {
-    const base = randomBetween(3, 6) * (1 + runProgress());
-    const amount = Math.round(base * state.totals.gold * (pack.goldMultiplier ?? 1));
-    spawnDrop({ kind: 'gold', amount }, enemy.x, enemy.y);
+    dropGold(enemy, pack.goldMultiplier ?? 1);
   }
   if (state.totals.harvest) {
     healWithText(state.totals.harvest, 'item');
@@ -281,7 +291,7 @@ export function damageHero(baseDamage: number, source: string, attacker?: Enemy)
     }
     return false;
   }
-  if (hero.invulnerableSeconds > 0) {
+  if (hero.invulnerableSeconds > 0 || blockWithPlate()) {
     return false;
   }
 
@@ -302,6 +312,20 @@ export function damageHero(baseDamage: number, source: string, attacker?: Enemy)
     hero.health = 0;
     finishRun('died');
   }
+  return true;
+}
+
+/** Plated items block one hit completely, and then need time to grow a new plate. */
+function blockWithPlate() {
+  const { hero, totals } = state;
+  if (!totals.plated || state.time < state.plateReadyAt) {
+    return false;
+  }
+  state.plateReadyAt = state.time + totals.plated;
+  hero.invulnerableSeconds = SECONDS_BETWEEN_HITS;
+  emitRing(hero.x, hero.y, 60, 0.3, PLATE_COLOR);
+  emitParticles(hero.x, hero.y, PLATE_COLOR, 10);
+  sounds.shieldBreak();
   return true;
 }
 

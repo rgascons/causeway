@@ -25,15 +25,30 @@ export function joinHtml<T>(items: readonly T[], toHtml: (item: T, index: number
   return items.map(toHtml).join('');
 }
 
+interface ItemCardOptions {
+  /** The key that chooses it. Without one, it is only there to be read. */
+  action?: number;
+  isChosen?: boolean;
+}
+
 /** A card that describes an item. */
-export function itemCardHtml(item: Item, caption: string) {
+export function itemCardHtml(
+  item: Item,
+  caption: string,
+  { action, isChosen = false }: ItemCardOptions = {},
+) {
+  const classes = `card ${item.isRare ? 'yellow' : 'blue'} ${isChosen ? 'is-chosen' : ''}`;
+  const [openingTag, closingTag] =
+    action === undefined
+      ? [`<div class="${classes}">`, '</div>']
+      : [`<button class="${classes}" data-action="${action}">`, '</button>'];
   return `
-    <div class="card ${item.isRare ? 'yellow' : 'blue'}">
+    ${openingTag}
       ${ITEM_SLOTS[item.slot].icon}
       <span>${caption}</span>
       <strong>${item.name}</strong>
       <div>${describeItem(item).join('<br>')}</div>
-    </div>`;
+    ${closingTag}`;
 }
 
 /** Cards for everything the player wears. */

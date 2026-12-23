@@ -915,6 +915,41 @@ dd {
   }
 }
 
+/* ---------- Warnings ---------- */
+
+.warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 14px 0;
+  padding: 8px 16px;
+  border: 2px solid var(--yellow);
+  border-radius: 8px;
+  background: #3a2c08;
+}
+
+/* ---------- Keeping an item ---------- */
+
+.keep-cards {
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+}
+
+.keep-cards .card {
+  font-size: 16px;
+}
+
+.card.is-chosen {
+  background: #3a2c08;
+  box-shadow: 0 0 22px #ffd23f77;
+}
+
+/* the others step back once there is a choice */
+.keep-cards:has(.is-chosen) .card:not(.is-chosen) {
+  opacity: 0.55;
+}
+
 .card.reward {
   margin: 0 auto 16px;
   max-width: 520px;

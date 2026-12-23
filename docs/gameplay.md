@@ -20,7 +20,7 @@ flowchart LR
 
 Before maps 2 to 4 the player chooses one of three routes. Each leads to a different place, if the act has enough of them, and has a **curse** and a **boon** that last for that map only.
 
-Winning banks all of the gold. Dying or giving up banks half.
+Winning brings back all of the gold, and dying or giving up half of it. It has to be spent before the next full run begins: what is left then is lost. That way one long run is worth more than many short ones.
 
 ## Classes
 
@@ -33,7 +33,7 @@ Before a run, the player chooses who they are. Classes look different, but play 
 | Winterling  | Frost pulse      | Glass winter   | 650   |
 | Ringer      | Falling bells    | Storm bells    | 950   |
 
-A class is bought with banked gold, once, and cannot be refunded.
+A class is bought with gold, once, and stays unlocked for good.
 
 ## On a map
 
@@ -73,11 +73,21 @@ Three powers only appear from act 2 on, and with them three more evolutions:
 
 **Items** come from elites and from gambling at the camp. There are four slots. Blue items have one bonus and yellow ones have two, and each item has one effect that changes how the player fights.
 
+Five effects are only found from act 2 on:
+
+| Item       | Effect                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| Ruthless   | Monsters that miss are stuck for twice as long, and take more damage while stuck or stunned |
+| Blastproof | Blasts of powder carriers hurt the player less, or not at all, and monsters more            |
+| Collapsing | The ground caves in where the player dodges from, which hurts and stuns                     |
+| Gilded     | Ordinary monsters sometimes drop gold                                                       |
+| Plated     | A plate blocks one hit completely, and comes back after a while                             |
+
 **The pause screen** shows what all of this adds up to, next to the player's items and recipes.
 
 **The camp** has a healing pool that works once, and a store that sells one power per visit, plus unknown items for as long as the gold lasts.
 
-**Permanent upgrades** are bought between runs with banked gold, and can be refunded in full at any time.
+**Permanent upgrades** are bought with gold between runs. They are final: a refund would be a way to save up gold after all.
 
 ## Monsters
 
@@ -136,3 +146,6 @@ Defeating the boss of an act for the first time unlocks something for good. Only
 | Act | Unlocks                                  |
 | --- | ---------------------------------------- |
 | 1   | Evolutions with their recipes, and act 2 |
+| 2   | Keeping an item                          |
+
+**Keeping an item:** after losing or giving up a full run, the player chooses one of the items they wore, and begins the next full run with it. An item that was kept once cannot be kept again. Whatever was kept is used up as soon as that run begins.

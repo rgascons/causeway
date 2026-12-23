@@ -4,19 +4,16 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import { keysOf } from '../src/core/utils.ts';
 import { upgradeRankPrice, UPGRADES } from '../src/data/upgrades.ts';
-import type { Store, Upgrades } from '../src/types/index.ts';
+import { createSampleBuild, startPractice } from '../src/game/practice.ts';
+import { startFullRun, startRun } from '../src/game/run.ts';
+import type { Store } from '../src/types/index.ts';
+import { openNewRun } from '../src/ui/acts.ts';
+import { acceptInputAfter, chooseAction, dialogElement } from '../src/ui/dialog.ts';
+import { openUpgradeScreen } from '../src/ui/upgrades.ts';
 
 const bankModule = await import('../src/save/bank.ts');
 const { setStore } = await import('../src/save/store.ts');
-const {
-  createEmptyBank,
-  loadBank,
-  nextRankPrice,
-  pricePaidFor,
-  replaceBank,
-  saveBank,
-  unlockClass,
-} = bankModule;
+const { createEmptyBank, loadBank, nextRankPrice, replaceBank, saveBank, unlockClass } = bankModule;
 
 type Documents = Record<string, Record<string, unknown>>;
 
@@ -36,10 +33,6 @@ function createMemoryStore(documents: Documents = {}) {
   return { store, documents, writtenPaths };
 }
 
-const allUpgradesAtMaximum: Upgrades = Object.fromEntries(
-  keysOf(UPGRADES).map((id) => [id, UPGRADES[id].maxRank]),
-);
-
 beforeEach(() => replaceBank(createEmptyBank()));
 
 describe('prices', () => {
@@ -50,18 +43,63 @@ describe('prices', () => {
   });
 
   test('the whole shop costs 51,000 gold', () => {
-    replaceBank({ ...createEmptyBank(), upgrades: allUpgradesAtMaximum });
-    const total = keysOf(UPGRADES).reduce((sum, id) => sum + pricePaidFor(id), 0);
+    let total = 0;
+    for (const id of keysOf(UPGRADES)) {
+      for (let rank = 1; rank <= UPGRADES[id].maxRank; rank++) {
+        total += upgradeRankPrice(id, rank);
+      }
+    }
     assert.equal(total, 51000);
   });
 
-  test('a refund pays back exactly what the ranks cost', () => {
-    let paid = 0;
-    for (let rank = 1; rank <= UPGRADES.health.maxRank; rank++) {
-      paid += nextRankPrice('health');
-      bankModule.bank.upgrades.health = rank;
-      assert.equal(pricePaidFor('health'), paid);
+  test('the next rank is priced by how many the player has', () => {
+    assert.equal(nextRankPrice('health'), upgradeRankPrice('health', 1));
+    bankModule.bank.upgrades.health = 3;
+    assert.equal(nextRankPrice('health'), upgradeRankPrice('health', 4));
+  });
+
+  test('no rank costs more than a single won run brings back', () => {
+    for (const id of keysOf(UPGRADES)) {
+      assert.ok(upgradeRankPrice(id, UPGRADES[id].maxRank) <= 4000, id);
     }
+  });
+});
+
+describe('gold that was not spent', () => {
+  test('cannot be parked in upgrades, because they are final', () => {
+    replaceBank({ ...createEmptyBank(), upgrades: { damage: 3, health: 2 } });
+    openUpgradeScreen();
+    assert.doesNotMatch(dialogElement.innerHTML, /refund/i);
+    acceptInputAfter(-1);
+    chooseAction('z');
+    assert.equal(bankModule.bank.gold, 0);
+    assert.deepEqual(bankModule.bank.upgrades, { damage: 3, health: 2 });
+  });
+
+  test('is lost when a full run begins, but not in practice or behind the start screen', () => {
+    const { bank } = bankModule;
+    bank.gold = 800;
+    startRun();
+    startPractice(createSampleBuild());
+    assert.equal(bank.gold, 800);
+    startFullRun('lamplighter', 1);
+    assert.equal(bank.gold, 0);
+  });
+
+  test('comes with a warning before that, and a way to spend it', () => {
+    bankModule.bank.gold = 800;
+    openNewRun();
+    assert.match(dialogElement.innerHTML, /You still have 800 gold to spend/);
+    acceptInputAfter(-1);
+    chooseAction('u');
+    assert.match(dialogElement.innerHTML, /Permanent upgrades/);
+
+    bankModule.bank.gold = 30;
+    openNewRun();
+    assert.match(dialogElement.innerHTML, /buys nothing more/);
+    bankModule.bank.gold = 0;
+    openNewRun();
+    assert.doesNotMatch(dialogElement.innerHTML, /lost when the run begins/);
   });
 });
 

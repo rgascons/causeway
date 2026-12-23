@@ -1,4 +1,7 @@
-/** Permanent upgrades, bought between runs with banked gold. */
+/**
+ * Permanent upgrades, bought between runs. Gold cannot be saved up, so no rank may cost more than
+ * a single good run brings back.
+ */
 import type { Upgrade, UpgradeId } from '../types/index.ts';
 
 export const UPGRADES: Record<UpgradeId, Upgrade> = {

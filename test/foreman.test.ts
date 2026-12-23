@@ -297,7 +297,7 @@ test('nothing stays behind when he falls, and the way out is clear', () => {
   }
 });
 
-test('beating him is remembered, and the result is honest about the reward', () => {
+test('beating him is remembered, and lets players keep an item', () => {
   const { boss, fight } = startTestFight();
   while (!fight.isWon) {
     boss.isBuried = false;
@@ -308,7 +308,7 @@ test('beating him is remembered, and the result is honest about the reward', () 
   assert.equal(bank.actsBeaten, 2);
   finishRun('won');
   assert.match(dialogElement.innerHTML, /The Foreman fell in/);
-  assert.match(dialogElement.innerHTML, /still being built/);
+  assert.match(dialogElement.innerHTML, /New: you can keep an item/);
 });
 
 test('the bot can finish the fight', () => {

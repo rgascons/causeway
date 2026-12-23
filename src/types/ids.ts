@@ -19,7 +19,10 @@ export type EvolutionId =
 export type ClassId = 'lamplighter' | 'reaper' | 'ringer' | 'winterling';
 
 export type SlotId = 'weapon' | 'armor' | 'ring' | 'amulet';
-/** The one effect every item has. See data/items.ts for what each does. */
+/**
+ * The one effect every item has. See data/items.ts for what each does. A kept item is stored with
+ * these names, and with those of slots and bonuses, so they can never change.
+ */
 export type SpecialId =
   | 'fork'
   | 'ignite'
@@ -33,7 +36,12 @@ export type SpecialId =
   | 'reap'
   | 'pall'
   | 'fleet'
-  | 'harvest';
+  | 'harvest'
+  | 'ruthless'
+  | 'blastproof'
+  | 'collapsing'
+  | 'gilded'
+  | 'plated';
 
 /** Bonuses an item can have. */
 export type AffixId =

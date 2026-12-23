@@ -3,10 +3,16 @@ import type { Position } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
 import { hypot, ISO_SCALE_X, ISO_SCALE_Y } from '../core/utils.ts';
 import { TUNING } from '../tuning.ts';
+import { explode } from './combat.ts';
+import { emitParticles } from './effects.ts';
 import { hasRouteEffect, input, state } from './state.ts';
 
 /** Presses shorter than this count as standing still. */
 export const MIN_INPUT = 0.05;
+/** A moment, so that those who follow the player are caught as well. */
+const COLLAPSE_DELAY = 0.25;
+const COLLAPSE_RADIUS = 125;
+const COLLAPSE_COLOR = '#a98d70';
 
 /** Turns a direction on the screen into one on the ground. The result is not of length 1. */
 export function screenToGround(screen: Position): Position {
@@ -55,8 +61,26 @@ export function startDodge() {
   hero.hasDodgedHit = false;
   hero.slowSeconds = 0;
   state.dodgeCount++;
+  if (state.totals.collapsing) {
+    collapseGround(hero.x, hero.y, state.totals.collapsing);
+  }
   sounds.dash();
   return true;
+}
+
+/** Collapsing items: the ground caves in where the player just was. */
+function collapseGround(x: number, y: number, damage: number) {
+  state.delayedActions.push({
+    secondsLeft: COLLAPSE_DELAY,
+    run: () => {
+      emitParticles(x, y, COLLAPSE_COLOR, 12);
+      explode(x, y, COLLAPSE_RADIUS * state.totals.area, damage, COLLAPSE_COLOR, {
+        isRaw: true,
+        source: 'collapse',
+        stunSeconds: 0.9,
+      });
+    },
+  });
 }
 
 /** Brings used dodges back, one at a time. */

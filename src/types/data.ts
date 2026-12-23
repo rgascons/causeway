@@ -107,6 +107,8 @@ export interface Special {
   prefix: string;
   /** Only offered to players who own this power. */
   requiredPower?: PowerId;
+  /** The first act it is found in. Act 1 unless this is given. */
+  firstAct?: number;
   /** Strength on a blue and on a yellow item. */
   strengths: [blue: number, yellow: number];
   describe: (strength: number) => string;

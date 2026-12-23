@@ -10,14 +10,15 @@ import { TILESETS } from '../data/tiles.ts';
 import { camera } from '../draw/view.ts';
 import { guardHealthLevel, populateZone } from '../enemies/horde.ts';
 import { spawnPack } from '../enemies/spawn.ts';
-import { bank, saveBank } from '../save/bank.ts';
-import { createRunRecord, measurePace, recordMap, saveRun } from '../save/log.ts';
+import { bank, forfeitGold, saveBank } from '../save/bank.ts';
+import { createRunRecord, logEvent, measurePace, recordMap, saveRun } from '../save/log.ts';
 import { TUNING } from '../tuning.ts';
 import { showMessage, updateHud, updateLoadoutBar, updateProgressBar } from '../ui/hud.ts';
 import { openRouteChoice } from '../ui/routes.ts';
 import { openResultScreen } from '../ui/result.ts';
 import { generateMap } from '../world/map.ts';
 import { updatePathfinding } from '../world/paths.ts';
+import { wearKeptItem } from './keeping.ts';
 import { collectDrop } from './loot.ts';
 import { currentAct, currentBoss, currentMapIndex, setState, state } from './state.ts';
 import { recalculateTotals } from './totals.ts';
@@ -166,6 +167,7 @@ function createRunState(classId: ClassId, act: number): RunState {
     lanternCooldown: 0,
     distanceSinceFire: 0,
     distanceSinceStride: 0,
+    plateReadyAt: 0,
     nextSpiteAt: 0,
 
     screenShake: 0,
@@ -189,6 +191,19 @@ export function startRun(classId: ClassId = DEFAULT_CLASS, act = 1) {
   recalculateTotals();
   state.hero.health = state.totals.maxHealth;
   enterStage(0);
+}
+
+/**
+ * Starts a run that counts. It begins with the item kept from the one before, but gold that was
+ * not spent is lost.
+ */
+export function startFullRun(classId: ClassId, act: number) {
+  startRun(classId, act);
+  if (bank.gold > 0) {
+    logEvent('forfeit', { gold: bank.gold });
+    forfeitGold();
+  }
+  wearKeptItem();
 }
 
 /** Builds a stage and puts the player at its start. Without a route, the current one is kept. */

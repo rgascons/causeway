@@ -7,6 +7,7 @@ import { TILESETS } from '../data/tiles.ts';
 import { isExitOpen } from '../enemies/boss.ts';
 import { isLitLamp, LAMPLIGHT_RADIUS } from '../enemies/lamplight.ts';
 import { POWDER_COLOR } from '../enemies/powder.ts';
+import { PLATE_COLOR } from '../game/combat.ts';
 import { reaperPullRadius } from '../game/evolutions.ts';
 import { lanternRadius, wispRadius } from '../game/lantern.ts';
 import { smokeRadius } from '../game/powers.ts';
@@ -386,6 +387,9 @@ function drawDodgeRing() {
   const length = span - gap * 2;
   const readyColor = hero.slowSeconds > 0 ? '#9be8ff' : '#ffffff';
   drawDisc(hero.x + 3, hero.y + 3, 17, '#1c2b2877');
+  if (totals.plated && state.time >= state.plateReadyAt) {
+    drawDisc(hero.x, hero.y, 34, null, PLATE_COLOR, 6);
+  }
 
   for (let index = 0; index < maxDodges; index++) {
     const start = firstAngle + index * span + gap;

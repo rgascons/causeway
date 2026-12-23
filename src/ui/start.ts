@@ -42,7 +42,8 @@ function introductionHtml() {
   </p>
   <p>
     Kill the elites at a gate to open it and gain a level. Stand on a shrine to call an elite that
-    carries double gold. Gold you bring back buys permanent upgrades and unlocks classes. Dying costs half of it.
+    carries double gold. Gold you bring back buys permanent upgrades and unlocks classes, but dying
+    costs half of it, and what you do not spend is lost when your next run begins.
     ${savingHtml()}
   </p>`;
 }
@@ -72,7 +73,7 @@ export function openStartScreen() {
   openDialog(
     `<h1>Causeway</h1>
     ${introductionHtml()}
-    ${hasProgress ? `<p><b class="gold">${bank.gold} gold banked</b></p>` : ''}
+    ${hasProgress ? `<p><b class="gold">${bank.gold} gold to spend</b></p>` : ''}
     <p>${bankStatusText()}</p>
     ${buttonHtml('g', 'Start (Enter)')}
     ${hasProgress ? buttonHtml('u', 'Upgrades (U)', { isSecondary: true }) : ''}

@@ -73,6 +73,11 @@ export const sounds = {
   blue: () => playMelody([330, 415], 0.13, 0.35, 'sawtooth', 0.05),
   yellow: () => playMelody([220, 277, 196], 0.15, 0.45, 'sawtooth', 0.06),
 
+  // the powers of act 2
+  keg: () => playTone(120, 0.3, 'sawtooth', 0.07, 40, 'keg', 0.07),
+  throwPickaxe: () => playTone(420, 0.1, 'triangle', 0.035, 700, 'pickaxe', 0.12),
+  rods: () => playTone(1250, 0.1, 'sawtooth', 0.02, 500, 'rods', 0.25),
+
   gate: () => playTone(70, 0.7, 'sawtooth', 0.1, 140),
   /** The boss's bell: a deep tone with a high one ringing along. */
   toll: () => {

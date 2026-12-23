@@ -11,9 +11,8 @@ import type {
 } from '../types/index.ts';
 import { keysOf, pickRandom, random, takeRandom } from '../core/utils.ts';
 import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
-import { EVOLUTIONS } from '../data/evolutions.ts';
 import { ITEM_SLOTS, SPECIAL_EFFECTS } from '../data/items.ts';
-import { MAX_POWER_RANK, POWERS } from '../data/powers.ts';
+import { MAX_POWER_RANK } from '../data/powers.ts';
 import { campStageOf, lastStageOf } from '../data/acts.ts';
 import { camera } from '../draw/view.ts';
 import { TUNING } from '../tuning.ts';
@@ -21,6 +20,7 @@ import { updateProgressBar } from '../ui/hud.ts';
 import { progressAt, updatePathfinding } from '../world/paths.ts';
 import { readyEvolutions } from './evolutions.ts';
 import { makeItem } from './items.ts';
+import { evolutionsOfAct, powersOfAct } from './power-pool.ts';
 import { enterStage, startRun } from './run.ts';
 import { currentAct, state } from './state.ts';
 import { recalculateTotals } from './totals.ts';
@@ -29,10 +29,14 @@ import { recalculateTotals } from './totals.ts';
 const DISTANCE_FROM_BOSS_GATE = 330;
 
 /** Invents a middling build, as it would be at the camp or at the boss. */
-export function createSampleBuild(atBoss = false, classId: ClassId = DEFAULT_CLASS): Build {
+export function createSampleBuild(
+  atBoss = false,
+  classId: ClassId = DEFAULT_CLASS,
+  act = 1,
+): Build {
   const { startingPower } = CLASSES[classId];
   const powers: Powers = { [startingPower]: 1 };
-  const availablePowers = keysOf(POWERS).filter((id) => id !== startingPower);
+  const availablePowers = powersOfAct(act).filter((id) => id !== startingPower);
   const chosenPowers: PowerId[] = [startingPower];
   while (chosenPowers.length < 4) {
     chosenPowers.push(takeRandom(availablePowers));
@@ -65,15 +69,18 @@ function makeBustedItem(slot: SlotId, effect: SpecialId, bonuses: Item['bonuses'
   return { slot, effect, bonuses, name: `${prefix} ${noun}`, isRare: true, strength: strengths[1] };
 }
 
-/** Everything at once: every power at its highest rank, every evolution, and matching items. */
-export function createBustedBuild(classId: ClassId = DEFAULT_CLASS): Build {
-  const powers = Object.fromEntries(keysOf(POWERS).map((id) => [id, MAX_POWER_RANK])) as Powers;
+/**
+ * Everything an act has at once: every power at its highest rank, however many a player could
+ * carry, every evolution, and matching items.
+ */
+export function createBustedBuild(classId: ClassId = DEFAULT_CLASS, act = 1): Build {
+  const powers = Object.fromEntries(powersOfAct(act).map((id) => [id, MAX_POWER_RANK])) as Powers;
   return {
     classId,
     level: 60,
     gold: 0,
     powers,
-    evolutions: keysOf(EVOLUTIONS),
+    evolutions: evolutionsOfAct(act),
     items: {
       weapon: makeBustedItem('weapon', 'echo', { damage: 13, critical: 10 }),
       ring: makeBustedItem('ring', 'ignite', { damage: 13, cooldown: 10 }),

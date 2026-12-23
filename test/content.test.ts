@@ -11,11 +11,12 @@ import { CONFLICTING_BOONS } from '../src/data/routes.ts';
 import { STATS } from '../src/data/stats.ts';
 import { evolutionHint, evolve, readyEvolutions } from '../src/game/evolutions.ts';
 import { makeItem } from '../src/game/items.ts';
+import { evolutionsOfAct, offerablePowers, pickPowersToOffer } from '../src/game/power-pool.ts';
 import { createSampleBuild } from '../src/game/practice.ts';
 import { startingPickCount } from '../src/game/run.ts';
 import { recalculateTotals } from '../src/game/totals.ts';
 import { TICK_SECONDS, updateGame } from '../src/game/update.ts';
-import type { Item } from '../src/types/index.ts';
+import type { Item, Powers } from '../src/types/index.ts';
 import { acceptInputAfter, chooseAction, dialogElement } from '../src/ui/dialog.ts';
 import { openRouteChoice } from '../src/ui/routes.ts';
 
@@ -134,6 +135,20 @@ describe('evolutions', () => {
     assert.equal(evolutionHint('bells'), '');
   });
 
+  test('of act 2 need a power that act 1 does not have', () => {
+    startTestRun().powers = { smoke: 5 };
+    assert.doesNotMatch(evolutionHint('smoke'), /Lantern/);
+    assert.equal(evolutionsOfAct(1).length, 4);
+
+    const run = startTestRun({ act: 2 });
+    run.powers = { smoke: 5, scythes: 5 };
+    assert.match(evolutionHint('smoke'), /Lets Circling scythes/);
+    assert.match(evolutionHint('smoke'), /with Lantern: Will-o'-wisps/);
+    assert.equal(evolutionsOfAct(2).length, 7);
+    run.powers.lantern = 1;
+    assert.deepEqual(readyEvolutions().toSorted(), ['scythes', 'smoke']);
+  });
+
   test('are always offered when ready, and do not cost a rank', () => {
     const run = startTestRun();
     run.powers = { bolt: 1, bells: 5, chain: 1 };
@@ -166,6 +181,61 @@ test('level-ups offer powers on even levels, stats on odd ones, and healing when
   assert.deepEqual(levelUp(10, 100), { offersStats: false, offersHealing: false });
   assert.deepEqual(levelUp(11, 100), { offersStats: true, offersHealing: false });
   assert.deepEqual(levelUp(12, 40), { offersStats: false, offersHealing: true });
+});
+
+describe('the powers a player can find', () => {
+  const NEW_POWERS = ['kegs', 'pickaxes', 'lantern'];
+  const offeredIn = (act: number, powers: Powers) => {
+    startTestRun({ act }).powers = powers;
+    return offerablePowers();
+  };
+
+  test('are only the first seven in act 1, and all ten from act 2 on', () => {
+    assert.equal(offeredIn(1, { bolt: 1 }).length, 7);
+    assert.ok(!offeredIn(1, { bolt: 1 }).some((id) => NEW_POWERS.includes(id)));
+    assert.equal(offeredIn(2, { bolt: 1 }).length, 10);
+  });
+
+  test('are only their own once they carry five in act 2', () => {
+    const four: Powers = { bolt: 1, bells: 8, chain: 2, frost: 3 };
+    assert.equal(offeredIn(2, four).length, 9, 'one is at its highest rank');
+    assert.equal(offeredIn(1, { ...four, smoke: 1 }).length, 6, 'act 1 has no limit');
+    assert.deepEqual(offeredIn(2, { ...four, lantern: 1 }).toSorted(), [
+      'bolt',
+      'chain',
+      'frost',
+      'lantern',
+    ]);
+  });
+
+  test('always include one that makes a pair in act 2, until they have one', () => {
+    const offersFor = (powers: Powers) => {
+      startTestRun({ act: 2 }).powers = powers;
+      return repeat(80, () => pickPowersToOffer(3));
+    };
+    // bells evolve with chain, and nothing else fits either of these two
+    for (const offer of offersFor({ bells: 1 })) {
+      assert.ok(offer.includes('chain'), offer.join(', '));
+      assert.equal(new Set(offer).size, 3);
+    }
+    const withPair = offersFor({ bells: 1, chain: 1, frost: 1 });
+    assert.ok(withPair.some((offer) => !offer.includes('bolt') && !offer.includes('pickaxes')));
+  });
+
+  test('come with a word about the limit where there is one', () => {
+    const levelUpText = (act: number, powers: Powers) => {
+      const run = startTestRun({ act });
+      run.powers = powers;
+      run.level = 10;
+      run.pendingLevelUps = 1;
+      updateGame(TICK_SECONDS);
+      return dialogElement.innerHTML;
+    };
+    assert.doesNotMatch(levelUpText(1, { bolt: 1 }), /You carry/);
+    assert.match(levelUpText(2, { bolt: 1 }), /You carry 1 of 5 powers/);
+    const five: Powers = { bolt: 1, bells: 1, chain: 1, kegs: 1, lantern: 1 };
+    assert.match(levelUpText(2, five), /only those are offered/);
+  });
 });
 
 test('practice builds stay within the rules', () => {

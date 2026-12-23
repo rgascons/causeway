@@ -50,9 +50,9 @@ function introductionHtml() {
 const PRACTICE_ACTIONS: Actions = {
   c: () => openClassChoice((id) => startPractice(createSampleBuild(false, id))),
   b: () => openClassChoice((id) => startPractice(createSampleBuild(true, id), true)),
-  f: () => openClassChoice((id) => startPractice(createSampleBuild(true, id), true, 2)),
+  f: () => openClassChoice((id) => startPractice(createSampleBuild(true, id, 2), true, 2)),
   x: () => openClassChoice((id) => startPractice(createBustedBuild(id), true)),
-  z: () => openClassChoice((id) => startPractice(createBustedBuild(id), true, 2)),
+  z: () => openClassChoice((id) => startPractice(createBustedBuild(id, 2), true, 2)),
 };
 
 function practiceButtonsHtml() {

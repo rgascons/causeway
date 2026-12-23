@@ -283,6 +283,29 @@ export interface Shot extends Position {
   source?: string;
 }
 
+/** A powder keg the player left behind. */
+export interface Keg extends Position {
+  /** Until it can go off. */
+  armingSeconds: number;
+  secondsLeft: number;
+}
+
+export interface Pickaxe extends Position {
+  velocityX: number;
+  velocityY: number;
+  phase: 'out' | 'stuck' | 'back' | 'caught';
+  /** Seconds left of flying out, or of being stuck. */
+  secondsLeft: number;
+  damage: number;
+  /** Everyone it has hit since it last turned around. */
+  alreadyHit: Set<Enemy>;
+}
+
+/** A cloud that hunts on its own. */
+export interface Wisp extends Position {
+  hitCooldown: number;
+}
+
 export interface Orb extends Position {
   velocityX: number;
   velocityY: number;

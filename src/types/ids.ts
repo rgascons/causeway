@@ -1,8 +1,19 @@
 /** The names of everything the game has a fixed set of, and a few basic shapes. */
 
-export type PowerId = 'bolt' | 'scythes' | 'frost' | 'chain' | 'bells' | 'burningWake' | 'smoke';
+export type PowerId =
+  | 'bolt'
+  | 'scythes'
+  | 'frost'
+  | 'chain'
+  | 'bells'
+  | 'burningWake'
+  | 'smoke'
+  | 'kegs'
+  | 'pickaxes'
+  | 'lantern';
 /** Powers that can evolve. An evolution goes by the name of the power it came from. */
-export type EvolutionId = 'bolt' | 'scythes' | 'frost' | 'bells';
+export type EvolutionId =
+  'bolt' | 'scythes' | 'frost' | 'bells' | 'burningWake' | 'chain' | 'smoke';
 
 /** Who the player is on a run. */
 export type ClassId = 'lamplighter' | 'reaper' | 'ringer' | 'winterling';

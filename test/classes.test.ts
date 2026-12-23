@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test, type TestContext } from 'node:test';
 import { keysOf } from '../src/core/utils.ts';
 import { CLASSES } from '../src/data/classes.ts';
-import { EVOLUTIONS } from '../src/data/evolutions.ts';
 import { MAX_POWER_RANK } from '../src/data/powers.ts';
+import { powersOfAct } from '../src/game/power-pool.ts';
 import { finishRun, startRun } from '../src/game/run.ts';
 import { createSampleBuild, startPractice } from '../src/game/practice.ts';
 import { TICK_SECONDS, updateGame } from '../src/game/update.ts';
@@ -156,7 +156,23 @@ describe('practice', () => {
     assert.match(dialogElement.innerHTML, /Fight the Bellringer/);
   });
 
-  test('has a busted build with everything, which earns no gold', (context) => {
+  for (const { act, key, evolutionCount } of [
+    { act: 1, key: 'x', evolutionCount: 4 },
+    { act: 2, key: 'z', evolutionCount: 7 },
+  ]) {
+    test(`has a busted build with everything act ${act} has`, (context) => {
+      ownNothing(100);
+      openWithAddress(context, '?practice');
+      pressKey(key);
+      pressKey('1');
+      const { state } = game;
+      assert.equal(state.act, act);
+      assert.deepEqual(Object.keys(state.powers).sort(), powersOfAct(act).sort());
+      assert.equal(Object.keys(state.evolutions).length, evolutionCount);
+    });
+  }
+
+  test('has busted builds at full strength, which earn no gold', (context) => {
     ownNothing(100);
     openWithAddress(context, '?practice');
     pressKey('x');
@@ -164,7 +180,6 @@ describe('practice', () => {
     const { state } = game;
     assert.equal(state.record.startedFrom, 'busted');
     assert.ok(Object.values(state.powers).every((rank) => rank === MAX_POWER_RANK));
-    assert.deepEqual(Object.keys(state.evolutions).sort(), Object.keys(EVOLUTIONS).sort());
     assert.equal(state.hero.health, state.totals.maxHealth);
 
     state.gold = 5000;

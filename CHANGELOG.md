@@ -7,6 +7,8 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 ### Added
 
 - Act 2, the mines. It opens once you have defeated the Drowned Bellringer, and you choose the act before every run. It has four maps with the camp after the second, and monsters start out tougher. This is a first version, with one place.
+- Three powers that only appear from act 2 on: powder kegs, pickaxes and the lantern. Each is the missing partner of a power that could not evolve before: Burning wake becomes Chain blast, Arc chain becomes Lightning rods, and Censer smoke becomes Will-o'-wisps.
+- In act 2 you can carry five powers. Once you do, level-ups and the store only offer those. Until you have a pair that can evolve, one of the choices always makes one.
 - The Foreman, the boss of the mines. He drills up out of the floor and leaves holes, charges, and calls down rocks, and the arena gets smaller with every phase. While his lamp burns, hardly anything hurts him. Let an ironclad blow up in its light to put it out, or lure his charge over one of his own holes. Ironclads are powder carriers in iron plates: only their own blast can kill them.
 - A dodge carries you over a hole.
 - On a website, progress is saved in the player's browser. The start screen says where progress goes, and visitors no longer read about logs of their runs or `npm start`.

@@ -78,6 +78,38 @@ export const POWERS: Record<PowerId, Power> = {
       return `Wider cloud, ${damageText}. Enemies inside hit ${weakness}% weaker.`;
     },
   },
+  kegs: {
+    name: 'Powder kegs',
+    color: '#ffb04a',
+    icon: makeIcon(
+      '<path d="M6 7c0-2 12-2 12 0 2 4 2 9 0 13 0 2-12 2-12 0-2-4-2-9 0-13z" fill="#a8683a"/><path d="M5 10h14M5 17h14" stroke="#ffd98a" stroke-width="2.2"/><path d="M12 6c0-3 2-4 5-4" fill="none" stroke="#e8dcc4" stroke-width="1.8"/><circle cx="18" cy="2.5" r="2.2" fill="#ff8a2e"/>',
+    ),
+    firstAct: 2,
+    firstText: 'You leave kegs behind. They blow up when a monster touches them.',
+    rankText: (rank) => (rank % 4 === 0 ? 'One more keg each time.' : 'More damage, bigger blast.'),
+  },
+  pickaxes: {
+    name: 'Pickaxes',
+    color: '#cfd8e2',
+    icon: makeIcon(
+      '<path d="M5 21 15 8" stroke="#a8683a" stroke-width="3" stroke-linecap="round"/><path d="M4 7c5-5 12-5 17 1-4-1-6-1-8 0-3-2-5-2-9-1z" fill="#cfd8e2"/>',
+    ),
+    firstAct: 2,
+    firstText: 'They fly through enemies and come back, so they hit twice.',
+    rankText: (rank) =>
+      rank % 3 === 0 ? 'One more pickaxe, more damage.' : 'More damage, thrown more often.',
+  },
+  lantern: {
+    name: 'Lantern',
+    color: '#fff3c4',
+    icon: makeIcon(
+      '<path d="M8 5a4 4 0 0 1 8 0" fill="none" stroke="#cfe0da" stroke-width="2"/><path d="M6 6h12l1 3H5zM5 19h14l-1 3H6z" fill="#8d949c"/><path d="M7 9h10v10H7z" fill="#fff3c4"/><path d="M12 11c2 2 2 5 0 6-2-1-2-4 0-6z" fill="#ff9a4a"/>',
+    ),
+    firstAct: 2,
+    firstText: 'Monsters in your light burn a little, and take 14% more damage from everything.',
+    rankText: (rank) =>
+      `Wider light. Monsters in it take ${Math.round(9 + 5 * rank)}% more damage.`,
+  },
 };
 
 /** Powers at this rank are no longer offered. */

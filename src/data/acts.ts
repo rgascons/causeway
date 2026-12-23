@@ -24,6 +24,7 @@ export const ACTS: Act[] = [
     mapCount: 4,
     mapsBeforeCamp: 2,
     boss: 'foreman',
+    powerLimit: 5,
     startProgress: 0.35,
     lingerWarning: 'Something stirs in the dark behind you. Move on',
   },

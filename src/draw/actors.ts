@@ -5,6 +5,7 @@ import type {
   Enemy,
   Gate,
   Obstacle,
+  Pickaxe,
   Point,
   Shield,
   Shrine,
@@ -261,6 +262,35 @@ function drawScythe([x, y, angle]: [x: number, y: number, angle: number]) {
   context.restore();
 }
 
+function drawPickaxe({ x, y, phase }: Pickaxe, now: number) {
+  if (phase === 'stuck') {
+    const [glowX, glowY] = toScreen(x, y, 36);
+    fillCircle(glowX, glowY, (15 + Math.sin(now / 60 + x) * 4) * zoom, '#b98cff66');
+    drawSprite(getSprite('rod'), x, y);
+    return;
+  }
+  const position = toScreen(x, y, 18);
+  drawAt(position, zoom, () => {
+    context.rotate(now / 55 + x);
+    strokeLine([0, 14], [0, -12], '#a8683a', 4.5);
+    context.strokeStyle = '#4d5a66';
+    context.lineWidth = 8;
+    traceBlade();
+    context.stroke();
+    context.strokeStyle = '#e4ecf5';
+    context.lineWidth = 4.5;
+    traceBlade();
+    context.stroke();
+  });
+}
+
+/** The curved head of a pickaxe. */
+function traceBlade() {
+  context.beginPath();
+  context.moveTo(-15, -4);
+  context.quadraticCurveTo(0, -20, 15, -4);
+}
+
 // ---------- the map ----------
 
 function drawObstacle(obstacle: Obstacle) {
@@ -404,6 +434,12 @@ function collectDrawables(now: number): Drawable[] {
     add(drop.x, drop.y, () => drawDrop(drop, now));
   }
   add(hero.x, hero.y, () => drawHero(now));
+  for (const keg of state.kegs) {
+    add(keg.x, keg.y, () => drawSprite(getSprite('keg'), keg.x, keg.y));
+  }
+  for (const pickaxe of state.pickaxes) {
+    add(pickaxe.x, pickaxe.y, () => drawPickaxe(pickaxe, now));
+  }
   for (const scythe of state.scythes) {
     add(scythe[0], scythe[1], () => drawScythe(scythe));
   }

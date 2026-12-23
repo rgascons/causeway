@@ -55,6 +55,22 @@ A class is bought with banked gold, once, and cannot be refunded.
 | Frost pulse      | Ember bolt   | Glass winter   | The pulse freezes, and slowed monsters shatter into shards |
 | Falling bells    | Arc chain    | Storm bells    | Every bell that lands sends out lightning                  |
 
+Three powers only appear from act 2 on, and with them three more evolutions:
+
+| Power       | What it does                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| Powder kegs | Stay behind the player, and blow up when a monster touches them                                   |
+| Pickaxes    | Fly out and come back, and hit everyone on the way twice. On the way back they get behind shields |
+| Lantern     | A light around the player, in which monsters burn a little and take more damage from everything   |
+
+| Power        | Partner     | Evolution      | What changes                                                        |
+| ------------ | ----------- | -------------- | ------------------------------------------------------------------- |
+| Burning wake | Powder kegs | Chain blast    | Fire sets off kegs, whose blasts are bigger and leave more fire     |
+| Arc chain    | Pickaxes    | Lightning rods | Pickaxes stick in the ground, and lightning jumps between them      |
+| Censer smoke | Lantern     | Will-o'-wisps  | Three glowing clouds leave the smoke and hunt monsters on their own |
+
+**The limit:** from act 2 on, a player can carry five powers. After that, only those are offered. Until they own a pair that can evolve, one of the choices always makes one, so that bad luck cannot rule out every evolution. Act 1 has no limit, because it only has seven powers.
+
 **Items** come from elites and from gambling at the camp. There are four slots. Blue items have one bonus and yellow ones have two, and each item has one effect that changes how the player fights.
 
 **The pause screen** shows what all of this adds up to, next to the player's items and recipes.

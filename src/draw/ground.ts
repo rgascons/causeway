@@ -8,6 +8,7 @@ import { isExitOpen } from '../enemies/boss.ts';
 import { isLitLamp, LAMPLIGHT_RADIUS } from '../enemies/lamplight.ts';
 import { POWDER_COLOR } from '../enemies/powder.ts';
 import { reaperPullRadius } from '../game/evolutions.ts';
+import { lanternRadius, wispRadius } from '../game/lantern.ts';
 import { smokeRadius } from '../game/powers.ts';
 import { state } from '../game/state.ts';
 import { SHRINE_CHARGE_SECONDS, SHRINE_RADIUS } from '../world/goals.ts';
@@ -248,6 +249,34 @@ function drawSmoke(now: number) {
   }
 }
 
+/** The player's light is white, so that nobody takes it for a lampkeeper's. */
+function drawLantern(now: number) {
+  if (!state.powers.lantern) {
+    return;
+  }
+  const { x, y } = state.hero;
+  const radius = lanternRadius();
+  drawDisc(x, y, radius, '#ffffff1c', '#ffffff99', 2.5);
+  for (let index = 0; index < 12; index++) {
+    const angle = (index * TAU) / 12 + now / 4000;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    strokeLine(
+      [x + cos * (radius - 12), y + sin * (radius - 12)],
+      [x + cos * (radius + 5), y + sin * (radius + 5)],
+      '#ffffffaa',
+      3,
+    );
+  }
+}
+
+function drawWisps(now: number) {
+  const radius = wispRadius();
+  for (const { x, y } of state.wisps) {
+    drawDisc(x, y, radius * (0.95 + 0.05 * Math.sin(now / 180 + x)), '#cff5a044', '#f0ffd0cc', 3);
+    drawDisc(x, y, radius * 0.55, '#f0ffd055');
+  }
+}
+
 function drawFire(now: number) {
   for (const { x, y, radius, secondsLeft, isFriendly } of state.firePatches) {
     const flickering = radius * (0.92 + 0.08 * Math.sin(now / 90 + x));
@@ -394,7 +423,9 @@ export function drawGround(now: number) {
   drawPath();
   drawPlaces(now);
   drawLamplight(now);
+  drawLantern(now);
   drawSmoke(now);
+  drawWisps(now);
   drawFire(now);
   drawLeapWarnings();
   drawBossGround();

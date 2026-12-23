@@ -32,4 +32,19 @@ export const EVOLUTIONS: Record<EvolutionId, Evolution> = {
     description:
       'Your pulse freezes monsters solid. Slowed ones shatter into ice shards when they die.',
   },
+  burningWake: {
+    partner: 'kegs',
+    name: 'Chain blast',
+    description: 'Your fire sets off kegs. Their blasts are bigger, and leave more fire.',
+  },
+  chain: {
+    partner: 'pickaxes',
+    name: 'Lightning rods',
+    description: 'Pickaxes stick in the ground for a while, and lightning jumps between them.',
+  },
+  smoke: {
+    partner: 'lantern',
+    name: "Will-o'-wisps",
+    description: 'Three glowing clouds leave your smoke and hunt monsters on their own.',
+  },
 };

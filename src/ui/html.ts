@@ -1,10 +1,11 @@
 /** Pieces of HTML shared by several dialogs. */
 import type { Item, PowerId } from '../types/index.ts';
-import { capitalize } from '../core/utils.ts';
+import { capitalize, keysOf } from '../core/utils.ts';
 import { describeItem, ITEM_SLOTS } from '../data/items.ts';
 import { POWERS } from '../data/powers.ts';
 import { evolutionHint } from '../game/evolutions.ts';
-import { state } from '../game/state.ts';
+import { freePowerSlots } from '../game/power-pool.ts';
+import { currentAct, state } from '../game/state.ts';
 
 interface ButtonOptions {
   /** A quieter button, for anything but the main action. */
@@ -51,6 +52,17 @@ export function powerCardContentHtml(id: PowerId, rankCaption = nextRankCaption(
     <span>${rankCaption}</span>
     <div>${rank ? power.rankText(rank + 1) : power.firstText}</div>
     ${hint ? `<em class="hint">${hint}</em>` : ''}`;
+}
+
+/** How many powers the player carries, in acts that have a limit. */
+export function powerLimitText() {
+  const { powerLimit } = currentAct();
+  if (!powerLimit) {
+    return '';
+  }
+  return freePowerSlots() > 0
+    ? `You carry ${keysOf(state.powers).length} of ${powerLimit} powers.`
+    : `You carry ${powerLimit} powers, which is the most you can, so only those are offered.`;
 }
 
 function nextRankCaption(id: PowerId) {

@@ -7,8 +7,10 @@ Try things out by opening <http://localhost:8791/?practice>: the start screen th
 ## A power
 
 1. Add its id to `PowerId`.
-2. Describe it in [`src/data/powers.ts`](../src/data/powers.ts).
-3. Make it work in [`src/game/powers.ts`](../src/game/powers.ts). A power that fires now and then goes into `POWER_CASTS`. One that is always there gets its own function, called from `updatePowers`.
+2. Describe it in [`src/data/powers.ts`](../src/data/powers.ts). Give it a `firstAct` if earlier acts should not have it.
+3. Make it work in [`src/game/powers.ts`](../src/game/powers.ts). A power that fires now and then goes into `POWER_CASTS`. One that is always there gets its own function, called from `updatePowers`. Larger ones have a file of their own, like [`src/game/kegs.ts`](../src/game/kegs.ts).
+
+It should not be a power nobody can pair: give it a part in an evolution as well.
 
 Multiply sizes by `state.totals.area`. Hurt monsters with `damageEnemy` or `explode`, which take care of bonuses, critical hits and item effects, and pass a `source` so that the run log knows what did it.
 

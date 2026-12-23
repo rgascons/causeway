@@ -1,16 +1,23 @@
 /** The camp store: one power per visit, and gambling on unknown items. */
 import type { Actions, Item, PowerOffer, SlotId } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
-import { capitalize, keysOf, random, takeRandom } from '../core/utils.ts';
+import { capitalize, keysOf, random } from '../core/utils.ts';
 import { ITEM_SLOTS } from '../data/items.ts';
-import { MAX_POWER_RANK, POWERS } from '../data/powers.ts';
+import { MAX_POWER_RANK } from '../data/powers.ts';
 import { makeItem } from '../game/items.ts';
 import { equipItem } from '../game/loot.ts';
+import { pickPowersToOffer } from '../game/power-pool.ts';
 import { state } from '../game/state.ts';
 import { logEvent, summarizeItem } from '../save/log.ts';
 import { TUNING } from '../tuning.ts';
 import { openDialog } from './dialog.ts';
-import { buttonHtml, itemCardHtml, joinHtml, powerCardContentHtml } from './html.ts';
+import {
+  buttonHtml,
+  itemCardHtml,
+  joinHtml,
+  powerCardContentHtml,
+  powerLimitText,
+} from './html.ts';
 import { updateLoadoutBar } from './hud.ts';
 import { openItemChoice } from './item-choice.ts';
 
@@ -20,12 +27,7 @@ const RARE_GAMBLE_CHANCE = 0.3;
 const FIRST_GAMBLE_KEY = OFFER_COUNT + 1;
 
 function createOffers(): PowerOffer[] {
-  const available = keysOf(POWERS).filter((id) => (state.powers[id] ?? 0) < MAX_POWER_RANK);
-  const offers: PowerOffer[] = [];
-  while (offers.length < OFFER_COUNT && available.length > 0) {
-    offers.push({ power: takeRandom(available), isSold: false });
-  }
-  return offers;
+  return pickPowersToOffer(OFFER_COUNT).map((power) => ({ power, isSold: false }));
 }
 
 function spendGold(price: number) {
@@ -130,7 +132,7 @@ export function openShop() {
   openDialog(
     `<h2>Camp store</h2>
     <p>
-      <b class="gold">${state.gold} gold.</b> ${purchaseRule}
+      <b class="gold">${state.gold} gold.</b> ${purchaseRule} ${powerLimitText()}
       Gold you keep pays for permanent upgrades, but dying costs half of it.
     </p>
     <div class="cards">${joinHtml(offers, (offer, index) => offerCardHtml(offer, index + 1))}</div>

@@ -1,6 +1,7 @@
 /**
- * What each power does. Some fire now and then (see POWER_CASTS); the scythes, the smoke and the
- * burning wake work all the time.
+ * What each power does. Some fire now and then (see POWER_CASTS); the scythes, the smoke, the
+ * burning wake and the lantern work all the time. The powers of act 2 are in kegs.ts, pickaxes.ts
+ * and lantern.ts.
  */
 import type { Enemy, Point, PowerId } from '../types/index.ts';
 import { playTone } from '../core/sound.ts';
@@ -8,6 +9,9 @@ import { hypot, keysOf, pickRandom, random, randomBetween, TAU } from '../core/u
 import { canBeHit, damageEnemy, explode } from './combat.ts';
 import { emitParticles, emitRing } from './effects.ts';
 import { castStormBell, freezeEnemy, pullIntoSmoke } from './evolutions.ts';
+import { dropKegs, updateKegs } from './kegs.ts';
+import { updateLantern, updateWisps } from './lantern.ts';
+import { throwPickaxes, updatePickaxes } from './pickaxes.ts';
 import { state } from './state.ts';
 
 /** Map units per second. */
@@ -32,6 +36,8 @@ const POWER_CASTS: Partial<Record<PowerId, PowerCast>> = {
   frost: { cooldown: (rank) => 2.9 - 0.1 * rank, cast: castFrostPulse },
   chain: { cooldown: (rank) => 2.1 - 0.11 * rank, cast: castChainLightning },
   bells: { cooldown: (rank) => 2.8 - 0.16 * rank, cast: castBells },
+  kegs: { cooldown: (rank) => 2.1 - 0.09 * rank, cast: dropKegs },
+  pickaxes: { cooldown: (rank) => 1.9 - 0.08 * rank, cast: throwPickaxes },
 };
 
 /** The enemies that can be hit within reach of a point, nearest first. */
@@ -314,5 +320,13 @@ export function updatePowers(deltaSeconds: number) {
   }
   if (powers.burningWake) {
     updateBurningWake(powers.burningWake);
+  }
+  updateKegs(deltaSeconds);
+  updatePickaxes(deltaSeconds);
+  if (powers.lantern) {
+    updateLantern(powers.lantern, deltaSeconds);
+  }
+  if (evolutions.smoke) {
+    updateWisps(deltaSeconds);
   }
 }

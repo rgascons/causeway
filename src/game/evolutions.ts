@@ -1,13 +1,14 @@
 /** Evolved powers: when they are offered, and what they add. */
 import type { Enemy, EvolutionId, PowerId, Shot } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
-import { hypot, keysOf, random, TAU } from '../core/utils.ts';
+import { hypot, random, TAU } from '../core/utils.ts';
 import { EVOLUTION_RANK, EVOLUTION_UNLOCK_ACT, EVOLUTIONS } from '../data/evolutions.ts';
 import { POWERS } from '../data/powers.ts';
 import { bank } from '../save/bank.ts';
 import { showMessage } from '../ui/hud.ts';
 import { canBeHit, damageEnemy } from './combat.ts';
 import { emitParticles, emitRing } from './effects.ts';
+import { evolutionsOfAct } from './power-pool.ts';
 import { BOLT_SPEED, findNearestEnemies, smokeRadius } from './powers.ts';
 import { state } from './state.ts';
 
@@ -38,29 +39,29 @@ export function readyEvolutions() {
   if (!areEvolutionsUnlocked()) {
     return [];
   }
-  return keysOf(EVOLUTIONS).filter((id) => {
+  return evolutionsOfAct(state.act).filter((id) => {
     const hasRank = (state.powers[id] ?? 0) >= EVOLUTION_RANK;
     const hasPartner = Boolean(state.powers[EVOLUTIONS[id].partner]);
     return hasRank && hasPartner && !state.evolutions[id];
   });
 }
 
-/** The line on a power's card that says what it could lead to, or an empty string. */
+/** The lines on a power's card that say what it could lead to, or an empty string. */
 export function evolutionHint(id: PowerId) {
   if (!areEvolutionsUnlocked()) {
     return '';
   }
-  if (canEvolve(id) && !state.evolutions[id]) {
-    const { name, partner } = EVOLUTIONS[id];
-    return `Rank ${EVOLUTION_RANK} with ${POWERS[partner].name}: ${name}`;
+  const hints: string[] = [];
+  const waitingEvolutions = evolutionsOfAct(state.act).filter((other) => !state.evolutions[other]);
+  for (const other of waitingEvolutions) {
+    const { name, partner } = EVOLUTIONS[other];
+    if (other === id) {
+      hints.push(`Rank ${EVOLUTION_RANK} with ${POWERS[partner].name}: ${name}`);
+    } else if (partner === id && state.powers[other]) {
+      hints.push(`Lets ${POWERS[other].name} evolve at rank ${EVOLUTION_RANK}`);
+    }
   }
-  const waitingPower = keysOf(EVOLUTIONS).find(
-    (candidate) =>
-      EVOLUTIONS[candidate].partner === id &&
-      state.powers[candidate] &&
-      !state.evolutions[candidate],
-  );
-  return waitingPower ? `Lets ${POWERS[waitingPower].name} evolve at rank ${EVOLUTION_RANK}` : '';
+  return hints.join('<br>');
 }
 
 /** Evolves a power for the rest of the run, and celebrates it. */

@@ -8,9 +8,12 @@ import type {
   FirePatch,
   FloatingText,
   Hero,
+  Keg,
   Orb,
+  Pickaxe,
   Shot,
   Telegraph,
+  Wisp,
 } from './entities.ts';
 import type {
   AffixId,
@@ -239,6 +242,12 @@ export interface RunState {
   distanceSinceFire: number;
   /** Distance walked since the last Thundering shockwave. */
   distanceSinceStride: number;
+  kegs: Keg[];
+  pickaxes: Pickaxe[];
+  /** Until lightning jumps between stuck pickaxes again. */
+  rodCooldown: number;
+  lanternCooldown: number;
+  wisps: Wisp[];
   /** When Spiteful items may strike back again. */
   nextSpiteAt: number;
 

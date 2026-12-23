@@ -73,6 +73,9 @@ function createStageState(stage: number, time: number, level: number, kills: num
     effects: [],
     floatingTexts: [],
     scythes: [],
+    kegs: [],
+    pickaxes: [],
+    wisps: [],
     bossFight: null,
 
     progress: 0,
@@ -159,6 +162,8 @@ function createRunState(classId: ClassId, act: number): RunState {
     orbsCut: 0,
     smokeCooldown: 0,
     enemiesInSmoke: 0,
+    rodCooldown: 0,
+    lanternCooldown: 0,
     distanceSinceFire: 0,
     distanceSinceStride: 0,
     nextSpiteAt: 0,

@@ -7,6 +7,8 @@ export interface Power {
   color: string;
   /** SVG. */
   icon: string;
+  /** The first act it appears in. Act 1 unless this is given. */
+  firstAct?: number;
   /** What its card says when it is new. */
   firstText: string;
   /** What its card says about reaching the given rank. */
@@ -32,6 +34,8 @@ export interface Act {
   mapsBeforeCamp: number;
   /** Waits at the end of the last map. */
   boss: BossId;
+  /** How many powers a player can carry. Any number unless this is given. */
+  powerLimit?: number;
   /** Monsters are as strong at its start as they are this many maps into act 1. */
   startProgress: number;
   /** Shown when the player stays in one place for too long. */

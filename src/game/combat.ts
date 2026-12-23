@@ -14,6 +14,7 @@ import { celebrateSecondWind, emitParticles, emitRing } from './effects.ts';
 import { shatterEnemy } from './evolutions.ts';
 import { healWithText } from './healing.ts';
 import { makeItem } from './items.ts';
+import { lanternMultiplier } from './lantern.ts';
 import { gainLevel } from './levels.ts';
 import { spawnDrop } from './loot.ts';
 import { finishRun } from './run.ts';
@@ -54,6 +55,7 @@ function rollDamage(enemy: Enemy, baseDamage: number, options: HitOptions) {
     isCritical = true;
   }
   if (!options.ignoresBonuses) {
+    damage *= lanternMultiplier(enemy);
     if (totals.brittle && enemy.slowSeconds > 0) {
       damage *= 1 + totals.brittle;
     }

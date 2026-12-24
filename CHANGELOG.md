@@ -6,6 +6,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 
 ### Added
 
+- An app for Android phones, made by `npm run build:android`. It has the whole game inside and works offline.
 - Act 2, the mines. It opens once you have defeated the Drowned Bellringer, and you choose the act before every run. It has four maps with the camp after the second, and monsters start out tougher. It has four places: the old workings, the flooded shaft, the crystal cavern, and the smelter, where molten metal runs across the floor and burns monsters as well as you.
 - Three classes from the mines: the Sapper begins with powder kegs, the Delver with pickaxes, and the Canary with the lantern. They cost 1,450 gold each once act 2 is open, and only play act 2 onwards.
 - Three powers that only appear from act 2 on: powder kegs, pickaxes and the lantern. Each is the missing partner of a power that could not evolve before: Burning wake becomes Chain blast, Arc chain becomes Lightning rods, and Censer smoke becomes Will-o'-wisps.

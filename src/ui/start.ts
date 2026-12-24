@@ -1,6 +1,6 @@
 /** The start screen. */
 import type { Actions, ClassId } from '../types/index.ts';
-import { isPracticeEnabled } from '../core/flags.ts';
+import { isAndroidApp, isPracticeEnabled } from '../core/flags.ts';
 import { keysOf } from '../core/utils.ts';
 import { BELLRINGER } from '../data/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
@@ -14,14 +14,25 @@ import { openDialog } from './dialog.ts';
 import { buttonHtml } from './html.ts';
 import { bankStatusText, openUpgradeScreen } from './upgrades.ts';
 
-/** Where the player's progress goes, which is not the same on a website as on this computer. */
+/** Where the player's progress goes, which depends on where the game runs. */
 function savingHtml() {
   if (!store) {
     return '';
   }
+  if (isAndroidApp()) {
+    return 'Your progress is saved on this phone.';
+  }
   return keepsRunLogs()
     ? 'Your progress and a log of each run are saved on this computer.'
     : 'Your progress is saved in this browser.';
+}
+
+function controlsHtml() {
+  const dodgeText = "you can't be hurt while dashing, then it needs 2.5 seconds.";
+  return isAndroidApp()
+    ? `<b>Hold and drag</b> anywhere to move. <b>Dodge</b> with the round button: ${dodgeText}`
+    : `<b>WASD, arrow keys, or hold and drag</b> to move. <b>Space</b> dodges: ${dodgeText}
+      <b>P</b> pauses, <b>M</b> mutes.`;
 }
 
 /** How to play. What evolving means is only explained once it is unlocked. */
@@ -36,10 +47,7 @@ function introductionHtml() {
     Attacks fire on their own, so your job is where to stand and when to move. Between maps you
     choose the way on: a place, a curse and a boon. ${evolutionText}
   </p>
-  <p>
-    <b>WASD, arrow keys, or hold and drag</b> to move. <b>Space</b> dodges: you can't be hurt while
-    dashing, then it needs 2.5 seconds. <b>P</b> pauses, <b>M</b> mutes.
-  </p>
+  <p>${controlsHtml()}</p>
   <p>
     Kill the elites at a gate to open it and gain a level. Stand on a shrine to call an elite that
     carries double gold. Gold you bring back buys permanent upgrades and unlocks classes, but dying

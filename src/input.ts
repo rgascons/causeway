@@ -82,6 +82,7 @@ function handleKeyDown(event: KeyboardEvent) {
   } else if (state.dialogActions) {
     handleDialogKey(event, key);
   } else if (key === 'p' || key === 'escape') {
+    event.preventDefault(); // tells the Android app that its back button did something
     pauseIfPlaying();
   }
 }
@@ -91,8 +92,13 @@ function handleDialogKey(event: KeyboardEvent, key: string) {
   if (isConfirming && !dialogElement.contains(document.activeElement)) {
     event.preventDefault();
     chooseAction('g');
+  } else if (key === 'escape') {
+    if (state.dialogActions?.p) {
+      event.preventDefault(); // as above
+    }
+    chooseAction('p');
   } else {
-    chooseAction(key === 'escape' ? 'p' : key);
+    chooseAction(key);
   }
 }
 

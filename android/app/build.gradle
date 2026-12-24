@@ -1,0 +1,45 @@
+// Run this through `npm run build:android`, which puts the game in src/main/assets first.
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Android only installs an update if its version code did not go down, so it follows package.json
+def gameVersion = new JsonSlurper().parse(file('../../package.json')).version
+def (major, minor, patch) = gameVersion.tokenize('.')*.toInteger()
+
+android {
+    namespace = 'io.github.rgascons.causeway'
+    compileSdk = 36
+
+    defaultConfig {
+        // phones know the app, and its saves, by this name: it can never change
+        applicationId = 'io.github.rgascons.causeway'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = gameVersion
+    }
+
+    signingConfigs {
+        release {
+            // made by tools/build-android.ts; the file is the secret, not its password
+            storeFile = file('../causeway.keystore')
+            storePassword = 'causeway'
+            keyAlias = 'causeway'
+            keyPassword = 'causeway'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

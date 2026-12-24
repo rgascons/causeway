@@ -3,7 +3,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/', 'saves/'] },
+  { ignores: ['dist/', 'saves/', 'android/'] },
   eslint.configs.recommended,
   tseslint.configs.recommended,
   {

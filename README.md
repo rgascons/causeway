@@ -43,6 +43,10 @@ Gold you bring back from a run buys permanent upgrades. Your progress and a log 
 
 There, progress is saved in each visitor's browser. Nothing is sent to a server.
 
+### On an Android phone
+
+`npm run build:android` makes `android/causeway-<version>.apk`, which needs no internet to play. Copy it to a phone with Android 8 or newer and open it there. How to build it is explained in [docs/android.md](docs/android.md).
+
 The rules are explained in [docs/gameplay.md](docs/gameplay.md).
 
 ![The boss fight against the Drowned Bellringer](docs/images/boss.png)
@@ -54,14 +58,15 @@ npm install      # the compiler, linter and formatter; the game itself needs non
 npm run check    # everything that has to pass before a change is merged
 ```
 
-| Command            | What it does                                                         |
-| ------------------ | -------------------------------------------------------------------- |
-| `npm start`        | Runs the game on this computer. Reload the page to see a change.     |
-| `npm run check`    | Types, lint rules, formatting and tests                              |
-| `npm test`         | Only the tests                                                       |
-| `npm run format`   | Formats every file                                                   |
-| `npm run simulate` | Lets bots play for a while and prints how they did, to check balance |
-| `npm run build`    | Makes `dist/`: plain JavaScript that any web host can serve          |
+| Command                 | What it does                                                         |
+| ----------------------- | -------------------------------------------------------------------- |
+| `npm start`             | Runs the game on this computer. Reload the page to see a change.     |
+| `npm run check`         | Types, lint rules, formatting and tests                              |
+| `npm test`              | Only the tests                                                       |
+| `npm run format`        | Formats every file                                                   |
+| `npm run simulate`      | Lets bots play for a while and prints how they did, to check balance |
+| `npm run build`         | Makes `dist/`: plain JavaScript that any web host can serve          |
+| `npm run build:android` | Makes the app for Android phones                                     |
 
 ### Where things are
 
@@ -77,6 +82,7 @@ npm run check    # everything that has to pass before a change is merged
 | `src/save/`     | Gold, permanent upgrades and run logs                               |
 | `src/types/`    | What every object in the game is made of                            |
 | `tools/`        | The local server, the build, and the bot that plays the game        |
+| `android/`      | The Android app that shows the game                                 |
 | `test/`         | The tests                                                           |
 
 ### Documentation
@@ -84,6 +90,7 @@ npm run check    # everything that has to pass before a change is merged
 - [Architecture](docs/architecture.md): how the parts fit together, and what happens in one frame
 - [Adding content](docs/adding-content.md): new powers, evolutions, items, monsters, maps and more
 - [Saves](docs/saves.md): what is stored, and the promises that keep old saves working
+- [Android](docs/android.md): building the app, and the key that signs it
 - [Contributing](CONTRIBUTING.md): how to propose a change, and the code style
 - [Changelog](CHANGELOG.md)
 

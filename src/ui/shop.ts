@@ -155,6 +155,6 @@ function openGambleResult(item: Item) {
     `<h2>You won</h2>
     <div class="cards single-card">${itemCardHtml(item, 'Equipped')}</div>
     ${buttonHtml('g', 'Back to the store (Enter)')}`,
-    { g: openShop, x: openShop },
+    { g: openShop, x: openShop, p: openShop },
   );
 }

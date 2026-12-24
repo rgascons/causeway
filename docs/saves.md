@@ -6,6 +6,7 @@ The game stores small documents by path, through the `Store` interface in [`src/
 | --------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `npm start`                                   | Files in `saves/`, written by the local server                                      |
 | A website                                     | The player's own browser, in `localStorage` under names that start with `causeway:` |
+| The Android app                               | The app's own storage on the phone, in the same way as on a website                 |
 | A website, but the browser blocks its storage | None. Progress lasts until the page is closed, and the game says so                 |
 
 [`src/save/store.ts`](../src/save/store.ts) picks the store when the page loads.

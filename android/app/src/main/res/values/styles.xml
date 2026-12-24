@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the same as the page has in css/style.css -->
+    <color name="background">#0f2a2a</color>
+
+    <style name="Game" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorPrimaryDark">@color/background</item>
+    </style>
+</resources>

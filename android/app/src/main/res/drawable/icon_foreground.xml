@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A lamp on a block of the causeway. Phones cut icons to shape, so it stays in the middle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- the stone: left side, right side, top -->
+    <path android:fillColor="#8f9c8c" android:pathData="M26,63 L54,77 L54,87 L26,73 Z" />
+    <path android:fillColor="#6b7a70" android:pathData="M82,63 L54,77 L54,87 L82,73 Z" />
+    <path android:fillColor="#d8d2bd" android:pathData="M54,49 L82,63 L54,77 L26,63 Z" />
+    <!-- its light on the ground, and the flame -->
+    <path android:fillColor="#f0dc94" android:pathData="M54,55 L70,63 L54,71 L38,63 Z" />
+    <path android:fillColor="#ffd23f" android:pathData="M54,24 L65,43 L54,63 L43,43 Z" />
+    <path android:fillColor="#f3ead8" android:pathData="M54,36 L59.5,45 L54,55 L48.5,45 Z" />
+</vector>

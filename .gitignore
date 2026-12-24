@@ -1,3 +1,13 @@
 node_modules/
 saves/
 dist/
+
+# the Android app
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
+*.apk
+# signs the app: whoever has it can make updates
+*.keystore

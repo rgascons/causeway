@@ -16,6 +16,10 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 - The Foreman, the boss of the mines. He drills up out of the floor and leaves holes, charges, and calls down rocks, and the arena gets smaller with every phase. While his lamp burns, hardly anything hurts him. Let an ironclad blow up in its light to put it out, or lure his charge over one of his own holes. Ironclads are powder carriers in iron plates: only their own blast can kill them.
 - A dodge carries you over a hole.
 - On a website, progress is saved in the player's browser. The help screen says where progress goes, and visitors no longer read about logs of their runs or `npm start`.
+- The last train, a first taste of what comes after act 2. It is a ride through four waves of monsters on moving wagons, and for now only in practice. Sharp bends throw everything to one side, and monsters off the train. Low beams hit whoever does not dodge or step aside. Clearing a wave gives a power and some health.
+- Two new yellow elites:
+  - The Hauler, in the mines and on the train. He throws a hook along a marked lane, pulls in whoever it catches, and swings at them. A dodge tears you free. If he misses, he is helpless for a moment, and then drags every ordinary monster in the way into one pile. A bend can leave him hanging over the edge, where he takes twice the damage.
+  - The Twins, only on the train. They come from two sides, take turns to leap, and split their modifiers. When one falls, the other becomes furious.
 - Practice has buttons to fight the Foreman, and every class can be played there without buying it.
 - Four monsters that only live in the mines:
   - Diggers tunnel towards you, where nothing can hit them, and burst out of the ground.

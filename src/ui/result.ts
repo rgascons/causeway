@@ -6,11 +6,12 @@ import { sounds } from '../core/sound.ts';
 import { formatTime } from '../core/utils.ts';
 import { BELLRINGER } from '../data/boss.ts';
 import { EVOLUTION_RANK, EVOLUTION_UNLOCK_ACT } from '../data/evolutions.ts';
-import { campStageOf, stageName } from '../data/acts.ts';
+import { campStageOf } from '../data/acts.ts';
+import { WAVES } from '../data/waves.ts';
 import { bossHealthShare, isBossFightActive } from '../enemies/boss.ts';
 import { areEvolutionsUnlocked } from '../game/evolutions.ts';
 import { ITEM_KEEPING_ACT, keepableItems, keepItem } from '../game/keeping.ts';
-import { currentAct, currentBoss, isPracticeRun, state } from '../game/state.ts';
+import { currentAct, currentBoss, currentStageName, isPracticeRun, state } from '../game/state.ts';
 import { bank } from '../save/bank.ts';
 import { keepsRunLogs } from '../save/store.ts';
 import { openNewRun } from './acts.ts';
@@ -40,6 +41,11 @@ function describeGateFight(seconds: number) {
 
 /** One sentence about how far the run got. */
 function describeEnding(result: RunResult) {
+  if (state.ride) {
+    return result === 'won'
+      ? `You cleared all ${WAVES.length} waves.`
+      : `You reached wave ${state.stage + 1} of ${WAVES.length}.`;
+  }
   const act = currentAct();
   if (result === 'won') {
     const { startedAt, endedAt } = state.bossFight!;
@@ -52,7 +58,7 @@ function describeEnding(result: RunResult) {
     return 'You stopped at the camp.';
   }
   const percent = Math.round(state.bestProgress * 100);
-  const map = stageName(act, state.stage).toLowerCase();
+  const map = currentStageName().toLowerCase();
   return `You got ${percent}% of the way across ${map} of ${act.mapCount}.`;
 }
 
@@ -178,7 +184,7 @@ export function openResultScreen(
     };
   });
   openDialog(
-    `<h1>${TITLES[result]}</h1>
+    `<h1>${state.ride && result === 'won' ? 'You made it' : TITLES[result]}</h1>
     <p>${describeEnding(result)} ${goldHtml(result, goldKept, goldLost)}</p>
     ${rewardHtml(result)}
     ${keepItemHtml(items)}

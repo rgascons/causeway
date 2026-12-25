@@ -9,11 +9,13 @@ import { hasRouteEffect, state } from '../game/state.ts';
 import { directionToHero, keepOnGround } from '../world/paths.ts';
 import { type Movement, updateAcolyte } from './acolyte.ts';
 import { throwUpDirt, tryDigIn, TUNNEL_SPEED } from './digger.ts';
+import { tryThrowHook, updateHook } from './hauler.ts';
 import { lampkeeperMovement, updateLamplight } from './lamplight.ts';
 import { tryStartLeap, updateLeap } from './leaps.ts';
 import { updateModifiers } from './modifiers.ts';
 import { turnShield } from './shield.ts';
 import { findSpawnPoint } from './spawn.ts';
+import { flankingDirection } from './twins.ts';
 
 /** Sleeping monsters wake when the player is this near. */
 const WAKE_DISTANCE = 430;
@@ -78,23 +80,15 @@ function updateEnemy(enemy: HordeEnemy | EliteEnemy, crowd: CrowdGrid, deltaSeco
     return;
   }
 
-  // the first attack comes after a random wait, so a group does not leap all at once
-  const longestWait = enemy.kind === 'powderCarrier' ? 1.2 : 3;
-  enemy.abilityCooldown = (enemy.abilityCooldown ?? randomBetween(0.5, longestWait)) - deltaSeconds;
-  if (enemy.kind === 'digger') {
-    tryDigIn(enemy, distance);
-  }
-  if (enemy.isBuried) {
-    throwUpDirt(enemy, deltaSeconds);
-  }
-  turnShield(enemy, deltaSeconds);
-  tryStartLeap(enemy, distance);
+  prepareAttack(enemy, distance, deltaSeconds);
   if (enemy.leap) {
     updateLeap(enemy, enemy.leap, deltaSeconds);
     if (enemy.isDead) {
       return; // a powder carrier does not survive its leap
     }
     keepOnGround(enemy, edgeRadius(enemy));
+  } else if (enemy.elite && enemy.hook) {
+    updateHook(enemy, enemy.hook, deltaSeconds);
   } else {
     walk(enemy, distance, deltaSeconds);
     crowd.separate(enemy);
@@ -109,15 +103,37 @@ function updateEnemy(enemy: HordeEnemy | EliteEnemy, crowd: CrowdGrid, deltaSeco
   }
 }
 
+/** What a monster does before it moves. It may begin an attack that takes the place of walking. */
+function prepareAttack(enemy: HordeEnemy | EliteEnemy, distance: number, deltaSeconds: number) {
+  // the first attack comes after a random wait, so a group does not leap all at once
+  const longestWait = enemy.kind === 'powderCarrier' ? 1.2 : 3;
+  enemy.abilityCooldown = (enemy.abilityCooldown ?? randomBetween(0.5, longestWait)) - deltaSeconds;
+  if (enemy.kind === 'digger') {
+    tryDigIn(enemy, distance);
+  }
+  if (enemy.isBuried) {
+    throwUpDirt(enemy, deltaSeconds);
+  }
+  turnShield(enemy, deltaSeconds);
+  if (enemy.elite && enemy.kind === 'hauler' && !enemy.hook) {
+    tryThrowHook(enemy, distance);
+  }
+  tryStartLeap(enemy, distance);
+}
+
 function edgeRadius(enemy: Enemy) {
   return Math.min(enemy.radius, MAX_EDGE_RADIUS);
 }
 
 /**
  * Deals with a monster the player has left far behind. Ordinary ones go back into the reserve and
- * roaming elites turn up nearby again. Returns false for gate guards, who simply carry on.
+ * roaming elites turn up nearby again. Returns false for those who simply carry on: gate guards,
+ * and everyone on the train.
  */
 function forgetEnemy(enemy: HordeEnemy | EliteEnemy) {
+  if (state.ride) {
+    return false;
+  }
   if (!enemy.elite) {
     enemy.isDead = true;
     if (!enemy.isDrowned) {
@@ -162,7 +178,8 @@ function chooseMovement(
 
 function walk(enemy: HordeEnemy | EliteEnemy, distance: number, deltaSeconds: number) {
   const { hero } = state;
-  let [directionX, directionY] = directionFor(enemy, distance);
+  const flank = enemy.elite && enemy.kind === 'twin' ? flankingDirection(enemy) : null;
+  let [directionX, directionY] = flank ?? directionFor(enemy, distance);
   let speed = enemy.speed;
   speed *= enemy.slowSeconds > 0 ? 0.5 : 1;
   speed *= hasRouteEffect('swift') ? 1.2 : 1;
@@ -179,7 +196,7 @@ function walk(enemy: HordeEnemy | EliteEnemy, distance: number, deltaSeconds: nu
     enemy.stunSeconds -= deltaSeconds;
     speed = 0;
   }
-  if (distance < enemy.radius + 13) {
+  if (!flank && distance < enemy.radius + 13) {
     speed = 0;
   }
 

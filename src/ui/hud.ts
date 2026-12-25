@@ -3,12 +3,14 @@ import { getElement } from '../core/dom.ts';
 import { entriesOf, formatTime, keysOf } from '../core/utils.ts';
 import { ITEM_SLOTS } from '../data/items.ts';
 import { POWERS } from '../data/powers.ts';
-import { campStageOf, stageName } from '../data/acts.ts';
+import { campStageOf } from '../data/acts.ts';
 import { BOONS, CURSES } from '../data/routes.ts';
+import { WAVES } from '../data/waves.ts';
 import { bossHealthShare, isBossFightActive, isBossProtected } from '../enemies/boss.ts';
 import { hasEvolved } from '../game/evolutions.ts';
 import { freePowerSlots } from '../game/power-pool.ts';
-import { currentAct, currentBoss, state } from '../game/state.ts';
+import { countWaveEnemies, rideProgress } from '../game/ride.ts';
+import { currentAct, currentBoss, currentStageName, state } from '../game/state.ts';
 import type { Gate, PowerId, SlotId } from '../types/index.ts';
 import { joinHtml } from './html.ts';
 
@@ -24,11 +26,21 @@ export function showMessage(title: string, subtitle = '') {
   state.messageSeconds = subtitle ? 5 : 2.4;
 }
 
+/** On the train, how far the wave has come instead of a map. */
+function waveHtml() {
+  const left = countWaveEnemies();
+  const count = left > 0 ? `<div>${left} left</div>` : '';
+  return `Level ${state.level}, ${currentStageName().toLowerCase()} of ${WAVES.length}${count}`;
+}
+
 function stageHtml() {
+  if (state.ride) {
+    return waveHtml();
+  }
   const { level, stage, route } = state;
   const act = currentAct();
   const mapCount = stage === campStageOf(act) ? '' : ` of ${act.mapCount}`;
-  const place = stageName(act, stage).toLowerCase() + mapCount;
+  const place = currentStageName().toLowerCase() + mapCount;
   const effects =
     route.curse && route.boon
       ? `<div class="curse-text">${CURSES[route.curse].name}</div>
@@ -46,7 +58,9 @@ export function updateHud() {
   getElement('#stage-info').innerHTML = stageHtml();
   getElement('#run-info').innerHTML =
     `${formatTime(state.time)}<br><span class="gold">${state.gold} gold</span>`;
-  getElement('#progress-bar em').style.left = toPercent(state.progress);
+  getElement('#progress-bar em').style.left = toPercent(
+    state.ride ? rideProgress() : state.progress,
+  );
 
   const isFighting = isBossFightActive();
   getElement('#boss-bar').hidden = !isFighting;
@@ -65,10 +79,19 @@ function gateMarkerHtml(gate: Gate) {
   return `<span class="${kind || ''}" style="left:${left}"></span>`;
 }
 
+/** Marks where each wave but the first begins. */
+function waveMarkersHtml() {
+  return joinHtml(
+    WAVES.slice(1),
+    (_, index) => `<span style="left:${toPercent((index + 1) / WAVES.length)}"></span>`,
+  );
+}
+
 /** Redraws the line at the top that shows the map's gates. Call this when one opens. */
 export function updateProgressBar() {
+  const markers = state.ride ? waveMarkersHtml() : joinHtml(state.map.gates, gateMarkerHtml);
   // the last element marks the player, and updateHud moves it
-  getElement('#progress-bar').innerHTML = `${joinHtml(state.map.gates, gateMarkerHtml)}<em></em>`;
+  getElement('#progress-bar').innerHTML = `${markers}<em></em>`;
 }
 
 function powerIconHtml([id, rank]: [PowerId, number]) {

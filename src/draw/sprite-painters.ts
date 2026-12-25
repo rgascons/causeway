@@ -135,6 +135,35 @@ export const SPRITE_PAINTERS = {
     context.arc(19, -48, 3.5, 0, TAU);
     context.fill();
   },
+  /** A huge miner with a winch on his back. */
+  hauler(context: SpriteContext, color: string) {
+    paintWinch(context);
+    drawPrism(context, 0, 0, 23, 32, color, 1.05);
+    drawPrism(context, 0, -10, 24, 5, '#4a3424', 1.03);
+    drawPrism(context, -27, -14, 9, 24, shadeColor(color, -0.1), 1.05);
+    drawPrism(context, 27, -14, 9, 24, shadeColor(color, -0.1), 1.05);
+    // an iron mask with one slit
+    drawPrism(context, 0, -33, 13, 17, '#59616c', 0.9);
+    context.fillStyle = '#14161a';
+    context.fillRect(-12, -42, 14, 5);
+    context.fillStyle = '#ffd98a';
+    context.fillRect(-9, -41, 4, 3);
+    context.fillRect(-2, -40, 4, 3);
+  },
+  /** Thin, bent forward, and with blades for hands. */
+  twin(context: SpriteContext, color: string) {
+    drawPrism(context, 0, 0, 12, 25, color, 0.7);
+    drawPrism(context, 0, -10, 13, 4, '#4a3424', 0.95);
+    drawPrism(context, 0, -25, 10, 13, shadeColor(color, 0.15), 0.8);
+    drawPrism(context, -15, 3, 4, 27, '#e4ecf5', 0.15);
+    drawPrism(context, 16, 3, 4, 27, '#e4ecf5', 0.15);
+    drawPrism(context, 0, -36, 11, 5, '#3a2a28', 0.7);
+    context.fillStyle = '#16100c';
+    context.fillRect(-9, -32, 11, 5);
+    context.fillStyle = '#ff6b4a';
+    context.fillRect(-7, -31, 3, 3);
+    context.fillRect(-1, -30, 3, 3);
+  },
   boss(context: SpriteContext, color: string) {
     drawPrism(context, 0, 0, 25, 40, color, 0.95);
     drawPrism(context, -27, -8, 8, 34, shadeColor(color, -0.12), 1.1);
@@ -413,4 +442,28 @@ function paintBossHood(context: SpriteContext, color: string) {
   context.fillStyle = '#ff9a4a';
   context.fillRect(-20, -57, 4, 5);
   context.fillRect(-13, -56, 4, 5);
+}
+
+/** A drum wound with chain, between two wheels. It shows on both sides of whoever carries it. */
+function paintWinch(context: SpriteContext) {
+  for (const x of [-27, 27]) {
+    context.fillStyle = '#2b2f38';
+    context.beginPath();
+    context.ellipse(x, -46, 10, 17, 0, 0, TAU);
+    context.fill();
+    context.fillStyle = '#6d7785';
+    context.beginPath();
+    context.ellipse(x - 2, -47, 6, 12, 0, 0, TAU);
+    context.fill();
+  }
+  context.fillStyle = '#4a5160';
+  context.fillRect(-24, -60, 48, 26);
+  context.strokeStyle = '#aab4c2';
+  context.lineWidth = 3;
+  for (let x = -20; x <= 20; x += 8) {
+    context.beginPath();
+    context.moveTo(x, -60);
+    context.lineTo(x + 3, -34);
+    context.stroke();
+  }
 }

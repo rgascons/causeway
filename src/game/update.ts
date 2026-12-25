@@ -8,7 +8,7 @@ import { updateEnemies } from '../enemies/enemies.ts';
 import { updateHordeSpawns } from '../enemies/horde.ts';
 import { recordSample } from '../save/log.ts';
 import { openItemChoice } from '../ui/item-choice.ts';
-import { openLevelUp, openStartingPick } from '../ui/levelup.ts';
+import { openBonusPick, openLevelUp, openStartingPick } from '../ui/levelup.ts';
 import { updateCamp } from '../world/camp.ts';
 import { updateGoals } from '../world/goals.ts';
 import { updateFirePatches, updateTelegraphs } from '../world/hazards.ts';
@@ -17,6 +17,7 @@ import { updateHero } from './hero.ts';
 import { updateDrops } from './loot.ts';
 import { updatePowers } from './powers.ts';
 import { updateOrbs, updateShots } from './projectiles.ts';
+import { updateRide } from './ride.ts';
 import { state } from './state.ts';
 
 /** Seconds of game time in one tick. */
@@ -39,11 +40,29 @@ const MAP_UPDATES: ((deltaSeconds: number) => void)[] = [
   updateGoals,
 ];
 
+/** The same on the train, which has no zones, gates or roaming packs, but waves. */
+const RIDE_UPDATES: typeof MAP_UPDATES = [
+  updatePowers,
+  runDelayedActions,
+  updateEnemies,
+  updateTelegraphs,
+  updateShots,
+  updateOrbs,
+  updateFirePatches,
+  updateDrops,
+  updateRide,
+];
+
 /** Opens the next choice that is waiting for the player. Returns whether there was one. */
 function openPendingChoice() {
   if (state.startingPicks > 0) {
     state.startingPicks--;
     openStartingPick();
+    return true;
+  }
+  if (state.bonusPicks > 0) {
+    state.bonusPicks--;
+    openBonusPick();
     return true;
   }
   if (state.pendingLevelUps > 0) {
@@ -82,7 +101,7 @@ export function updateGame(deltaSeconds: number) {
     updateCamp();
     return;
   }
-  for (const update of MAP_UPDATES) {
+  for (const update of state.ride ? RIDE_UPDATES : MAP_UPDATES) {
     update(deltaSeconds);
     if (state.isOver) {
       return;

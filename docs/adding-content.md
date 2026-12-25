@@ -2,7 +2,7 @@
 
 Start by adding the new name to its list in [`src/types/ids.ts`](../src/types/ids.ts). Then run `npm run typecheck`: it points at most of the places that have to know about it. The rest is listed here.
 
-Try things out by opening <http://localhost:8791/?practice>: the start screen then has buttons to start at the camp or at either boss, with an ordinary build or a busted one, and every class is free there. Practice earns and unlocks nothing. Run `npm run simulate` before and after if balance could change.
+Try things out by opening <http://localhost:8791/?practice>: the start screen then has buttons to ride the last train, or to start at the camp or at either boss, with an ordinary build or a busted one, and every class is free there. Practice earns and unlocks nothing. Run `npm run simulate` before and after if balance could change.
 
 ## A power
 
@@ -50,6 +50,13 @@ Compare it with the others: `npm run simulate -- 40 '{"mine": {"classId": "..."}
 4. Let it appear in an act, in [`src/enemies/horde-mixes.ts`](../src/enemies/horde-mixes.ts). How large its groups are is in [`src/enemies/horde.ts`](../src/enemies/horde.ts).
 5. If it does more than walk at the player, give it a file of its own like [`src/enemies/digger.ts`](../src/enemies/digger.ts), and call it from [`src/enemies/enemies.ts`](../src/enemies/enemies.ts).
 
+## A yellow elite
+
+1. Add its id to `YellowKind`, and follow the steps for a monster.
+2. Give it health, speed, size and XP in the tables at the top of [`src/enemies/spawn.ts`](../src/enemies/spawn.ts), and a name for messages in `PACK_NAMES` in [`src/data/monsters.ts`](../src/data/monsters.ts).
+3. Add it to `yellowElites` of the acts it lives in, in [`src/enemies/horde-mixes.ts`](../src/enemies/horde-mixes.ts), or to the `packs` of a wave.
+4. Write its attack in a file of its own, like [`src/enemies/hauler.ts`](../src/enemies/hauler.ts), and name it on its tag in [`src/draw/labels.ts`](../src/draw/labels.ts).
+
 ## A place
 
 1. Add its id to `MapTileId`.
@@ -90,3 +97,9 @@ The upgrade screen has keys for ten upgrades, which are all in use. An eleventh 
 2. Describe it in [`src/data/boss.ts`](../src/data/boss.ts), and give it to an act in [`src/data/acts.ts`](../src/data/acts.ts).
 3. Give it a file with a `BossBehavior`, like [`src/enemies/foreman.ts`](../src/enemies/foreman.ts), and return it from `currentBehavior` in [`src/enemies/boss.ts`](../src/enemies/boss.ts).
 4. Paint it in [`src/draw/sprite-painters.ts`](../src/draw/sprite-painters.ts), and give it a color in `BOSS_COLORS`.
+
+## A wave of the last train
+
+Add it to `WAVES` in [`src/data/waves.ts`](../src/data/waves.ts). Its place in the list decides how strong its monsters are: each wave counts as `progressPerWave` maps, in [`src/tuning.ts`](../src/tuning.ts). To check the balance, let bots ride: `npm run simulate -- 40 '{"train": {"ridesTrain": true, "dodgeChance": 0.7}}'`.
+
+For a new kind of twist, add its name to `TwistId` in [`src/types/ride.ts`](../src/types/ride.ts), write what it does in [`src/world/twists.ts`](../src/world/twists.ts), start it in `sendTwists` in [`src/game/ride.ts`](../src/game/ride.ts), and draw it in [`src/draw/train.ts`](../src/draw/train.ts).

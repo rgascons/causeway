@@ -1,7 +1,7 @@
 /**
  * Leaps and slams: a monster winds up, jumps to a marked spot, and is stuck for a moment if it
  * misses. Runners and brutes leap once, diggers burst out of the ground, and yellow
- * elites chain a few leaps.
+ * elites chain a few leaps, except for the Hauler, who has his hook.
  */
 import type { EliteEnemy, HordeEnemy, Leap, MonsterLeapType } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
@@ -14,6 +14,7 @@ import { TUNING } from '../tuning.ts';
 import { cellAt, CELL_SIZE, isCellOpen } from '../world/grid.ts';
 import { burstOut, tunnelToBurst } from './digger.ts';
 import { landWithPowder } from './powder.ts';
+import { isTwinLeaping } from './twins.ts';
 
 type LeapingEnemy = HordeEnemy | EliteEnemy;
 type MonsterLeap = Leap<MonsterLeapType>;
@@ -25,8 +26,11 @@ function leapTypeOf(enemy: LeapingEnemy): MonsterLeapType | null {
   if (enemy.elite && enemy.modifiers.includes('blinking')) {
     return null; // these teleport instead
   }
+  if (enemy.kind === 'hauler') {
+    return null; // he throws his hook
+  }
   if (enemy.elite === 'yellow') {
-    return LEAP_TYPES.elite;
+    return enemy.kind === 'twin' ? LEAP_TYPES.twin : LEAP_TYPES.elite;
   }
   if (enemy.kind === 'runner' || enemy.kind === 'brute' || enemy.kind === 'powderCarrier') {
     return LEAP_TYPES[enemy.kind];
@@ -34,10 +38,13 @@ function leapTypeOf(enemy: LeapingEnemy): MonsterLeapType | null {
   return null;
 }
 
-/** Ordinary monsters take turns, so that the screen stays readable. Yellow elites do not wait. */
+/**
+ * Ordinary monsters take turns, so that the screen stays readable. Yellow elites do not wait,
+ * except for twins, who wait for each other.
+ */
 function isItsTurn(enemy: LeapingEnemy) {
   if (enemy.elite === 'yellow') {
-    return true;
+    return !isTwinLeaping(enemy);
   }
   const leapers = state.enemies.filter((other) => other.leap && other.elite !== 'yellow');
   return state.leapCooldown <= 0 && leapers.length < TUNING.maxLeapers;
@@ -79,6 +86,9 @@ export function tryStartLeap(enemy: LeapingEnemy, distance: number) {
 function chainLength(enemy: LeapingEnemy) {
   if (enemy.elite !== 'yellow') {
     return 0;
+  }
+  if (enemy.kind === 'twin') {
+    return enemy.isFurious ? 2 : 0;
   }
   return enemy.modifiers.length > 2 ? 2 : 1;
 }

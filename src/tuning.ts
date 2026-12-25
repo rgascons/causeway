@@ -54,6 +54,10 @@ export const TUNING = {
   /** Seconds without progress before the drowned rise. */
   lingerLimit: 35,
 
+  // ---------- the last train ----------
+  /** How far into an act a wave counts as, in maps. */
+  progressPerWave: 0.8,
+
   // ---------- monsters' attacks ----------
   /** Monsters that may be leaping at once, and seconds between two starting. */
   maxLeapers: 4,

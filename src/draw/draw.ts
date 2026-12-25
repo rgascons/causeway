@@ -10,6 +10,7 @@ import { drawAir, drawNight } from './air.ts';
 import { drawGround } from './ground.ts';
 import { drawLabels } from './labels.ts';
 import { fillCircle } from './shapes.ts';
+import { drawBeamAlarm, drawBeams, drawEngine } from './train.ts';
 import { camera, useScreenTransform, viewHeight, viewWidth } from './view.ts';
 
 const STICK_RADIUS = 44;
@@ -87,10 +88,19 @@ export function draw(now: number) {
     camera.x += randomBetween(-state.screenShake, state.screenShake) * 0.6;
   }
   drawGround(now);
+  if (state.ride) {
+    drawEngine(now, state.ride);
+  }
   drawActors(now);
+  if (state.ride) {
+    drawBeams(state.ride);
+  }
   drawAir(now);
   drawNight();
   drawLabels();
+  if (state.ride) {
+    drawBeamAlarm(now, state.ride);
+  }
   drawLowHealthWarning();
   drawSecondWindGlow();
   drawTouchStick();

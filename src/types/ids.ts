@@ -72,19 +72,22 @@ export type BoonId =
 
 export type MapTileId =
   'causeway' | 'church' | 'foundry' | 'salt' | 'orchard' | 'mine' | 'shaft' | 'cavern' | 'smelter';
-export type TileId = MapTileId | 'camp';
+/** The camp and the train are not places that a map can have. */
+export type TileId = MapTileId | 'camp' | 'train';
 
 export type HordeKind =
   | 'grunt'
   | 'runner'
-  | 'brute'
   | 'acolyte'
   | 'digger'
   | 'shieldbearer'
   | 'lampkeeper'
-  | 'powderCarrier';
+  | 'powderCarrier'
+  | YellowKind;
+/** What a yellow elite can be. Except for brutes, these only exist as elites. */
+export type YellowKind = 'brute' | 'hauler' | 'twin';
 /** Which monsters an act has. See enemies/horde-mixes.ts. */
-export type HordeMixId = 'drowned' | 'miners';
+export type HordeMixId = 'drowned' | 'miners' | 'boarders';
 export type MonsterKind = HordeKind | 'boss';
 export type EliteKind = 'blue' | 'yellow';
 export type BossId = 'bellringer' | 'foreman';

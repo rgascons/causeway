@@ -4,7 +4,7 @@ import { pickRandom } from '../core/utils.ts';
 import { sounds } from '../core/sound.ts';
 import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
 import { GATE_GUARDS } from '../data/monsters.ts';
-import { ACTS, campStageOf, lastStageOf, stageName } from '../data/acts.ts';
+import { ACTS, campStageOf, lastStageOf } from '../data/acts.ts';
 import { BOONS, CURSES } from '../data/routes.ts';
 import { TILESETS } from '../data/tiles.ts';
 import { camera } from '../draw/view.ts';
@@ -24,6 +24,7 @@ import {
   currentAct,
   currentBoss,
   currentMapIndex,
+  currentStageName,
   setState,
   state,
   isPracticeRun,
@@ -64,12 +65,30 @@ function createPaceCounters(startKills: number, startTime: number): PaceCounters
   };
 }
 
+/** What is counted during a stage, for the log and the result screen. */
+export function createStageCounters(time: number, level: number, kills: number) {
+  return {
+    stageStartedAt: time,
+    stageStartLevel: level,
+    gateFightSeconds: [],
+    damageDealt: {},
+    damageTaken: {},
+    hitsTaken: {},
+    healingDone: {},
+    attacksDodged: {},
+    enemyAttacks: {},
+    dodgeCount: 0,
+    damageSinceSample: 0,
+    killsAtLastSample: kills,
+    paceCounters: createPaceCounters(kills, time),
+  } satisfies Partial<RunState>;
+}
+
 /** The part of the run that starts afresh on every stage. */
 function createStageState(stage: number, time: number, level: number, kills: number) {
   return {
+    ...createStageCounters(time, level, kills),
     stage,
-    stageStartedAt: time,
-    stageStartLevel: level,
 
     enemies: [],
     shots: [],
@@ -99,18 +118,6 @@ function createStageState(stage: number, time: number, level: number, kills: num
     spawnCooldown: 0,
     pathfindingCooldown: 0,
     leapCooldown: 0,
-
-    gateFightSeconds: [],
-    damageDealt: {},
-    damageTaken: {},
-    hitsTaken: {},
-    healingDone: {},
-    attacksDodged: {},
-    enemyAttacks: {},
-    dodgeCount: 0,
-    damageSinceSample: 0,
-    killsAtLastSample: kills,
-    paceCounters: createPaceCounters(kills, time),
   } satisfies Partial<RunState>;
 }
 
@@ -123,6 +130,7 @@ function createRunState(classId: ClassId, act: number): RunState {
   return {
     ...createStageState(0, 0, 1, 0),
     map: null!,
+    ride: null,
     totals: null!,
     time: 0,
     hero: createHero(),
@@ -135,6 +143,7 @@ function createRunState(classId: ClassId, act: number): RunState {
     pendingLevelUps: 0,
     pendingItems: [],
     startingPicks: 0,
+    bonusPicks: 0,
 
     level: 1,
     xp: 0,
@@ -283,11 +292,11 @@ function average(values: number[]) {
   return values.length ? values.reduce((total, value) => total + value, 0) / values.length : 0;
 }
 
-/** Notes how the current map went, for the result screen. */
-function summarizeMap() {
+/** Notes how the current map or wave went, for the result screen. */
+export function summarizeStage() {
   state.mapSummaries.push({
     pace: measurePace(),
-    name: stageName(currentAct(), state.stage),
+    name: currentStageName(),
     seconds: state.time - state.stageStartedAt,
     levelsGained: state.level - state.stageStartLevel,
     averageGateFight: average(state.gateFightSeconds),
@@ -304,7 +313,7 @@ export function completeStage() {
   // a drop can hurt nobody, but a map must never be left without health
   state.hero.health = Math.max(1, state.hero.health);
   if (state.stage !== campStage) {
-    summarizeMap();
+    summarizeStage();
   }
   if (state.stage === lastStageOf(currentAct())) {
     finishRun('won');
@@ -342,7 +351,7 @@ export function finishRun(result: 'won' | 'died' | 'quit') {
   if (hasWon) {
     sounds.level();
   } else {
-    summarizeMap();
+    summarizeStage();
   }
   updateHud();
   openResultScreen(result, goldKept, goldLost, saving);

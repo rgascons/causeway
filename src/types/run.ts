@@ -31,6 +31,7 @@ import type {
   UpgradeId,
 } from './ids.ts';
 import type { GameMap } from './map.ts';
+import type { Ride } from './ride.ts';
 import type { RunRecord } from './saves.ts';
 
 export interface Item {
@@ -146,6 +147,8 @@ export interface RunState {
   hero: Hero;
   totals: Totals;
   map: GameMap;
+  /** Only on the last train. */
+  ride: Ride | null;
 
   // ---------- dialogs ----------
   /** Actions of the open dialog. The game stands still while there is one. */
@@ -161,6 +164,8 @@ export interface RunState {
   pendingLevelUps: number;
   pendingItems: Item[];
   startingPicks: number;
+  /** Powers that were earned by clearing a wave. */
+  bonusPicks: number;
 
   // ---------- what the player owns ----------
   classId: ClassId;
@@ -181,7 +186,7 @@ export interface RunState {
   // ---------- where the player is ----------
   /** The number of the act, counting from 1. */
   act: number;
-  /** See data/acts.ts for how stages are numbered. */
+  /** See data/acts.ts for how stages are numbered. On the train, this counts the waves from 0. */
   stage: number;
   stageStartedAt: number;
   stageStartLevel: number;

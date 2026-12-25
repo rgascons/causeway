@@ -8,6 +8,7 @@ import type {
   ModifierId,
   Point,
   Position,
+  YellowKind,
 } from './ids.ts';
 import type { Capsule, Gate, Obstacle } from './map.ts';
 import type { Item } from './run.ts';
@@ -64,9 +65,32 @@ export interface Leap<T extends LeapType = LeapType> extends Position {
   gapAngle?: number;
 }
 
+/** The hook of a Hauler, from the moment he aims until it is back. */
+export interface Hook extends Position {
+  phase:
+    | 'aim'
+    | 'fly'
+    /** Pulling the player in, and then hitting them. */
+    | 'reel'
+    | 'swing'
+    /** In the floor after a miss, and then on its way back. */
+    | 'stuck'
+    | 'return';
+  /** Seconds left of this phase, if it has an end. */
+  secondsLeft: number;
+  directionX: number;
+  directionY: number;
+  /** How far ahead of the player he aims. */
+  leadSeconds: number;
+  /** Monsters that it drags along on its way back. */
+  caught: Enemy[];
+}
+
 /** Elites that were sent together. Their loot comes when the last one dies. */
 export interface Pack {
   kind: EliteKind;
+  /** What kind of yellow elite it is, if it is one. */
+  yellowKind?: YellowKind;
   modifiers: ModifierId[];
   aliveCount: number;
   /** The gate it guards. */
@@ -81,6 +105,8 @@ export interface Pack {
 }
 
 export interface PackOptions {
+  /** Instead of a random one of the act. */
+  yellowKind?: YellowKind;
   modifierCount?: number;
   isAsleep?: boolean;
   gate?: Gate;
@@ -123,6 +149,10 @@ export interface EnemyBase extends Position {
   isIronclad?: boolean;
   /** Only for powder carriers: whether it reached the player, and so blows up for real. */
   hasLandedLeap?: boolean;
+  /** Only for Haulers: the hook while it is in use. */
+  hook?: Hook | null;
+  /** Only for Haulers: hangs over the edge of the train until then, and takes more damage. */
+  hangingUntil?: number;
   /** Close to a lampkeeper, and so hard to hurt. */
   isInLamplight?: boolean;
 
@@ -168,6 +198,9 @@ export interface EliteEnemy extends EnemyBase {
   fireTrailCooldown: number;
   /** How many more times it can call for help. */
   reinforcementCalls?: number;
+  /** Only for twins: the other one, and whether that one has fallen. */
+  twin?: EliteEnemy;
+  isFurious?: boolean;
 }
 
 export interface BossEnemy extends Omit<EnemyBase, 'leap'> {

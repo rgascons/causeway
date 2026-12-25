@@ -1,5 +1,5 @@
 /** Which ordinary monsters turn up in an act, and how often. */
-import type { HordeKind, HordeMixId } from '../types/index.ts';
+import type { HordeKind, HordeMixId, YellowKind } from '../types/index.ts';
 
 interface HordeMix {
   /**
@@ -11,6 +11,7 @@ interface HordeMix {
   /** Kinds that may stand behind a waiting group after the first zone, with their chance. */
   companions: [kind: HordeKind, chance: number][];
   blueElites: (isLate: boolean) => HordeKind[];
+  yellowElites: YellowKind[];
 }
 
 export const HORDE_MIXES: Record<HordeMixId, HordeMix> = {
@@ -32,6 +33,7 @@ export const HORDE_MIXES: Record<HordeMixId, HordeMix> = {
     },
     companions: [['acolyte', 0.35]],
     blueElites: (isLate) => (isLate ? ['grunt', 'runner', 'acolyte'] : ['grunt', 'runner']),
+    yellowElites: ['brute'],
   },
   miners: {
     pickWaiting: (roll, isLate) => {
@@ -70,6 +72,27 @@ export const HORDE_MIXES: Record<HordeMixId, HordeMix> = {
       ['acolyte', 0.12],
     ],
     blueElites: (isLate) => (isLate ? ['grunt', 'digger', 'shieldbearer'] : ['grunt', 'digger']),
+    yellowElites: ['brute', 'hauler'],
+  },
+  /** On the train, where nobody can dig. They all climb aboard, so none of them wait. */
+  boarders: {
+    pickWaiting: () => 'grunt',
+    pickAmbush: (roll, isLate) => {
+      if (!isLate) {
+        return pickByShare(roll, [['runner', 0.35]]);
+      }
+      return pickByShare(roll, [
+        ['runner', 0.26],
+        ['powderCarrier', 0.14],
+        ['shieldbearer', 0.12],
+        ['brute', 0.08],
+        ['acolyte', 0.08],
+        ['lampkeeper', 0.06],
+      ]);
+    },
+    companions: [],
+    blueElites: (isLate) => (isLate ? ['grunt', 'runner', 'shieldbearer'] : ['grunt', 'runner']),
+    yellowElites: ['brute', 'hauler', 'twin'],
   },
 };
 

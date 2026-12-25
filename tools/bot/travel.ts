@@ -12,7 +12,7 @@ const DODGE_LEAD_SECONDS = 0.17;
 /** Drops within this distance are worth a detour. */
 const DROP_DISTANCE = 320;
 
-interface Goal extends Position {
+export interface Goal extends Position {
   /** How far away from it the bot wants to stay. */
   keepDistance?: number;
 }
@@ -50,11 +50,16 @@ function nearest<T extends Position>(candidates: T[], maxDistance = Infinity): T
   return best;
 }
 
-function chooseGoal({ staysClose }: BotOptions): Goal {
-  const drop = nearest(
+/** The closest drop that is worth a detour. */
+export function nearestDrop() {
+  return nearest(
     state.drops.filter(({ age }) => age < 20),
     DROP_DISTANCE,
   );
+}
+
+function chooseGoal({ staysClose }: BotOptions): Goal {
+  const drop = nearestDrop();
   if (drop) {
     return drop;
   }
@@ -125,6 +130,34 @@ class Threats {
     }
   }
 
+  /** Steps out of the lane of a hook, and dodges it in flight or once it has caught them. */
+  avoidHooks() {
+    const { hero } = state;
+    for (const { hook, x, y } of state.enemies) {
+      if (!hook) {
+        continue;
+      }
+      const { phase, directionX, directionY, secondsLeft } = hook;
+      if (phase === 'aim' || phase === 'fly') {
+        const along = (hero.x - x) * directionX + (hero.y - y) * directionY;
+        const across = (hero.x - x) * -directionY + (hero.y - y) * directionX;
+        if (along > 0 && Math.abs(across) < 60) {
+          const side = across > 0 ? 3 : -3;
+          this.x += -directionY * side;
+          this.y += directionX * side;
+        }
+      }
+      const isClose = phase === 'fly' && distanceToHero(hook) < 130;
+      const isAboutToSwing = phase === 'swing' && secondsLeft < DODGE_LEAD_SECONDS;
+      if (isClose || isAboutToSwing || phase === 'reel') {
+        this.mustDodge = true;
+      }
+      if (phase === 'swing') {
+        this.avoid({ x, y }, 130, 5);
+      }
+    }
+  }
+
   /** Steps sideways out of the way of orbs that are coming closer. */
   avoidOrbs() {
     const { hero } = state;
@@ -154,17 +187,22 @@ class Threats {
   }
 }
 
-/** Moves toward the next goal and away from danger, and dodges if it has to. */
+/** Moves toward the next goal on a map. */
 export function crossMap(options: BotOptions) {
+  moveTowards(chooseGoal(options), options);
+}
+
+/** Moves toward a goal and away from danger, and dodges if it has to. */
+export function moveTowards(goal: Goal, options: BotOptions, eagerness = 1) {
   const { hero, time } = state;
-  const goal = chooseGoal(options);
   const distance = distanceToHero(goal) || 1;
-  const direction = distance < (goal.keepDistance ?? 0) ? -1 : 1;
+  const direction = distance < (goal.keepDistance ?? 0) ? -1 : eagerness;
 
   const threats = new Threats();
   threats.avoidEnemies(options.staysClose ? 88 : 130);
   threats.avoidMarkedGround();
   threats.avoidOrbs();
+  threats.avoidHooks();
 
   // a slow wobble keeps it from getting stuck between two pushes
   const wobbleX = 0.5 * Math.sin(time * 0.7);

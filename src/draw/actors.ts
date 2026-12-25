@@ -13,6 +13,7 @@ import type {
 import { context } from '../core/dom.ts';
 import { clamp, ISO_SCALE_X, ISO_SCALE_Y, TAU } from '../core/utils.ts';
 import { TILESETS } from '../data/tiles.ts';
+import { isHanging } from '../enemies/hauler.ts';
 import { isLitLamp } from '../enemies/lamplight.ts';
 import { currentBoss, state } from '../game/state.ts';
 import { drawPrism } from './blocks.ts';
@@ -26,6 +27,8 @@ const FROST_COLOR = '#9be8ff';
 const POSTS_PER_SIDE = 5;
 /** How much lower the Foreman stands while he is stuck in a hole. */
 const DEPTH_IN_HOLE = 62;
+/** And how much lower a Hauler is who hangs over the edge of the train. */
+const HANGING_DEPTH = 34;
 
 /** How to draw something, and how far back it stands. */
 interface Drawable {
@@ -50,6 +53,9 @@ function monsterHeight(enemy: Enemy) {
   const { leap } = enemy;
   if (enemy.isBoss && state.bossFight?.trap) {
     return -DEPTH_IN_HOLE;
+  }
+  if (isHanging(enemy)) {
+    return -HANGING_DEPTH;
   }
   if (leap) {
     const { airSeconds, height } = leap.type;

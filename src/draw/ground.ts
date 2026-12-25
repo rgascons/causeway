@@ -4,6 +4,7 @@ import type {
   MoltenStream,
   MonsterKind,
   Point,
+  Ride,
   Shrine,
   Station,
   Telegraph,
@@ -27,6 +28,15 @@ import { drawBossGround } from './boss.ts';
 import { drawDisc, strokeArc, strokeLine, traceSlice } from './shapes.ts';
 import { drawSprite, getSprite } from './sprites.ts';
 import { floorPatternOf } from './tiles.ts';
+import {
+  drawBeamShadows,
+  drawBendSigns,
+  drawCouplings,
+  drawFurnaceGlow,
+  drawTrack,
+  drawWheels,
+} from './train.ts';
+import { drawYellowWarnings } from './yellows.ts';
 import {
   isOnScreen,
   toScreen,
@@ -70,6 +80,10 @@ export function drawWarning(
 }
 
 // ---------- the path ----------
+
+/** How far below the floor each layer of the path reaches. Wagons are flat, to show their wheels. */
+const SLAB_DEPTHS = [52, 38, 18];
+const WAGON_DEPTHS = [32, 26, 11];
 
 /** Paints all of the ground in one style, widened by a margin. */
 function strokeGround(style: string | CanvasPattern, margin: number) {
@@ -119,15 +133,23 @@ function drawPath() {
   const [bottomColor, lowerColor, upperColor, rimColor] = tileset.slabColors;
   useGroundTransform();
   drawLilyPads(tileset);
-  useGroundTransform(52);
+  if (state.ride) {
+    drawTrack(state.ride);
+    drawWheels(state.ride);
+  }
+  const [bottomDepth, lowerDepth, upperDepth] = state.ride ? WAGON_DEPTHS : SLAB_DEPTHS;
+  useGroundTransform(bottomDepth);
   strokeGround(bottomColor, 16);
-  useGroundTransform(38);
+  useGroundTransform(lowerDepth);
   strokeGround(lowerColor, 4);
-  useGroundTransform(18);
+  useGroundTransform(upperDepth);
   strokeGround(upperColor, 4);
   useGroundTransform();
   strokeGround(rimColor, 4);
   strokeGround(floorPatternOf(tileset), -6);
+  if (state.ride) {
+    drawCouplings();
+  }
 }
 
 // ---------- places ----------
@@ -251,7 +273,18 @@ function drawStream(stream: MoltenStream, now: number) {
   context.globalAlpha = 1;
 }
 
+/** What the train has instead of the places of a map. */
+function drawRide(now: number, ride: Ride) {
+  drawFurnaceGlow(now);
+  drawBendSigns(now, ride);
+  drawBeamShadows(ride);
+}
+
 function drawPlaces(now: number) {
+  if (state.ride) {
+    drawRide(now, state.ride);
+    return;
+  }
   const { map } = state;
   map.streams.forEach((stream) => drawStream(stream, now));
   drawArena();
@@ -474,6 +507,7 @@ export function drawGround(now: number) {
   drawWisps(now);
   drawFire(now);
   drawLeapWarnings();
+  drawYellowWarnings();
   drawBossGround();
   drawTelegraphs();
   drawGroundEffects();

@@ -1,5 +1,11 @@
 /** Monsters: health, speed and damage, their leaps, and who guards each gate. */
-import type { EliteKind, Monster, MonsterKind, MonsterLeapType } from '../types/index.ts';
+import type {
+  EliteKind,
+  Monster,
+  MonsterKind,
+  MonsterLeapType,
+  YellowKind,
+} from '../types/index.ts';
 
 /** The boss's real numbers are in boss.ts. */
 export const MONSTERS: Record<MonsterKind, Monster> = {
@@ -11,12 +17,15 @@ export const MONSTERS: Record<MonsterKind, Monster> = {
   shieldbearer: { health: 28, speed: 58, damage: 9, radius: 19, xp: 4 },
   lampkeeper: { health: 22, speed: 84, damage: 6, radius: 14, xp: 4 },
   powderCarrier: { health: 20, speed: 92, damage: 7, radius: 15, xp: 2 },
+  // these two only exist as yellow elites, who have several times this health
+  hauler: { health: 60, speed: 62, damage: 13, radius: 24, xp: 5 },
+  twin: { health: 32, speed: 80, damage: 9, radius: 17, xp: 3 },
   boss: { health: 1, speed: 100, damage: 11, radius: 44, xp: 0 },
 };
 
 /** Leaps by the monster that does them. `elite` is for yellow elites, whatever their kind. */
 export const LEAP_TYPES: Record<
-  'runner' | 'brute' | 'digger' | 'powderCarrier' | 'elite',
+  'runner' | 'brute' | 'digger' | 'powderCarrier' | 'elite' | 'twin',
   MonsterLeapType
 > = {
   runner: {
@@ -77,6 +86,27 @@ export const LEAP_TYPES: Record<
     cooldownRange: [2.8, 4.4],
     chainWindUpSeconds: 0.34,
   },
+  /** Shorter than an elite leap, but there are two of them. */
+  twin: {
+    name: 'twin leap',
+    minDistance: 70,
+    maxDistance: 280,
+    windUpSeconds: 0.5,
+    airSeconds: 0.34,
+    landingRadius: 62,
+    height: 74,
+    damageMultiplier: 1.1,
+    cooldownRange: [0.8, 1.7],
+    chainWindUpSeconds: 0.32,
+  },
+};
+
+/** What messages call each pack. */
+export const PACK_NAMES: Record<'blue' | YellowKind, { name: string; isPlural?: boolean }> = {
+  blue: { name: 'A blue pack' },
+  brute: { name: 'A yellow elite' },
+  hauler: { name: 'A Hauler' },
+  twin: { name: 'The Twins', isPlural: true },
 };
 
 type GuardPlan = [kind: EliteKind, modifierCount: number][];

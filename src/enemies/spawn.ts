@@ -9,14 +9,15 @@ import type {
   Pack,
   PackOptions,
   Point,
+  YellowKind,
 } from '../types/index.ts';
 import { pickRandom, random, randomBetween, TAU } from '../core/utils.ts';
 import { pickModifiers, pickYellowModifiers } from '../data/modifiers.ts';
-import { MONSTERS } from '../data/monsters.ts';
+import { MONSTERS, PACK_NAMES } from '../data/monsters.ts';
 import { toScreen, viewHeight, viewWidth } from '../draw/view.ts';
 import {
-  currentAct,
   currentMapIndex,
+  currentMonsters,
   enemyDamageScale,
   enemyHealthScale,
   hasRouteEffect,
@@ -26,6 +27,7 @@ import { cellCenter } from '../world/grid.ts';
 import { keepOnGround, progressAt } from '../world/paths.ts';
 import { HORDE_MIXES } from './horde-mixes.ts';
 import { createShield } from './shield.ts';
+import { pairTwins } from './twins.ts';
 
 const MAX_MODIFIERS = 4;
 const BLUE_PACK_SIZE = 4;
@@ -39,7 +41,17 @@ const BLUE_HEALTH: Record<HordeKind, number> = {
   shieldbearer: 3.5,
   lampkeeper: 5,
   powderCarrier: 7,
+  // never blue
+  hauler: 5,
+  twin: 5,
 };
+/** Health of a yellow elite, compared to what the table of monsters says. */
+const YELLOW_HEALTH: Record<YellowKind, number> = { brute: 6, hauler: 6, twin: 6.5 };
+/** Map units per second. */
+const YELLOW_SPEED: Record<YellowKind, number> = { brute: 92, hauler: 80, twin: 116 };
+/** Size on screen. */
+const YELLOW_SCALE: Record<YellowKind, number> = { brute: 1.5, hauler: 1.45, twin: 1.4 };
+const YELLOW_XP: Record<YellowKind, number> = { brute: 28, hauler: 28, twin: 15 };
 const SPAWN_ATTEMPTS = 60;
 /** After this many attempts, any place out of sight will do. */
 const PICKY_ATTEMPTS = 45;
@@ -127,31 +139,51 @@ function packHealthScale(options: PackOptions) {
   return options.healthLevel * 1.35 * (hasRouteEffect('tough') ? 1.3 : 1);
 }
 
-/** Creates a pack of blue elites, or one yellow elite with a few grunts. */
+/** What to tell the player about a pack, such as "A Hauler hunts you". */
+export function describePack({ yellowKind = undefined, kind }: Pack, verb: string, rest: string) {
+  const { name, isPlural } = PACK_NAMES[yellowKind ?? (kind as 'blue')];
+  return `${name} ${verb}${isPlural ? '' : 's'} ${rest}`;
+}
+
+/** Creates a pack of blue elites, or a yellow elite with a few grunts. */
 export function spawnPack(kind: EliteKind, x: number, y: number, options: PackOptions = {}): Pack {
   const extraModifiers = hasRouteEffect('zeal') ? 1 : 0;
   const modifierCount = Math.min(MAX_MODIFIERS, (options.modifierCount ?? 1) + extraModifiers);
+  const { yellowElites } = HORDE_MIXES[currentMonsters()];
+  const yellowKind =
+    kind === 'yellow' ? (options.yellowKind ?? pickRandom(yellowElites)) : undefined;
   const pack: Pack = {
     kind,
+    yellowKind,
     modifiers:
-      kind === 'yellow' ? pickYellowModifiers(modifierCount) : pickModifiers(modifierCount),
+      kind === 'yellow'
+        ? pickYellowModifiers(modifierCount, yellowKind)
+        : pickModifiers(modifierCount),
     aliveCount: 0,
     gate: options.gate,
     goldMultiplier: options.goldMultiplier,
     source: packSource(options),
     dropsRareItems: kind === 'yellow' || Boolean(options.dropsRareItems),
   };
-  if (kind === 'blue') {
+  if (!yellowKind) {
     spawnBlueElites(pack, x, y, options);
+  } else if (yellowKind === 'twin') {
+    pairTwins(
+      spawnYellowElite(pack, yellowKind, x - 35, y, options),
+      spawnYellowElite(pack, yellowKind, x + 35, y, options),
+    );
+    spawnCompanions(x, y, options);
   } else {
-    spawnYellowElite(pack, x, y, options);
+    const elite = spawnYellowElite(pack, yellowKind, x, y, options);
+    elite.reinforcementCalls = 2;
+    spawnCompanions(x, y, options);
   }
   return pack;
 }
 
 function spawnBlueElites(pack: Pack, x: number, y: number, options: PackOptions) {
   const isPastTheStart = state.zone + currentMapIndex() > 0 || (options.gate?.index ?? 0) > 1;
-  const { blueElites } = HORDE_MIXES[currentAct().monsters];
+  const { blueElites } = HORDE_MIXES[currentMonsters()];
   const monster = pickRandom(blueElites(isPastTheStart));
   const lateBonus = 1 + Math.min(1, currentMapIndex()) * 0.35;
   for (let index = 0; index < BLUE_PACK_SIZE; index++) {
@@ -164,12 +196,22 @@ function spawnBlueElites(pack: Pack, x: number, y: number, options: PackOptions)
   }
 }
 
-function spawnYellowElite(pack: Pack, x: number, y: number, options: PackOptions) {
-  const elite = spawnElite(pack, 'brute', x, y, 5, 1.5, options);
-  setMaxHealth(elite, MONSTERS.brute.health * packHealthScale(options) * 6);
-  elite.xp = 28;
-  elite.speed = 92 * randomBetween(0.95, 1.05);
-  elite.reinforcementCalls = 2;
+function spawnYellowElite(
+  pack: Pack,
+  kind: YellowKind,
+  x: number,
+  y: number,
+  options: PackOptions,
+) {
+  const elite = spawnElite(pack, kind, x, y, 5, YELLOW_SCALE[kind], options);
+  setMaxHealth(elite, MONSTERS[kind].health * packHealthScale(options) * YELLOW_HEALTH[kind]);
+  elite.xp = YELLOW_XP[kind];
+  elite.speed = YELLOW_SPEED[kind] * randomBetween(0.95, 1.05);
+  return elite;
+}
+
+/** A few grunts come along with every yellow elite. */
+function spawnCompanions(x: number, y: number, options: PackOptions) {
   for (let index = 0; index < 5; index++) {
     spawnEnemy('grunt', x + randomBetween(-90, 90), y + randomBetween(-90, 90), {
       isAsleep: options.isAsleep,

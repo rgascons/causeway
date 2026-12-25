@@ -1,0 +1,306 @@
+/** The last train: its rails, wheels and engine, and the signs of bends and beams. */
+import type { Beam, Bend, Point, Ride } from '../types/index.ts';
+import { context } from '../core/dom.ts';
+import { clamp, TAU } from '../core/utils.ts';
+import { state } from '../game/state.ts';
+import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH, WAGON_GAPS } from '../world/train.ts';
+import { isSliding } from '../world/twists.ts';
+import { shadeColor } from './blocks.ts';
+import { drawDisc, drawOutlinedText, fillCircle, fillPolygon, strokeLine } from './shapes.ts';
+import {
+  toScreen,
+  useGroundTransform,
+  useScreenTransform,
+  viewHeight,
+  viewWidth,
+  zoom,
+} from './view.ts';
+
+/** How far the track lies below the floor of the wagons. */
+const TRACK_DEPTH = 84;
+const TRACK_REACH = 1500;
+const TRACK_PIECE = 100;
+const RAIL_DISTANCE = 95;
+/** How far to the side the track runs at the end of a bend. */
+const BEND_REACH = 420;
+const WHEEL_RADIUS = 21;
+/** Where the wheels of each wagon are, from its middle. */
+const WHEEL_OFFSETS = [-150, -95, 95, 150];
+const BEAM_HEIGHT = 62;
+const WARNING_COLOR = '#ff5a3d';
+
+// ---------- the track ----------
+
+/** How far the track has turned: 0 on a straight one, and up to 1 in the middle of a bend. */
+function bendStrength(bend: Bend | null) {
+  if (!bend) {
+    return 0;
+  }
+  const isComing = clamp(1 - bend.warningSeconds / 1.5, 0, 1);
+  return isComing * clamp(bend.slideSeconds / 0.6, 0, 1);
+}
+
+/** The middle of the track. Under the train it is straight, because the wagons are. */
+function trackMiddle(y: number, turn: number) {
+  const beyondTrain = Math.max(0, Math.abs(y) - TRAIN_HALF_LENGTH * 0.6) / 1000;
+  return -turn * BEND_REACH * beyondTrain ** 2;
+}
+
+/** Rails and sleepers, which rush past under the train. */
+export function drawTrack({ bend, distance }: Ride) {
+  const turn = bendStrength(bend) * (bend?.side ?? 0);
+  useGroundTransform(TRACK_DEPTH);
+  const offset = distance % TRACK_PIECE;
+  for (let y = -TRACK_REACH + offset; y < TRACK_REACH; y += TRACK_PIECE) {
+    const x = trackMiddle(y, turn);
+    strokeLine([x - 150, y], [x + 150, y], '#2a211b', 30);
+    strokeLine([x - 146, y - 3], [x + 146, y - 3], '#4a3a2d', 20);
+  }
+  for (const side of [-1, 1]) {
+    for (let y = -TRACK_REACH; y < TRACK_REACH; y += TRACK_PIECE) {
+      const from: Point = [trackMiddle(y, turn) + side * RAIL_DISTANCE, y];
+      const to: Point = [
+        trackMiddle(y + TRACK_PIECE, turn) + side * RAIL_DISTANCE,
+        y + TRACK_PIECE,
+      ];
+      strokeLine(from, to, '#11141a', 15);
+      strokeLine(from, to, '#8f9aa8', 6);
+    }
+  }
+}
+
+/** The wheels on the side that faces the viewer. */
+export function drawWheels({ distance }: Ride) {
+  useScreenTransform();
+  const ends = [-TRAIN_HALF_LENGTH, ...WAGON_GAPS, TRAIN_HALF_LENGTH];
+  const turned = distance / WHEEL_RADIUS;
+  for (let wagon = 0; wagon < ends.length - 1; wagon++) {
+    const middle = (ends[wagon] + ends[wagon + 1]) / 2;
+    for (const wheelOffset of WHEEL_OFFSETS) {
+      drawWheel(TRAIN_HALF_WIDTH - 12, middle + wheelOffset, turned);
+    }
+  }
+}
+
+function drawWheel(x: number, y: number, turned: number) {
+  const pointAt = (angle: number, reach: number) =>
+    toScreen(x, y + Math.cos(angle) * reach, Math.sin(angle) * reach - 62);
+  const circleOf = (reach: number) =>
+    Array.from({ length: 14 }, (_, index) => pointAt((index / 14) * TAU, reach));
+  fillPolygon(circleOf(WHEEL_RADIUS), '#14171d');
+  fillPolygon(circleOf(WHEEL_RADIUS - 5), '#5a6472');
+  for (const quarter of [0, 0.25]) {
+    const angle = -turned + quarter * TAU;
+    strokeLine(
+      pointAt(angle, WHEEL_RADIUS - 5),
+      pointAt(angle + Math.PI, WHEEL_RADIUS - 5),
+      '#14171d',
+      4 * zoom,
+    );
+  }
+}
+
+/** The seams where one wagon ends and the next begins. */
+export function drawCouplings() {
+  for (const y of WAGON_GAPS) {
+    strokeLine([-104, y], [104, y], '#1a1d24', 30);
+    for (const x of [-60, 0, 60]) {
+      strokeLine([x, y - 20], [x, y + 20], '#6d7785', 16);
+    }
+  }
+}
+
+// ---------- the engine ----------
+
+interface Box {
+  x: [from: number, to: number];
+  y: [from: number, to: number];
+  height: [bottom: number, top: number];
+}
+
+/** A block that stands along the track. Only three of its sides can ever be seen. */
+function drawBox(
+  { x: [left, right], y: [front, back], height: [bottom, top] }: Box,
+  color: string,
+) {
+  fillPolygon(
+    [
+      toScreen(right, front, bottom),
+      toScreen(right, back, bottom),
+      toScreen(right, back, top),
+      toScreen(right, front, top),
+    ],
+    shadeColor(color, -0.32),
+  );
+  fillPolygon(
+    [
+      toScreen(left, back, bottom),
+      toScreen(right, back, bottom),
+      toScreen(right, back, top),
+      toScreen(left, back, top),
+    ],
+    color,
+  );
+  fillPolygon(
+    [
+      toScreen(left, front, top),
+      toScreen(right, front, top),
+      toScreen(right, back, top),
+      toScreen(left, back, top),
+    ],
+    shadeColor(color, 0.22),
+  );
+}
+
+/** Pulls the train from its far end, so nobody is ever hidden behind it. */
+export function drawEngine(now: number, { distance }: Ride) {
+  useScreenTransform();
+  const back = -TRAIN_HALF_LENGTH - 34;
+  drawBox({ x: [-110, 110], y: [back - 420, back], height: [-60, -18] }, '#2b2f38');
+  drawBox({ x: [-34, 34], y: [back - 392, back - 356], height: [90, 165] }, '#3a3f4a');
+  drawBox({ x: [-72, 72], y: [back - 410, back - 120], height: [-18, 92] }, '#59443c');
+  for (const band of [330, 240]) {
+    drawBox({ x: [-75, 75], y: [back - band - 14, back - band], height: [-18, 96] }, '#c9973f');
+  }
+  drawBox({ x: [-105, 105], y: [back - 130, back], height: [-18, 120] }, '#7d352c');
+  drawBox({ x: [-118, 118], y: [back - 142, back + 10], height: [120, 134] }, '#3a2a28');
+
+  // the open door of the furnace, which flickers
+  const glow = 0.75 + 0.25 * Math.sin(now / 90);
+  const door = [
+    toScreen(-42, back, 8),
+    toScreen(42, back, 8),
+    toScreen(42, back, 74),
+    toScreen(-42, back, 74),
+  ];
+  fillPolygon(door, '#2a0f08');
+  context.globalAlpha = glow;
+  fillPolygon(door, '#ff8a2e');
+  context.globalAlpha = 1;
+  drawSmokePuffs(back - 374, distance);
+}
+
+function drawSmokePuffs(chimneyY: number, distance: number) {
+  for (let puff = 0; puff < 9; puff++) {
+    const age = ((distance / 1300 + puff / 9) % 1) * 1;
+    const [x, y] = toScreen(Math.sin(puff * 2.4) * 40 * age, chimneyY + age * 760, 175 + age * 190);
+    context.globalAlpha = 0.42 * (1 - age);
+    fillCircle(x, y, (18 + age * 52) * zoom, '#aab2c0');
+  }
+  context.globalAlpha = 1;
+}
+
+// ---------- bends ----------
+
+/** Arrows on the floor that point to where everything slides, and red light along that edge. */
+export function drawBendSigns(now: number, { bend }: Ride) {
+  if (!bend) {
+    return;
+  }
+  const { side } = bend;
+  const isMoving = isSliding(bend);
+  const blink = 0.45 + 0.35 * Math.sin(now / 70);
+  context.globalAlpha = isMoving ? 0.5 : blink;
+  const edge = side * (TRAIN_HALF_WIDTH - 12);
+  strokeLine(
+    [edge, -TRAIN_HALF_LENGTH + 60],
+    [edge, TRAIN_HALF_LENGTH - 60],
+    WARNING_COLOR,
+    isMoving ? 24 : 14,
+  );
+  context.globalAlpha = isMoving ? 0.34 : blink * 0.7;
+  const shift = isMoving ? (now / 3) % 90 : 0;
+  for (let y = -TRAIN_HALF_LENGTH + 90; y < TRAIN_HALF_LENGTH; y += 165) {
+    for (let place = -90; place <= 0; place += 90) {
+      drawArrowhead((place + shift) * side, y, side);
+    }
+  }
+  context.globalAlpha = 1;
+}
+
+function drawArrowhead(x: number, y: number, side: number) {
+  fillPolygon(
+    [
+      [x, y - 30],
+      [x + 46 * side, y],
+      [x, y + 30],
+    ],
+    '#ffd98a',
+  );
+}
+
+// ---------- beams ----------
+
+/** Where a beam is on the floor. This is what the player has to watch. */
+export function drawBeamShadows({ beams }: Ride) {
+  for (const { y, startX, endX } of beams) {
+    if (Math.abs(y) < TRAIN_HALF_LENGTH) {
+      strokeLine([startX + 8, y], [endX - 8, y], '#00000066', 34);
+      strokeLine([startX + 8, y], [endX - 8, y], `${WARNING_COLOR}cc`, 9);
+      // the place it reaches in a third of a second
+      strokeLine([startX + 8, y + 150], [endX - 8, y + 150], `${WARNING_COLOR}55`, 7);
+    }
+  }
+}
+
+function drawBeam({ y, startX, endX }: Beam) {
+  const isFromLeft = startX <= -TRAIN_HALF_WIDTH;
+  const isFromRight = endX >= TRAIN_HALF_WIDTH;
+  const left = isFromLeft ? startX - 60 : startX;
+  const right = isFromRight ? endX + 60 : endX;
+  const drawPost = (x: number) =>
+    drawBox({ x: [x - 13, x + 13], y: [y - 13, y + 13], height: [-90, BEAM_HEIGHT] }, '#6e4a2f');
+  if (isFromLeft) {
+    drawPost(left);
+  }
+  drawBox(
+    { x: [left, right], y: [y - 13, y + 13], height: [BEAM_HEIGHT - 26, BEAM_HEIGHT] },
+    '#9a683f',
+  );
+  for (let x = startX + 40; x < endX - 10; x += 80) {
+    drawBox(
+      { x: [x, x + 34], y: [y - 14, y + 14], height: [BEAM_HEIGHT - 27, BEAM_HEIGHT + 1] },
+      '#e2b23c',
+    );
+  }
+  if (isFromRight) {
+    drawPost(right);
+  }
+}
+
+/** The beams themselves, over everyone's heads. */
+export function drawBeams({ beams }: Ride) {
+  beams.forEach(drawBeam);
+}
+
+/** Points to a beam that is coming but not on screen yet, which matters most on a phone. */
+export function drawBeamAlarm(now: number, { beams }: Ride) {
+  const { hero } = state;
+  for (const beam of beams) {
+    const [x, y] = toScreen(clamp(hero.x, beam.startX, beam.endX), beam.y);
+    const isVisible = x < viewWidth - 20 && y > 90;
+    if (beam.hasPassedHero || isVisible) {
+      continue;
+    }
+    const pulse = 1 + 0.15 * Math.sin(now / 70);
+    const signX = clamp(x, 60, viewWidth - 46);
+    const signY = clamp(y, 150, viewHeight - 60);
+    fillPolygon(
+      [
+        [signX, signY - 24 * pulse],
+        [signX + 27 * pulse, signY + 20 * pulse],
+        [signX - 27 * pulse, signY + 20 * pulse],
+      ],
+      WARNING_COLOR,
+    );
+    context.font = '800 26px "Alegreya Sans",sans-serif';
+    context.textAlign = 'center';
+    drawOutlinedText('!', signX, signY + 13, '#fff', 4);
+  }
+}
+
+/** A little light around the furnace, on the floor of the first wagon. */
+export function drawFurnaceGlow(now: number) {
+  const radius = 150 + Math.sin(now / 110) * 8;
+  drawDisc(0, -TRAIN_HALF_LENGTH + 40, radius, '#ff8a2e22');
+}

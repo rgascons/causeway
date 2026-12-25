@@ -9,6 +9,8 @@ export interface BotOptions {
   /** Start at the boss, or at the camp, with a sample build. */
   startsAtBoss?: boolean;
   startsAtCamp?: boolean;
+  /** Ride the last train instead of crossing an act. */
+  ridesTrain?: boolean;
   /** Fight the boss with the busted build. */
   isBusted?: boolean;
   /** Permanent upgrades, and powers to start with. */
@@ -21,6 +23,8 @@ export interface BotOptions {
   damageForgiven?: number;
   /** Chance to dodge an attack in time. */
   dodgeChance?: number;
+  /** Chance in every tick to duck under a beam that is about to hit. */
+  duckChance?: number;
   /** Chance to notice each of the boss's warnings at all. */
   noticeChance?: number;
   /** Fight up close. */

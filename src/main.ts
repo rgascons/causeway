@@ -19,15 +19,18 @@ const MAX_FRAME_SECONDS = 0.1;
 const SECONDS_BETWEEN_HUD_UPDATES = 0.1;
 /** How quickly the camera follows the player. */
 const CAMERA_SPEED = 9;
+/** On the train it shows more of what is ahead, because that is where beams come from. */
+const LOOK_AHEAD_ON_TRAIN = 90;
 
 let previousFrameTime = 0;
 let secondsToSimulate = 0;
 let hudCooldown = 0;
 
 function followHero(deltaSeconds: number) {
+  const lookAhead = state.ride ? LOOK_AHEAD_ON_TRAIN : 0;
   const share = 1 - Math.exp(-deltaSeconds * CAMERA_SPEED);
   camera.x += (state.hero.x - camera.x) * share;
-  camera.y += (state.hero.y - camera.y) * share;
+  camera.y += (state.hero.y - lookAhead - camera.y) * share;
 }
 
 /** The game moves in ticks of a fixed length, so it plays the same on slow and fast screens. */

@@ -8,7 +8,7 @@ import { random } from '../core/utils.ts';
 import { runProgress, state } from '../game/state.ts';
 import { TUNING } from '../tuning.ts';
 import { showMessage } from '../ui/hud.ts';
-import { findSpawnPoint, spawnPack } from './spawn.ts';
+import { describePack, findSpawnPoint, spawnPack } from './spawn.ts';
 
 const SECONDS_BETWEEN_DECISIONS = 1;
 const MAX_ACTIVE_PACKS = 2;
@@ -67,8 +67,8 @@ function sendPack(kind: EliteKind, price: number) {
   state.roamingPacksLeft--;
   state.directorCredits = Math.max(0, state.directorCredits - price);
   state.secondsSincePack = 0;
-  spawnPack(kind, ...spawnPoint, { modifierCount: modifierCountFor(kind) });
+  const pack = spawnPack(kind, ...spawnPoint, { modifierCount: modifierCountFor(kind) });
   sounds[kind]();
-  showMessage(kind === 'blue' ? 'A blue pack hunts you' : 'A yellow elite hunts you');
+  showMessage(describePack(pack, 'hunt', 'you'));
   state.nextPackKind = random() < BLUE_CHANCE ? 'blue' : 'yellow';
 }

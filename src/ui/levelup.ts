@@ -45,7 +45,13 @@ export function openLevelUp() {
 /** Opens the choice of a power to begin the run with. */
 export function openStartingPick() {
   sounds.level();
-  openPowerChoice(state.level, true);
+  openPowerChoice(state.level, { title: startingPickTitle(), isStartingPick: true });
+}
+
+/** Opens the choice of a power for clearing a wave. */
+export function openBonusPick() {
+  sounds.level();
+  openPowerChoice(state.level, { title: 'Wave cleared. Choose a power' });
 }
 
 // ---------- stats ----------
@@ -160,7 +166,16 @@ function startingPickTitle() {
   return `Choose a power to start with${progress}`;
 }
 
-function openPowerChoice(level: number, isStartingPick = false) {
+interface PowerChoiceOptions {
+  title?: string;
+  /** Before the first map there is nothing to evolve or to heal yet. */
+  isStartingPick?: boolean;
+}
+
+function openPowerChoice(
+  level: number,
+  { title = `Level ${level}`, isStartingPick = false }: PowerChoiceOptions = {},
+) {
   const openedAt = performance.now();
   const { evolutions, powers } = pickPowerChoices(isStartingPick);
   const choices = [...evolutions.map((id) => `evolution:${id}`), ...powers];
@@ -209,7 +224,7 @@ function openPowerChoice(level: number, isStartingPick = false) {
   }
 
   openDialog(
-    `<h2>${isStartingPick ? startingPickTitle() : `Level ${level}`}</h2>
+    `<h2>${title}</h2>
     <div class="cards">
       ${joinHtml(evolutions, (id, index) => evolutionCardHtml(id, index + 1))}
       ${joinHtml(powers, (id, index) => powerCardHtml(id, firstPowerKey + index))}

@@ -31,6 +31,8 @@ export const MONSTER_COLORS: Record<HordeKind, string> = {
   shieldbearer: '#8f4a3a',
   lampkeeper: '#4a5a4a',
   powderCarrier: '#7a4a62',
+  hauler: '#7a5a3a',
+  twin: '#7a4a3a',
 };
 
 type SpriteKind = keyof typeof SPRITE_PAINTERS;
@@ -48,6 +50,10 @@ function crownHeight(kind: SpriteKind) {
   switch (kind) {
     case 'acolyte':
       return 46;
+    case 'hauler':
+      return 49;
+    case 'twin':
+      return 40;
     case 'brute':
       return 44;
     case 'lampkeeper':

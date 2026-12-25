@@ -4,8 +4,8 @@
  * Everything about it lives in one object, `state`. Any part of the game may read and change its
  * fields, but only `startRun` in run.ts replaces the object itself.
  */
-import type { BoonId, CurseId, Position, RunState } from '../types/index.ts';
-import { ACTS, mapIndexOf } from '../data/acts.ts';
+import type { BoonId, CurseId, HordeMixId, Position, RunState } from '../types/index.ts';
+import { ACTS, mapIndexOf, stageName } from '../data/acts.ts';
 import { BOSSES } from '../data/boss.ts';
 import { TUNING } from '../tuning.ts';
 
@@ -39,14 +39,30 @@ export function currentBoss() {
   return BOSSES[currentAct().boss];
 }
 
-/** The current map, counting from 0 and leaving out the camp. */
+/** Which monsters turn up where the player is. */
+export function currentMonsters(): HordeMixId {
+  return state.ride ? 'boarders' : currentAct().monsters;
+}
+
+/** What the player sees of where they are, such as "Map 4" or "Wave 2". */
+export function currentStageName() {
+  return state.ride ? `Wave ${state.stage + 1}` : stageName(currentAct(), state.stage);
+}
+
+/**
+ * The current map, counting from 0 and leaving out the camp. On the train, how many maps its waves
+ * so far are worth, which need not be a whole number.
+ */
 export function currentMapIndex() {
+  if (state.ride) {
+    return state.stage * TUNING.progressPerWave;
+  }
   return mapIndexOf(currentAct(), state.stage);
 }
 
 /** How far into the act the player has come, in maps: 0 at the start, 4 at the end. */
 export function runProgress() {
-  return state.bestProgress + currentMapIndex();
+  return (state.ride ? 0 : state.bestProgress) + currentMapIndex();
 }
 
 /** What enemy damage is multiplied by at this point in the run. */

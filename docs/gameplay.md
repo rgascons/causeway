@@ -127,7 +127,15 @@ Smoke, fire and bells that land right on a shieldbearer get past its shield.
 
 Whatever is about to land is marked on the ground first. The color shows what it is: red for slams, teal for the boss's bells, light blue for frost, purple for a blink, and orange for powder. The leaps of runners are only marked faintly. A leap that misses leaves the monster stuck for a moment.
 
-**Elites** come in blue packs and as single yellow ones. They have up to four modifiers: Burning, Freezing, Blinking and Leeching. Yellow elites without Blinking leap instead, several times in a row.
+**Elites** come in blue packs and as single yellow ones. They have up to four modifiers: Burning, Freezing, Blinking and Leeching. There are three kinds of yellow ones:
+
+| Yellow elite | Where               | What it does                                                                                                                                              |
+| ------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brute        | Everywhere          | Leaps several times in a row, or teleports if it has Blinking. After a miss it is stuck                                                                   |
+| The Hauler   | Mines and the train | Throws a hook along a marked lane, which follows the player until just before the throw. It pulls them in for a heavy blow. A dodge breaks free           |
+| The Twins    | The train           | Come from two sides, take turns to leap, and split their modifiers. When one falls, the other gets health back, all of the modifiers, and becomes furious |
+
+If the Hauler misses, he is helpless for a moment. Then he pulls the hook back, and drags every ordinary monster in its way into one pile.
 
 ## The Drowned Bellringer
 
@@ -152,6 +160,17 @@ His fight has three phases as well. He has three attacks:
 **Ironclads** are powder carriers in iron plates. Attacks pass right through them, and only their own blast kills them, so all that matters is where the player stands when one leaps. While the lamp burns there is always one on its way. It comes from behind him, so that its way to the player leads through the light.
 
 **The floor** gets smaller at the start of the second and third phase. The outer ring glows for three seconds and then falls, with every monster on it.
+
+## The last train
+
+A ride through waves of monsters instead of maps. So far it has four waves, and only practice has it: open the game with `?practice`. It begins at level 1 with your permanent upgrades, and has the powers, items and limit of five of act 2.
+
+- **Waves** end when every monster is gone. Each gives a power to choose and 15% of your health.
+- **Monsters** climb up at the edges, where dust shows them coming. Nobody can dig here, so there are no diggers.
+- **Bends** slide everything to the outside after a warning. Ordinary monsters fall off, and leave their XP. Elites hold on, but are hurt and stunned. The Hauler hangs from his chain for three seconds, and takes twice the damage until he is back up. The edge hurts you too, so walk against the slide.
+- **Low beams** sweep over the train from front to back. Dodge as one reaches you, or step aside if it only reaches over one half. They hit monsters as well.
+
+The waves are in [`src/data/waves.ts`](../src/data/waves.ts), and the numbers of bends and beams in [`src/world/twists.ts`](../src/world/twists.ts).
 
 ## What bosses unlock
 

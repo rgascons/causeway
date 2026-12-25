@@ -58,7 +58,7 @@ export function generateMap(isCamp: boolean, tileset: Tileset, boss?: Boss): Gam
 }
 
 /** A map with a path and nothing on it. The grid is laid later, when the obstacles are known. */
-function createEmptyMap(corners: Point[], halfWidth: number): GameMap {
+export function createEmptyMap(corners: Point[], halfWidth: number): GameMap {
   const cornerDistances = [0];
   const ground: Capsule[] = [];
   for (let segment = 0; segment < corners.length - 1; segment++) {
@@ -394,7 +394,7 @@ function placeStreams(map: GameMap, halfWidth: number, hasBoss: boolean) {
 }
 
 /** Lays a grid over the finished ground, and notes what is walkable and where the gates are. */
-function layGrid(map: GameMap) {
+export function layGrid(map: GameMap) {
   let left = Infinity;
   let right = -Infinity;
   let top = Infinity;

@@ -4,9 +4,11 @@ import { sounds } from '../core/sound.ts';
 import { hypot, random, randomBetween } from '../core/utils.ts';
 import { bossDamageMultiplier, bossHealthFloor, finishBossFight } from '../enemies/boss.ts';
 import { populateZone } from '../enemies/horde.ts';
+import { hangingMultiplier } from '../enemies/hauler.ts';
 import { lamplightMultiplier } from '../enemies/lamplight.ts';
 import { lightFuse } from '../enemies/powder.ts';
 import { isBlockedByShield, wearShield } from '../enemies/shield.ts';
+import { enrageTwinOf } from '../enemies/twins.ts';
 import { logEvent, saveRun } from '../save/log.ts';
 import { TUNING } from '../tuning.ts';
 import { showMessage, updateProgressBar } from '../ui/hud.ts';
@@ -67,7 +69,7 @@ function rollDamage(enemy: Enemy, baseDamage: number, options: HitOptions) {
       damage *= 1 + totals.reap;
     }
   }
-  damage *= lamplightMultiplier(enemy);
+  damage *= lamplightMultiplier(enemy) * hangingMultiplier(enemy);
   if (enemy.isBoss) {
     damage *= bossDamageMultiplier();
     damage = Math.min(damage, enemy.health - bossHealthFloor(enemy));
@@ -207,11 +209,22 @@ function dropGold({ x, y }: Enemy, multiplier: number) {
   spawnDrop({ kind: 'gold', amount }, x, y);
 }
 
+/** Twins share what a single yellow elite would drop. */
+function goldDropsOf(elite: EliteEnemy) {
+  if (elite.elite === 'blue') {
+    return 2;
+  }
+  return elite.kind === 'twin' ? 4 : 7;
+}
+
 function rewardElite(enemy: EliteEnemy) {
   const { pack } = enemy;
   pack.aliveCount--;
   state.eliteKills++;
-  const goldDrops = pack.kind === 'blue' ? 2 : 7;
+  if (enemy.kind === 'twin') {
+    enrageTwinOf(enemy);
+  }
+  const goldDrops = goldDropsOf(enemy);
   for (let index = 0; index < goldDrops; index++) {
     dropGold(enemy, pack.goldMultiplier ?? 1);
   }
@@ -230,6 +243,7 @@ function rewardPack(pack: Pack, lastEnemy: EliteEnemy) {
   const fightSeconds = pack.startedAt ? state.time - pack.startedAt : 0;
   logEvent('pack', {
     elite: pack.kind,
+    monster: lastEnemy.kind,
     modifiers: pack.modifiers,
     source: pack.source,
     seconds: Number(fightSeconds.toFixed(1)),

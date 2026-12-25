@@ -3,7 +3,7 @@ import type { EliteEnemy, HordeKind, Point, Station } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, hypot } from '../core/utils.ts';
 import { campStageOf, stageName } from '../data/acts.ts';
-import { LEAPING, MODIFIERS } from '../data/modifiers.ts';
+import { FURIOUS, HOOKING, LEAPING, MODIFIERS } from '../data/modifiers.ts';
 import { isBossFightActive } from '../enemies/boss.ts';
 import { currentAct, state } from '../game/state.ts';
 import { drawOutlinedText } from './shapes.ts';
@@ -20,6 +20,8 @@ const BAR_HEIGHTS: Record<HordeKind, number> = {
   shieldbearer: 58,
   lampkeeper: 66,
   powderCarrier: 48,
+  hauler: 70,
+  twin: 60,
 };
 const TAG_SPACING = 8;
 /** The player only sees the hint of a shrine or gate that is this near. */
@@ -72,10 +74,21 @@ function drawHealthBar(elite: EliteEnemy, [x, y]: Point) {
   context.fillRect(x - width / 2, y, width * clamp(elite.health / elite.maxHealth, 0, 1), 5);
 }
 
+/** How a yellow elite attacks. Those with Blinking already say so. */
+function yellowTags({ kind, modifiers, isFurious }: EliteEnemy) {
+  if (kind === 'hauler') {
+    return [HOOKING];
+  }
+  if (isFurious) {
+    return [FURIOUS];
+  }
+  return modifiers.includes('blinking') ? [] : [LEAPING];
+}
+
 function drawModifierNames(elite: EliteEnemy, [centerX, y]: Point) {
   const tags = elite.modifiers.map((id) => MODIFIERS[id]);
-  if (elite.elite === 'yellow' && !elite.modifiers.includes('blinking')) {
-    tags.unshift(LEAPING);
+  if (elite.elite === 'yellow') {
+    tags.unshift(...yellowTags(elite));
   }
   context.font = `800 14px ${FONT}`;
   const widthOf = (text: string) => context.measureText(text).width + TAG_SPACING;
@@ -156,7 +169,7 @@ function nextGoal(): Point {
 }
 
 function drawArrow() {
-  if (state.isOver || state.map.isCamp || isBossFightActive()) {
+  if (state.isOver || state.ride || state.map.isCamp || isBossFightActive()) {
     return;
   }
   const [goalX, goalY] = toScreen(...nextGoal());

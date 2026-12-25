@@ -16,12 +16,14 @@ const { updateEffects } = await import('../../src/game/effects.ts');
 const { readyEvolutions } = await import('../../src/game/evolutions.ts');
 const { createBustedBuild, createSampleBuild, startPractice } =
   await import('../../src/game/practice.ts');
+const { startRide } = await import('../../src/game/ride.ts');
 const { startRun } = await import('../../src/game/run.ts');
 const game = await import('../../src/game/state.ts');
 const { TICK_SECONDS, updateGame } = await import('../../src/game/update.ts');
 const { createEmptyBank, replaceBank } = await import('../../src/save/bank.ts');
 const { BossFighter } = await import('./boss-fight.ts');
 const { answerDialog } = await import('./menus.ts');
+const { rideTrain } = await import('./ride.ts');
 const { crossMap, walkThroughCamp } = await import('./travel.ts');
 
 export type { BotOptions };
@@ -35,7 +37,9 @@ function startBotRun(options: BotOptions) {
     upgrades: { ...options.upgrades },
     actsBeaten: options.canEvolve === false ? 0 : EVOLUTION_UNLOCK_ACT,
   });
-  if (options.isBusted) {
+  if (options.ridesTrain) {
+    startRide(options.classId);
+  } else if (options.isBusted) {
     startPractice(createBustedBuild(options.classId, options.act), true, options.act);
   } else if (options.startsAtBoss || options.startsAtCamp) {
     const build = createSampleBuild(options.startsAtBoss, options.classId, options.act);
@@ -55,7 +59,9 @@ function startBotRun(options: BotOptions) {
 function playTick(options: BotOptions, fighter: InstanceType<typeof BossFighter>) {
   const { state } = game;
   const { hero, bossFight } = state;
-  if (state.map.isCamp) {
+  if (state.ride) {
+    rideTrain(options);
+  } else if (state.map.isCamp) {
     walkThroughCamp();
   } else if (bossFight && !bossFight.isWon) {
     fighter.act(bossFight);

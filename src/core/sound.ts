@@ -78,6 +78,13 @@ export const sounds = {
   throwPickaxe: () => playTone(420, 0.1, 'triangle', 0.035, 700, 'pickaxe', 0.12),
   rods: () => playTone(1250, 0.1, 'sawtooth', 0.02, 500, 'rods', 0.25),
 
+  // the last train
+  whistle: () => {
+    playTone(620, 0.7, 'triangle', 0.06, 590, 'whistle', 0.3);
+    playTone(780, 0.7, 'triangle', 0.05, 740, 'whistle overtone', 0.3);
+  },
+  brakes: () => playTone(1700, 1.1, 'sawtooth', 0.018, 900, 'brakes', 0.5),
+
   gate: () => playTone(70, 0.7, 'sawtooth', 0.1, 140),
   /** The boss's bell: a deep tone with a high one ringing along. */
   toll: () => {
@@ -95,6 +102,7 @@ export const sounds = {
   burst: () => playTone(60, 0.25, 'sawtooth', 0.08, 150, 'burst', 0.1),
   clank: () => playTone(900, 0.07, 'square', 0.03, 620, 'clank', 0.08),
   shieldBreak: () => playMelody([880, 520, 300], 0.05, 0.16, 'square', 0.05),
+  throwHook: () => playTone(520, 0.28, 'square', 0.035, 210, 'hook', 0.1),
   fuse: () => playTone(1800, 0.6, 'sawtooth', 0.02, 2600, 'fuse', 0.2),
   blast: () => playTone(95, 0.45, 'sawtooth', 0.13, 28, 'blast', 0.08),
 

@@ -28,7 +28,7 @@ function savingText() {
     return 'Your progress is saved on this phone.';
   }
   return keepsRunLogs()
-    ? 'Your progress and a log of each run are saved on this computer.'
+    ? 'Your progress is saved on this computer.'
     : 'Your progress is saved in this browser.';
 }
 

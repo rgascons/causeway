@@ -75,6 +75,15 @@ describe('menus', () => {
 });
 
 describe('the help screen', () => {
+  test('explains evolutions only once they are unlocked', () => {
+    for (const actsBeaten of [0, 1]) {
+      startTestRun({ actsBeaten });
+      openHelpScreen(openStartScreen);
+      assert.match(dialogElement.innerHTML, /<dt>Powers/);
+      assert.equal(/evol/i.test(dialogElement.innerHTML), actsBeaten === 1);
+    }
+  });
+
   for (const [name, open, title] of [
     ['start', openStartScreen, /<h1>Causeway/],
     ['pause', openPauseScreen, /<h2>Paused/],

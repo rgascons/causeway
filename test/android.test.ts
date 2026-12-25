@@ -87,7 +87,7 @@ test('players of the app read how to play with their fingers', () => {
   assert.match(dialogElement.innerHTML, /Hold and drag/);
   assert.doesNotMatch(dialogElement.innerHTML, /WASD/);
   openHelpScreen(openStartScreen);
-  assert.match(dialogElement.innerHTML, /saved on this phone/);
+  assert.match(dialogElement.innerHTML, /saved on this device/);
   assert.match(dialogElement.innerHTML, /Dodge button/);
   assert.doesNotMatch(dialogElement.innerHTML, /WASD|browser/);
 });

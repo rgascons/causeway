@@ -27,6 +27,8 @@ export interface BotOptions {
   duckChance?: number;
   /** Chance to notice each of the boss's warnings at all. */
   noticeChance?: number;
+  /** Take next to no damage from the first boss's orbs. People dodge them far better than the bot. */
+  avoidsOrbs?: boolean;
   /** Fight up close. */
   staysClose?: boolean;
   /** Always heal when a level-up offers it. */

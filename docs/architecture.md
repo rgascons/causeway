@@ -86,4 +86,6 @@ This only works for TypeScript that disappears when its types are removed, so fe
 [`tools/fake-browser.ts`](../tools/fake-browser.ts) pretends to be a page, so the real game runs in Node. Two things build on that:
 
 - **Tests** in `test/` check the rules, maps, saves and the local server.
-- **The bot** in `tools/bot/` plays whole runs. `npm run simulate` uses it to compare balance, and the tests use it to make sure that nothing gets stuck.
+- **The bot** in `tools/bot/` plays whole runs. The tests use it to make sure that nothing gets stuck.
+
+`npm run measure` and `npm run simulate` let many bots play, to check the balance. [`tools/bot/pool.ts`](../tools/bot/pool.ts) spreads them over several processes. Each file in `tools/measure/` asks one question and prints a table. [Balance](balance.md) explains how to use them.

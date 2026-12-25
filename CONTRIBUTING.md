@@ -15,7 +15,9 @@ Open an issue. For a bug, say what you did, what happened, and what you expected
 5. Run `npm run check`. The same checks run on every pull request.
 6. Add a line to the [changelog](CHANGELOG.md) if players or contributors would notice.
 
-If balance could change, run `npm run simulate` before and after, and include both results in the pull request. Bots do not play like people, so compare the results with each other and not with your own runs.
+If balance could change, run the right `npm run measure` before and after, and include both results in the pull request. [Balance](docs/balance.md) says which one, and how to read it. Bots do not play like people, so compare the results with each other and not with your own runs.
+
+If your change goes against a [decision](docs/decisions.md), or needs a new one, say so in the pull request.
 
 ## Code style
 

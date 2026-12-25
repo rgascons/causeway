@@ -27,7 +27,7 @@ Multiply sizes by `state.totals.area`. Hurt monsters with `damageEnemy` or `expl
 3. Give it a stored name in `STORED_CLASS_NAMES` in [`src/save/bank.ts`](../src/save/bank.ts). It [can never change](saves.md).
 4. Paint it in [`src/draw/hero-painters.ts`](../src/draw/hero-painters.ts). It has to look to the right: the game mirrors it for walking to the left. Stay away from the colors of monsters, so that the player is easy to find in a crowd.
 
-Compare it with the others: `npm run simulate -- 40 '{"mine": {"classId": "..."}, "lamplighter": {}}'`.
+Compare it with the others: `npm run measure -- classes`. [Balance](balance.md) says how sure the result is.
 
 ## An item effect
 
@@ -70,9 +70,9 @@ The map tests pick up new places by themselves, and check that the player can al
 
 ## An act
 
-Describe it in [`src/data/acts.ts`](../src/data/acts.ts): its places and monsters, how many maps there are, after which one the camp comes, and how strong monsters are at its start. It opens once the boss of the act before it is defeated. Compare it with the others: `npm run simulate -- 40 '{"act 1": {}, "act 2": {"act": 2}}'`. Every map needs a row in `GATE_GUARDS` in [`src/data/monsters.ts`](../src/data/monsters.ts).
+Describe it in [`src/data/acts.ts`](../src/data/acts.ts): its places and monsters, how many maps there are, after which one the camp comes, and how strong monsters are at its start. It opens once the boss of the act before it is defeated. Compare it with the others: `npm run measure -- maps`. Every map needs a row in `GATE_GUARDS` in [`src/data/monsters.ts`](../src/data/monsters.ts).
 
-If the length changes, players reach the boss with a different build, so tune him again: `npm run simulate -- 40 '{"boss": {"startsAtBoss": true}}'`. Adjust `createSampleBuild` in [`src/game/practice.ts`](../src/game/practice.ts) first, so that practice matches a real run.
+If the length changes, players reach the boss with a different build, so tune him again: `npm run measure -- bosses`. Adjust `createSampleBuild` in [`src/game/practice.ts`](../src/game/practice.ts) first, so that practice matches a real run.
 
 ## A permanent upgrade
 

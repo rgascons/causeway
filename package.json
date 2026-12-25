@@ -18,7 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test \"test/*.test.ts\"",
-    "simulate": "node tools/simulate.ts"
+    "simulate": "node tools/simulate.ts",
+    "measure": "node tools/measure.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

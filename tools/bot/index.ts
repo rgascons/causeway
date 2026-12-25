@@ -10,6 +10,7 @@ import type { BotOptions } from './options.ts';
 
 // the game needs the fake page, so it can only be loaded after that
 await import('../../src/main.ts');
+const { BELLRINGER } = await import('../../src/data/boss.ts');
 const { EVOLUTION_UNLOCK_ACT } = await import('../../src/data/evolutions.ts');
 const { camera } = await import('../../src/draw/view.ts');
 const { updateEffects } = await import('../../src/game/effects.ts');
@@ -22,6 +23,7 @@ const game = await import('../../src/game/state.ts');
 const { TICK_SECONDS, updateGame } = await import('../../src/game/update.ts');
 const { createEmptyBank, replaceBank } = await import('../../src/save/bank.ts');
 const { BossFighter } = await import('./boss-fight.ts');
+const { LampWatcher } = await import('./lamp-watcher.ts');
 const { answerDialog } = await import('./menus.ts');
 const { rideTrain } = await import('./ride.ts');
 const { crossMap, walkThroughCamp } = await import('./travel.ts');
@@ -30,8 +32,10 @@ export type { BotOptions };
 
 /** A bot that is still playing after this long is stuck. */
 const MAX_RUN_SECONDS = 2700;
+const ORB_DAMAGE = BELLRINGER.orbDamage;
 
 function startBotRun(options: BotOptions) {
+  BELLRINGER.orbDamage = options.avoidsOrbs ? 0 : ORB_DAMAGE;
   replaceBank({
     ...createEmptyBank(),
     upgrades: { ...options.upgrades },
@@ -80,10 +84,21 @@ function playTick(options: BotOptions, fighter: InstanceType<typeof BossFighter>
   camera.y = hero.y;
 }
 
-function summarizeBossFight(fight: BossFight, time: number) {
+type Lamp = InstanceType<typeof LampWatcher>;
+
+function summarizeBossFight(fight: BossFight, time: number, lamp: Lamp) {
   return {
     isWon: fight.isWon,
+    /** 0, 1 or 2. */
+    phase: fight.phase,
     seconds: (fight.isWon ? fight.endedAt : time) - fight.startedAt,
+    /** Only the Foreman has one. */
+    lamp: {
+      secondsOut: lamp.secondsOut,
+      blastCount: lamp.blastCount,
+      fallCount: lamp.fallCount,
+      firstOutAt: lamp.firstOutAt,
+    },
   };
 }
 
@@ -92,11 +107,15 @@ export function playRun(options: BotOptions = {}) {
   startBotRun(options);
   const { state } = game;
   const fighter = new BossFighter(options);
+  const lamp = new LampWatcher();
   while (!state.isOver && state.time < MAX_RUN_SECONDS) {
     if (state.dialogActions) {
       answerDialog(options);
     } else {
       playTick(options, fighter);
+      if (state.bossFight?.boss && !state.bossFight.isWon) {
+        lamp.look(state.bossFight, state.time, TICK_SECONDS);
+      }
     }
   }
   const { record, bossFight } = state;
@@ -112,7 +131,7 @@ export function playRun(options: BotOptions = {}) {
     evolutions: record.events
       .filter(({ kind }) => kind === 'evolve')
       .map(({ picked, level }) => ({ id: String(picked), level: Number(level) })),
-    bossFight: bossFight && summarizeBossFight(bossFight, state.time),
+    bossFight: bossFight && summarizeBossFight(bossFight, state.time, lamp),
   };
 }
 

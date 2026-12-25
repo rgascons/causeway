@@ -26,6 +26,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
   - Shieldbearers block hits from the front. Get around them, or wear the shield down.
   - Lampkeepers protect every monster in their light.
   - Powder carriers leap at you and blow up where they land, which hurts monsters too. Kill one before that, and it only goes off with a small pop.
+- For contributors: `npm run measure` compares classes, maps, bosses, powers, item effects and evolutions. `docs/balance.md` explains how to read it, `docs/decisions.md` why the game is the way it is, and `CLAUDE.md` where everything is.
 
 ### Changed
 

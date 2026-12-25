@@ -9,7 +9,7 @@ import { enterStage } from '../game/run.ts';
 import { currentAct, state } from '../game/state.ts';
 import { logEvent, secondsSince } from '../save/log.ts';
 import { openDialog } from './dialog.ts';
-import { joinHtml } from './html.ts';
+import { cardKeysText, joinHtml } from './html.ts';
 
 const ROUTE_COUNT = 3;
 
@@ -90,7 +90,7 @@ export function openRouteChoice(stage: number) {
     <div class="cards">${joinHtml(routes, (route, index) => routeCardHtml(route, index + 1))}</div>
     <p>
       The curse and the boon last for that map only. You have ${Math.ceil(state.hero.health)} of
-      ${state.totals.maxHealth} health. Pick one, or press 1, 2 or 3
+      ${state.totals.maxHealth} health. ${cardKeysText(routes.length)}
     </p>`,
     actions,
   );

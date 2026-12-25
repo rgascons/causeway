@@ -1,5 +1,6 @@
 /** Pieces of HTML shared by several dialogs. */
 import type { Item, PowerId } from '../types/index.ts';
+import { isTouchScreen } from '../core/flags.ts';
 import { capitalize, keysOf } from '../core/utils.ts';
 import { describeItem, ITEM_SLOTS } from '../data/items.ts';
 import { POWERS } from '../data/powers.ts';
@@ -18,6 +19,22 @@ export function buttonHtml(action: string | number, label: string, options: Butt
   const classes = options.isSecondary ? 'button secondary' : 'button';
   const disabled = options.isDisabled ? 'disabled' : '';
   return `<button class="${classes}" data-action="${action}" ${disabled}>${label}</button>`;
+}
+
+/** The key that does the same as a button, to put after its label. Nothing on touch screens. */
+export function keyHint(key: string | number) {
+  return isTouchScreen() ? '' : ` (${key})`;
+}
+
+/** Says which keys choose a card. Nothing on touch screens, where tapping one speaks for itself. */
+export function cardKeysText(cardCount: number) {
+  return isTouchScreen() ? '' : `Click one, or press 1 to ${cardCount}.`;
+}
+
+/** A paragraph of the texts that are not empty, or nothing at all. */
+export function paragraphHtml(...texts: string[]) {
+  const text = texts.filter(Boolean).join(' ');
+  return text && `<p>${text}</p>`;
 }
 
 /** One HTML string for a whole list. */

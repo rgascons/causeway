@@ -15,7 +15,7 @@ import { bank } from '../save/bank.ts';
 import { keepsRunLogs } from '../save/store.ts';
 import { openNewRun } from './acts.ts';
 import { openDialog } from './dialog.ts';
-import { buttonHtml, itemCardHtml, joinHtml } from './html.ts';
+import { buttonHtml, itemCardHtml, joinHtml, keyHint } from './html.ts';
 import { openUpgradeScreen } from './upgrades.ts';
 
 const TITLES: Record<RunResult, string> = {
@@ -144,7 +144,7 @@ function keepItemHtml(items: Item[]) {
   }
   const cardHtml = (item: Item, index: number) => {
     const isChosen = item === bank.keptItem;
-    const caption = isChosen ? 'Kept for your next run' : `Keep (${index + 1})`;
+    const caption = isChosen ? 'Kept for your next run' : `Keep${keyHint(index + 1)}`;
     return itemCardHtml(item, caption, { action: index + 1, isChosen });
   };
   return `
@@ -184,8 +184,8 @@ export function openResultScreen(
     ${keepItemHtml(items)}
     ${factsHtml(goldKept)}
     ${showsTuning ? tuningHtml() : ''}
-    ${buttonHtml('u', 'Spend gold (U)')}
-    ${buttonHtml('r', 'New run (R)', { isSecondary: true })}`,
+    ${buttonHtml('u', `Spend gold${keyHint('U')}`)}
+    ${buttonHtml('r', `New run${keyHint('R')}`, { isSecondary: true })}`,
     actions,
   );
   if (keepsRunLogs() && showsTuning) {

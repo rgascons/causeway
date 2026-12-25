@@ -15,6 +15,7 @@ import {
   buttonHtml,
   itemCardHtml,
   joinHtml,
+  keyHint,
   powerCardContentHtml,
   powerLimitText,
 } from './html.ts';
@@ -89,7 +90,7 @@ function rerollOffers() {
 }
 
 function offerCardHtml(offer: PowerOffer, key: number) {
-  const price = state.hasBoughtPower ? '' : `${priceOf(offer)} gold (${key})`;
+  const price = state.hasBoughtPower ? '' : `${priceOf(offer)} gold${keyHint(key)}`;
   return `
     <button class="card" data-action="${key}" ${canBuy(offer) ? '' : 'disabled'}>
       ${powerCardContentHtml(offer.power, offer.isSold ? 'Sold' : undefined)}
@@ -126,7 +127,7 @@ export function openShop() {
     : 'You can buy one power per visit.';
   const gambleButtonHtml = (slot: SlotId, index: number) => {
     const key = FIRST_GAMBLE_KEY + index;
-    const label = `${capitalize(slot)}, ${gamblePrice} gold (${key})`;
+    const label = `${capitalize(slot)}, ${gamblePrice} gold${keyHint(key)}`;
     return buttonHtml(key, label, { isSecondary: true, isDisabled: !canGamble });
   };
   openDialog(
@@ -139,11 +140,11 @@ export function openShop() {
     <h3>Gamble: an unknown item, 3 in 10 are yellow</h3>
     <div class="button-row">${joinHtml(slots, gambleButtonHtml)}</div>
     <div class="button-row">
-      ${buttonHtml('r', `New powers, ${TUNING.rerollPrice} gold (R)`, {
+      ${buttonHtml('r', `New powers, ${TUNING.rerollPrice} gold${keyHint('R')}`, {
         isSecondary: true,
         isDisabled: !canReroll(),
       })}
-      ${buttonHtml('x', 'Leave (X)')}
+      ${buttonHtml('x', `Leave${keyHint('X')}`)}
     </div>`,
     actions,
   );
@@ -154,7 +155,7 @@ function openGambleResult(item: Item) {
   openDialog(
     `<h2>You won</h2>
     <div class="cards single-card">${itemCardHtml(item, 'Equipped')}</div>
-    ${buttonHtml('g', 'Back to the store (Enter)')}`,
+    ${buttonHtml('g', `Back to the store${keyHint('Enter')}`)}`,
     { g: openShop, x: openShop, p: openShop },
   );
 }

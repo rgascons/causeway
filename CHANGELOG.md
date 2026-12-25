@@ -15,7 +15,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 - In act 2 you can carry five powers. Once you do, level-ups and the store only offer those. Until you have a pair that can evolve, one of the choices always makes one.
 - The Foreman, the boss of the mines. He drills up out of the floor and leaves holes, charges, and calls down rocks, and the arena gets smaller with every phase. While his lamp burns, hardly anything hurts him. Let an ironclad blow up in its light to put it out, or lure his charge over one of his own holes. Ironclads are powder carriers in iron plates: only their own blast can kill them.
 - A dodge carries you over a hole.
-- On a website, progress is saved in the player's browser. The start screen says where progress goes, and visitors no longer read about logs of their runs or `npm start`.
+- On a website, progress is saved in the player's browser. The help screen says where progress goes, and visitors no longer read about logs of their runs or `npm start`.
 - Practice has buttons to fight the Foreman, and every class can be played there without buying it.
 - Four monsters that only live in the mines:
   - Diggers tunnel towards you, where nothing can hit them, and burst out of the ground.
@@ -25,6 +25,10 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 
 ### Changed
 
+- The start screen is short: only the controls and the buttons. The rules are behind a "How to play" button, there and on the pause screen.
+- On touch screens, menus no longer mention keys, and the start screen explains the touch controls.
+- The pause button is much bigger on touch screens.
+- A closed gate says how to open it when you come near.
 - Gold can no longer be saved up. What you have not spent when a new run begins is lost, and the game warns you before that.
 - Practice earns no gold anymore, for the same reason.
 - Permanent upgrades are final. The refund is gone, because it was a way to save up gold after all.

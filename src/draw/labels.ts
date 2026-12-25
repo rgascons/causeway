@@ -22,8 +22,8 @@ const BAR_HEIGHTS: Record<HordeKind, number> = {
   powderCarrier: 48,
 };
 const TAG_SPACING = 8;
-/** The player only sees the hint of a shrine that is this near. */
-const SHRINE_HINT_DISTANCE = 230;
+/** The player only sees the hint of a shrine or gate that is this near. */
+const HINT_DISTANCE = 230;
 
 function drawLabel(text: string, [x, y]: Point) {
   context.font = `700 16px ${FONT}`;
@@ -127,10 +127,16 @@ function drawHints() {
     drawLabel(`To ${nextStage}`, toScreen(...map.exit, 50));
   }
   const shrine = map.shrines.find(
-    ({ x, y, isUsed }) => !isUsed && hypot(x - hero.x, y - hero.y) < SHRINE_HINT_DISTANCE,
+    ({ x, y, isUsed }) => !isUsed && hypot(x - hero.x, y - hero.y) < HINT_DISTANCE,
   );
   if (shrine) {
     drawLabel('Stand here to call an elite', toScreen(shrine.x, shrine.y, 70));
+  }
+  const gate = map.gates.find(
+    ({ x, y, isOpen }) => !isOpen && hypot(x - hero.x, y - hero.y) < HINT_DISTANCE,
+  );
+  if (gate) {
+    drawLabel('Kill the elites to open', toScreen(gate.x, gate.y, 100));
   }
 }
 

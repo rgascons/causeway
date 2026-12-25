@@ -209,18 +209,39 @@ button:disabled {
   outline: 2px solid var(--ink);
 }
 
-/* without a keyboard this is the only way to pause, so it has to be easy to hit while running */
+/* On touch screens it is an icon beside the time, so that it takes no row of its own. */
 @media (pointer: coarse) {
+  #top-right {
+    display: flex;
+    gap: 12px;
+  }
+
   #pause-button {
-    min-width: 92px;
-    min-height: 56px;
-    margin-top: 6px;
-    padding: 0 18px;
-    border: 3px solid var(--ink);
-    border-radius: 12px;
-    background: #0a1d1da0;
-    font-size: 19px;
-    font-weight: 800;
+    position: relative;
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 10px;
+    background: #0a1d1d80;
+    font-size: 0;
+  }
+
+  /* the two bars */
+  #pause-button::before {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 17px;
+    margin: auto;
+    border: solid var(--ink);
+    border-width: 0 5px;
+  }
+
+  /* reacts to fingers that land beside the icon */
+  #pause-button::after {
+    content: '';
+    position: absolute;
+    inset: -10px -16px -16px -12px;
   }
 }
 

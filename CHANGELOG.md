@@ -27,7 +27,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 
 - The start screen is short: only the controls and the buttons. The rules are behind a "How to play" button, there and on the pause screen.
 - On touch screens, menus no longer mention keys, and the start screen explains the touch controls.
-- The pause button is much bigger on touch screens.
+- On touch screens the pause button is an icon beside the time. It is easier to hit, and takes less room.
 - A closed gate says how to open it when you come near.
 - Gold can no longer be saved up. What you have not spent when a new run begins is lost, and the game warns you before that.
 - Practice earns no gold anymore, for the same reason.

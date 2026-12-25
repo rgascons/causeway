@@ -24,11 +24,8 @@ function savingText() {
   if (!store) {
     return '';
   }
-  if (isAndroidApp()) {
-    return 'Your progress is saved on this phone.';
-  }
-  return keepsRunLogs()
-    ? 'Your progress is saved on this computer.'
+  return isAndroidApp() || keepsRunLogs()
+    ? 'Your progress is saved on this device.'
     : 'Your progress is saved in this browser.';
 }
 

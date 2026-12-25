@@ -8,18 +8,25 @@ import { HORDE_MIXES } from '../src/enemies/horde-mixes.ts';
 import { spawnEnemy, spawnPack } from '../src/enemies/spawn.ts';
 import { startDodge } from '../src/game/dodge.ts';
 import { startRide } from '../src/game/ride.ts';
+import { enterStage } from '../src/game/run.ts';
 import * as game from '../src/game/state.ts';
 import { TICK_SECONDS, updateGame } from '../src/game/update.ts';
 import type { EliteEnemy, RunState, YellowKind } from '../src/types/index.ts';
+import { refreshWalkable } from '../src/world/map.ts';
 import { startBend } from '../src/world/twists.ts';
 
 /** A quiet run in the mines, with only the player on the first piece of its path. */
 function startInMines() {
   const run = startTestRun({ act: 2 });
+  enterStage(0, { tile: 'mine' });
+  run.dialogActions = null;
+  run.startingPicks = 0;
+  run.enemies = [];
   run.powers = {};
   run.reserves = 0;
   run.roamingPacksLeft = 0;
   run.map.obstacles = [];
+  refreshWalkable(run.map, run.hero, 700); // the grid still remembers them
   run.totals.regeneration = 0;
   run.hero.health = 1000; // enough for whole fights
   return run;

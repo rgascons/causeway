@@ -150,7 +150,7 @@ describe('a bend', () => {
   test('hurts elites instead of throwing them off', () => {
     const run = startTestRide();
     run.hero.x = -100;
-    spawnPack('yellow', 130, 0);
+    spawnPack('yellow', 130, 0, { yellowKind: 'brute' }); // a Hauler would hang on
     const elite = run.enemies.find((enemy) => enemy.elite)!;
     run.enemies = [elite];
     elite.stunSeconds = 10;
@@ -214,7 +214,7 @@ describe('a low beam', () => {
   test('fells ordinary monsters, but not elites', () => {
     const run = startTestRide();
     run.hero.x = 80;
-    spawnPack('yellow', -60, -300);
+    spawnPack('yellow', -60, -300, { yellowKind: 'brute' });
     const elite = run.enemies.find((enemy) => enemy.elite)!;
     const grunt = spawnEnemy('grunt', -60, -400);
     run.enemies = [elite, grunt];

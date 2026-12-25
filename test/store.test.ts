@@ -5,6 +5,7 @@ import { afterEach, describe, test, type TestContext } from 'node:test';
 import { openBrowserStore } from '../src/save/browser-store.ts';
 import { saveRun } from '../src/save/log.ts';
 import * as storeModule from '../src/save/store.ts';
+import { openHelpScreen } from '../src/ui/help.ts';
 import { openStartScreen } from '../src/ui/start.ts';
 import { dialogElement } from '../src/ui/dialog.ts';
 
@@ -123,11 +124,11 @@ describe('the game saves', () => {
   });
 });
 
-test('visitors read where their progress goes, and nothing about logs or npm', async (context) => {
+test('visitors can read where their progress goes, and nothing about logs or npm', async (context) => {
   const { storage, items } = createStorage();
   startTestRun().time = 100;
   await connectFrom(context, { hostname: 'example.com', storage });
-  openStartScreen();
+  openHelpScreen(openStartScreen);
   assert.match(dialogElement.innerHTML, /saved in this browser/);
   assert.doesNotMatch(dialogElement.innerHTML, /npm|log of|recorded|does not let/);
   assert.equal(await saveRun(), false);

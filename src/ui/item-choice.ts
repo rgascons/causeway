@@ -4,7 +4,7 @@ import { equipItem } from '../game/loot.ts';
 import { state } from '../game/state.ts';
 import { logEvent, summarizeItem } from '../save/log.ts';
 import { openDialog } from './dialog.ts';
-import { buttonHtml, itemCardHtml } from './html.ts';
+import { buttonHtml, itemCardHtml, keyHint } from './html.ts';
 
 const SALVAGE_GOLD = { blue: 12, yellow: 25 };
 
@@ -31,8 +31,8 @@ export function openItemChoice(item: Item, onDone: () => void = () => {}) {
   openDialog(
     `<h2>New ${item.slot}</h2>
     <div class="cards">${itemCardHtml(wornItem, 'Wearing')}${itemCardHtml(item, 'Found')}</div>
-    ${buttonHtml('e', 'Equip (E)')}
-    ${buttonHtml('q', `Salvage for ${salvageGold} gold (Q)`, { isSecondary: true })}`,
+    ${buttonHtml('e', `Equip${keyHint('E')}`)}
+    ${buttonHtml('q', `Salvage for ${salvageGold} gold${keyHint('Q')}`, { isSecondary: true })}`,
     { e: equip, q: salvage },
   );
 }

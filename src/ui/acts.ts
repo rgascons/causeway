@@ -9,7 +9,7 @@ import { state } from '../game/state.ts';
 import { bank, isActUnlocked } from '../save/bank.ts';
 import { openClassChoice } from './classes.ts';
 import { openDialog } from './dialog.ts';
-import { buttonHtml, joinHtml } from './html.ts';
+import { buttonHtml, joinHtml, keyHint } from './html.ts';
 import { openStartScreen } from './start.ts';
 
 /** Suggested the next time. At first that is the newest act the player has. */
@@ -55,8 +55,8 @@ function openActChoice() {
     <div class="cards">${joinHtml(ACTS, (act, index) => actCardHtml(act, index + 1))}</div>
     <p>Every run crosses one act, and starts again at level 1.</p>
     ${bank.keptItem ? keptItemHtml(bank.keptItem) : ''}
-    ${buttonHtml('g', `${ACTS[suggestedAct - 1].name} (Enter)`)}
-    ${buttonHtml('x', 'Back (X)', { isSecondary: true })}`,
+    ${buttonHtml('g', `${ACTS[suggestedAct - 1].name}${keyHint('Enter')}`)}
+    ${buttonHtml('x', `Back${keyHint('X')}`, { isSecondary: true })}`,
     actions,
   );
   state.openScreen = 'acts';

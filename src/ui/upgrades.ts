@@ -15,7 +15,7 @@ import {
 import { hasLookedForStore, store } from '../save/store.ts';
 import { openNewRun } from './acts.ts';
 import { acceptInputAfter, openDialog } from './dialog.ts';
-import { buttonHtml, joinHtml } from './html.ts';
+import { buttonHtml, joinHtml, keyHint } from './html.ts';
 import { openStartScreen } from './start.ts';
 
 /** Shorter than usual, so several ranks can be bought quickly. */
@@ -51,7 +51,7 @@ function keyFor(index: number) {
 function upgradeCardHtml(id: UpgradeId, key: string, canBuy: boolean) {
   const { name, description, maxRank } = UPGRADES[id];
   const rank = bank.upgrades[id] ?? 0;
-  const price = rank < maxRank ? `${nextRankPrice(id)} gold (${key})` : 'Complete';
+  const price = rank < maxRank ? `${nextRankPrice(id)} gold${keyHint(key)}` : 'Complete';
   const pips = '<i class="full"></i>'.repeat(rank) + '<i></i>'.repeat(maxRank - rank);
   return `
     <button class="card" data-action="${key}" ${canBuy ? '' : 'disabled'}>
@@ -81,8 +81,8 @@ export function openUpgradeScreen() {
     <div class="cards upgrade-cards">
       ${joinHtml(upgradeIds, (id, index) => upgradeCardHtml(id, keyFor(index), canBuyUpgrade(id)))}
     </div>
-    ${buttonHtml('g', 'Start a run (Enter)')}
-    ${buttonHtml('x', 'Back (X)', { isSecondary: true })}`,
+    ${buttonHtml('g', `Start a run${keyHint('Enter')}`)}
+    ${buttonHtml('x', `Back${keyHint('X')}`, { isSecondary: true })}`,
     actions,
   );
   acceptInputAfter(INPUT_DELAY_MILLISECONDS);

@@ -19,7 +19,7 @@ import {
   unlockClass,
 } from '../save/bank.ts';
 import { openDialog } from './dialog.ts';
-import { buttonHtml, joinHtml } from './html.ts';
+import { buttonHtml, cardKeysText, joinHtml, keyHint, paragraphHtml } from './html.ts';
 import { openStartScreen } from './start.ts';
 import { bankStatusText, openUpgradeScreen } from './upgrades.ts';
 
@@ -55,7 +55,7 @@ function classCardHtml(id: ClassId, key: number) {
       <span>${description}</span>
       <div class="starting-power">${POWERS[startingPower].icon} ${POWERS[startingPower].name}</div>
       ${evolution ? `<em class="hint">With ${POWERS[evolution.otherPower].name}: ${evolution.name}</em>` : ''}
-      ${isLocked ? `<b class="cost">Unlock for ${price} gold (${key})</b>` : ''}
+      ${isLocked ? `<b class="cost">Unlock for ${price} gold${keyHint(key)}</b>` : ''}
     </button>`;
 }
 
@@ -83,7 +83,7 @@ function unspentGoldHtml() {
   return `
     <div class="warning">
       <span><b class="gold">You still have ${bank.gold} gold to spend.</b> It is lost when the run begins.</span>
-      ${buttonHtml('u', 'Spend it (U)')}
+      ${buttonHtml('u', `Spend it${keyHint('U')}`)}
     </div>`;
 }
 
@@ -121,12 +121,13 @@ export function refreshClassChoice() {
     <div class="cards class-cards ${areAllHere ? 'is-crowded' : ''}">
       ${joinHtml(classIds, (id, index) => classCardHtml(id, index + 1))}
     </div>
-    <p>
-      Click one, or press 1 to ${classIds.length}. ${isPractice ? 'In practice you can play them all.' : 'Unlocked classes are yours for good.'}
-      ${areAllHere ? '' : othersText()}
-    </p>
-    ${buttonHtml('g', `${CLASSES[suggestedClass].name} (Enter)`)}
-    ${buttonHtml('x', 'Back (X)', { isSecondary: true })}`,
+    ${paragraphHtml(
+      cardKeysText(classIds.length),
+      isPractice ? 'In practice you can play them all.' : '',
+      areAllHere ? '' : othersText(),
+    )}
+    ${buttonHtml('g', `${CLASSES[suggestedClass].name}${keyHint('Enter')}`)}
+    ${buttonHtml('x', `Back${keyHint('X')}`, { isSecondary: true })}`,
     actions,
   );
   state.openScreen = 'classes';

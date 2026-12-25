@@ -9,6 +9,7 @@ import { setStore } from '../src/save/store.ts';
 import { openBrowserStore } from '../src/save/browser-store.ts';
 import { openNewRun } from '../src/ui/acts.ts';
 import { acceptInputAfter, dialogElement, openDialog } from '../src/ui/dialog.ts';
+import { openHelpScreen } from '../src/ui/help.ts';
 import { openStartScreen } from '../src/ui/start.ts';
 
 const activitySource = readFileSync(
@@ -83,7 +84,10 @@ test('players of the app read how to play with their fingers', () => {
   });
   setStore(openBrowserStore(() => ({ setItem() {}, removeItem() {} }) as unknown as Storage));
   openStartScreen();
+  assert.match(dialogElement.innerHTML, /Hold and drag/);
+  assert.doesNotMatch(dialogElement.innerHTML, /WASD/);
+  openHelpScreen(openStartScreen);
   assert.match(dialogElement.innerHTML, /saved on this phone/);
-  assert.match(dialogElement.innerHTML, /round button/);
+  assert.match(dialogElement.innerHTML, /Dodge button/);
   assert.doesNotMatch(dialogElement.innerHTML, /WASD|browser/);
 });

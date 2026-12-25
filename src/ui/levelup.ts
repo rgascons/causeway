@@ -14,7 +14,13 @@ import { recalculateTotals } from '../game/totals.ts';
 import { logEvent, secondsSince } from '../save/log.ts';
 import { TUNING } from '../tuning.ts';
 import { openDialog } from './dialog.ts';
-import { joinHtml, powerCardContentHtml, powerLimitText } from './html.ts';
+import {
+  cardKeysText,
+  joinHtml,
+  paragraphHtml,
+  powerCardContentHtml,
+  powerLimitText,
+} from './html.ts';
 import { updateLoadoutBar } from './hud.ts';
 
 const CHOICE_COUNT = 3;
@@ -101,7 +107,7 @@ function openStatChoice(level: number) {
     <div class="cards stat-cards">
       ${joinHtml(choices, (id, index) => statCardHtml(id, index + 1))}
     </div>
-    <p>Pick a stat, or press 1, 2 or 3</p>`,
+    ${paragraphHtml(cardKeysText(choices.length))}`,
     actions,
   );
   state.choices = choices;
@@ -209,7 +215,7 @@ function openPowerChoice(level: number, isStartingPick = false) {
       ${joinHtml(powers, (id, index) => powerCardHtml(id, firstPowerKey + index))}
     </div>
     ${canHeal ? healCardHtml(healAmount) : ''}
-    <p>${powerLimitText()} Click one, or press ${canHeal ? '1 to 4' : '1, 2 or 3'}</p>`,
+    ${paragraphHtml(powerLimitText(), cardKeysText(canHeal ? Number(HEAL_KEY) : choices.length))}`,
     actions,
   );
   state.choices = choices;

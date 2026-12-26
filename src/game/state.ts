@@ -55,7 +55,7 @@ export function currentStageName() {
  */
 export function currentMapIndex() {
   if (state.ride) {
-    return state.stage * TUNING.progressPerWave;
+    return TUNING.waveProgress(state.stage);
   }
   return mapIndexOf(currentAct(), state.stage);
 }

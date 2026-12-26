@@ -24,6 +24,7 @@ import { smokeRadius } from '../game/powers.ts';
 import { state } from '../game/state.ts';
 import { SHRINE_CHARGE_SECONDS, SHRINE_RADIUS } from '../world/goals.ts';
 import { streamState } from '../world/streams.ts';
+import { drawLandings, drawRival, drawStation as drawStationPlatform } from './beside-train.ts';
 import { drawBossGround } from './boss.ts';
 import { drawDisc, strokeArc, strokeLine, traceSlice } from './shapes.ts';
 import { drawSprite, getSprite } from './sprites.ts';
@@ -129,12 +130,14 @@ function drawLilyPads({ lilyPadColors, isUnderground }: Tileset) {
 }
 
 /** The path is a thick slab: three layers from the bottom up, a rim, and the floor. */
-function drawPath() {
+function drawPath(now: number) {
   const tileset = TILESETS[state.route.tile];
   const [bottomColor, lowerColor, upperColor, rimColor] = tileset.slabColors;
   useGroundTransform();
   drawLilyPads(tileset);
   if (state.ride) {
+    drawRival(now, state.ride);
+    drawStationPlatform(now, state.ride);
     drawTrack(state.ride);
     drawWheels(state.ride);
   }
@@ -279,6 +282,7 @@ function drawRide(now: number, ride: Ride) {
   drawFurnaceGlow(now);
   drawBendSigns(now, ride);
   drawBeamShadows(ride);
+  drawLandings(ride);
   drawMagnet(ride);
 }
 
@@ -501,7 +505,7 @@ function drawDodgeGhosts() {
 
 /** Draws the floor and everything on it, in ground coordinates. */
 export function drawGround(now: number) {
-  drawPath();
+  drawPath(now);
   drawPlaces(now);
   drawLamplight(now);
   drawLantern(now);

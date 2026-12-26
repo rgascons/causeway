@@ -164,6 +164,7 @@ export function spawnPack(kind: EliteKind, x: number, y: number, options: PackOp
     goldMultiplier: options.goldMultiplier,
     source: packSource(options),
     dropsRareItems: kind === 'yellow' || Boolean(options.dropsRareItems),
+    alwaysDropsItem: options.alwaysDropsItem,
   };
   if (!yellowKind) {
     spawnBlueElites(pack, x, y, options);

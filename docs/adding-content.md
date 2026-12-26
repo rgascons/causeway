@@ -100,6 +100,6 @@ The upgrade screen has keys for ten upgrades, which are all in use. An eleventh 
 
 ## A wave of the last train
 
-Add it to `WAVES` in [`src/data/waves.ts`](../src/data/waves.ts). Its place in the list decides how strong its monsters are: each wave counts as `progressPerWave` maps, in [`src/tuning.ts`](../src/tuning.ts). To check the balance, let bots ride: `npm run simulate -- 40 '{"train": {"ridesTrain": true, "dodgeChance": 0.7}}'`.
+Add it to `WAVES` in [`src/data/waves.ts`](../src/data/waves.ts). Its place in the list decides how strong its monsters are: see `waveProgress` in [`src/tuning.ts`](../src/tuning.ts). To check the balance, let bots ride: `npm run simulate -- 40 '{"train": {"ridesTrain": true, "dodgeChance": 0.7}}'`.
 
-For a new kind of twist, add its name to `TwistId` in [`src/types/ride.ts`](../src/types/ride.ts), write what it does in [`src/world/twists.ts`](../src/world/twists.ts), start it in `sendTwists` in [`src/game/ride.ts`](../src/game/ride.ts), and draw it in [`src/draw/train.ts`](../src/draw/train.ts).
+For a new kind of twist, add its name to `TwistId` in [`src/types/ride.ts`](../src/types/ride.ts), write what it does in [`src/world/twists.ts`](../src/world/twists.ts), start it in `sendTwists` in [`src/game/ride.ts`](../src/game/ride.ts), and draw it in [`src/draw/train.ts`](../src/draw/train.ts) or [`src/draw/beside-train.ts`](../src/draw/beside-train.ts). `canStart` in `ride.ts` says what it cannot be combined with. Twists strictly take turns, so one that is never allowed to start would hold up the wave.

@@ -17,7 +17,7 @@ const { updateEffects } = await import('../../src/game/effects.ts');
 const { readyEvolutions } = await import('../../src/game/evolutions.ts');
 const { createBustedBuild, createSampleBuild, startPractice } =
   await import('../../src/game/practice.ts');
-const { startRide } = await import('../../src/game/ride.ts');
+const { startRide, startRideAtStation } = await import('../../src/game/ride.ts');
 const { startRun } = await import('../../src/game/run.ts');
 const game = await import('../../src/game/state.ts');
 const { TICK_SECONDS, updateGame } = await import('../../src/game/update.ts');
@@ -42,7 +42,11 @@ function startBotRun(options: BotOptions) {
     actsBeaten: options.canEvolve === false ? 0 : EVOLUTION_UNLOCK_ACT,
   });
   if (options.ridesTrain) {
-    startRide(options.classId);
+    if (options.startsAtStation) {
+      startRideAtStation(options.classId);
+    } else {
+      startRide(options.classId);
+    }
   } else if (options.isBusted) {
     startPractice(createBustedBuild(options.classId, options.act), true, options.act);
   } else if (options.startsAtBoss || options.startsAtCamp) {

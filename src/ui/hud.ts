@@ -83,7 +83,8 @@ function gateMarkerHtml(gate: Gate) {
 function waveMarkersHtml() {
   return joinHtml(
     WAVES.slice(1),
-    (_, index) => `<span style="left:${toPercent((index + 1) / WAVES.length)}"></span>`,
+    (_, index) =>
+      `<span class="${WAVES[index].endsAtStation ? 'station' : ''}" style="left:${toPercent((index + 1) / WAVES.length)}"></span>`,
   );
 }
 

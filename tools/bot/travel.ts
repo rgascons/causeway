@@ -125,6 +125,10 @@ class Threats {
         this.avoid({ x, y }, stream.radius + 45, 3);
       }
     }
+    for (const jumper of state.ride?.jumpers ?? []) {
+      this.avoid(jumper, jumper.radius + 30, 4);
+      this.checkImpact(jumper, jumper.radius, jumper.secondsLeft);
+    }
     for (const telegraph of state.telegraphs) {
       this.avoid(telegraph, telegraph.radius + 30, 4);
       this.checkImpact(telegraph, telegraph.radius, telegraph.secondsLeft);

@@ -7,6 +7,7 @@ import { pickRandom, random, randomBetween } from '../core/utils.ts';
 import { TILESETS } from '../data/tiles.ts';
 import { state } from '../game/state.ts';
 import { createEmptyMap, layGrid } from './map.ts';
+import { moveTunnel } from './tunnel.ts';
 
 /** Map units per second. Beams come closer at this speed, so it is also how hard they are. */
 export const TRAIN_SPEED = 460;
@@ -55,8 +56,12 @@ function createWagons(): Capsule[] {
 function placeScenery(y: number): Decoration {
   const isTall = random() < TALL_SHARE;
   const isBehind = random() < 0.5;
-  const nearest = isTall && !isBehind ? 420 : 240;
-  const distance = randomBetween(nearest, 900);
+  let nearest = 240;
+  if (isTall) {
+    // on the far side it only has to leave room for the second train
+    nearest = isBehind ? 560 : 420;
+  }
+  const distance = randomBetween(nearest, 1000);
   const kind: SceneryKind | 'pad' = isTall ? pickRandom(TILESETS.train.sceneryKinds) : 'pad';
   return { x: isBehind ? -distance : distance, y, kind, scale: randomBetween(0.7, 1.4) };
 }
@@ -81,8 +86,9 @@ export function createTrainMap(): GameMap {
 /** Lets the world rush past. */
 export function moveScenery(deltaSeconds: number) {
   const { map, ride } = state;
-  const step = TRAIN_SPEED * deltaSeconds;
+  const step = TRAIN_SPEED * ride!.speedShare * deltaSeconds;
   ride!.distance += step;
+  moveTunnel(ride!, step);
   map.decorations.forEach((decoration, index) => {
     decoration.y += step;
     if (decoration.y > SCENERY_REACH) {

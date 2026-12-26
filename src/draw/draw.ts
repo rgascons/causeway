@@ -7,6 +7,8 @@ import { state } from '../game/state.ts';
 import { pointerStick } from '../input.ts';
 import { drawActors } from './actors.ts';
 import { drawAir, drawNight } from './air.ts';
+import { drawArches, drawJumpers } from './beside-train.ts';
+import { drawDarkness } from './darkness.ts';
 import { drawGround } from './ground.ts';
 import { drawLabels } from './labels.ts';
 import { fillCircle } from './shapes.ts';
@@ -93,10 +95,15 @@ export function draw(now: number) {
   }
   drawActors(now);
   if (state.ride) {
+    drawJumpers(state.ride);
     drawBeams(state.ride);
+    drawArches(state.ride);
   }
   drawAir(now);
   drawNight();
+  if (state.ride) {
+    drawDarkness(state.ride);
+  }
   drawLabels();
   if (state.ride) {
     drawBeamAlarm(now, state.ride);

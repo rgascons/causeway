@@ -239,7 +239,8 @@ function rewardElite(enemy: EliteEnemy) {
 /** The last of a pack drops a heart and perhaps an item, and opens the gate it guarded. */
 function rewardPack(pack: Pack, lastEnemy: EliteEnemy) {
   const { x, y } = lastEnemy;
-  const dropsItem = random() < TUNING.itemChance * (hasRouteEffect('luck') ? 2 : 1);
+  const itemChance = TUNING.itemChance * (hasRouteEffect('luck') ? 2 : 1);
+  const dropsItem = pack.alwaysDropsItem || random() < itemChance;
   const fightSeconds = pack.startedAt ? state.time - pack.startedAt : 0;
   logEvent('pack', {
     elite: pack.kind,

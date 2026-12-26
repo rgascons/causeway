@@ -126,6 +126,7 @@ export interface Pack {
   goldMultiplier?: number;
   source: 'gate' | 'shrine' | 'roam';
   dropsRareItems: boolean;
+  alwaysDropsItem?: boolean;
   /** When the fight began. */
   startedAt?: number;
   /** The one whose name tag is shown. */
@@ -133,6 +134,8 @@ export interface Pack {
 }
 
 export interface PackOptions {
+  /** Whatever the luck. */
+  alwaysDropsItem?: boolean;
   /** Instead of a random one of the act. */
   yellowKind?: YellowKind;
   modifierCount?: number;

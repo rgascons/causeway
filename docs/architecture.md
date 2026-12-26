@@ -56,7 +56,7 @@ Then a grid is laid over it. Several times a second, [`src/world/paths.ts`](../s
 
 A ride is a run with `state.ride` set, and `state.stage` counts its waves. [`src/game/update.ts`](../src/game/update.ts) then uses a shorter list of updates, where [`src/game/ride.ts`](../src/game/ride.ts) replaces zones, gates and the exit.
 
-The train never moves. [`src/world/train.ts`](../src/world/train.ts) builds the wagons from capsules, like any other ground, and moves the scenery past them. Bends and beams are in [`src/world/twists.ts`](../src/world/twists.ts), and the loot that flies to the player after a wave in [`src/game/magnet.ts`](../src/game/magnet.ts).
+The train never moves. [`src/world/train.ts`](../src/world/train.ts) builds the wagons from capsules, like any other ground, and moves the scenery past them. How monsters get aboard is in [`src/game/boarding.ts`](../src/game/boarding.ts), and stations are in [`src/game/station.ts`](../src/game/station.ts). Bends and beams are in [`src/world/twists.ts`](../src/world/twists.ts), tunnels in `tunnel.ts` and the second train in `rival-train.ts` beside it, and the loot that flies to the player after a wave in [`src/game/magnet.ts`](../src/game/magnet.ts).
 
 ## Monsters
 

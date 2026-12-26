@@ -1,5 +1,8 @@
-/** The waves of the last train. For now there are four, and only practice has them. */
-import type { Wave } from '../types/index.ts';
+/**
+ * The waves of the last train, and the ways between its stations. For now there are eight waves,
+ * and only practice has them.
+ */
+import type { Stretch, StretchId, Wave } from '../types/index.ts';
 
 /** The act whose monsters are aboard, and whose powers and items can be found. */
 export const RIDE_ACT = 2;
@@ -20,6 +23,7 @@ export const WAVES: Wave[] = [
     crowdSize: 42,
     packs: ['blue', 'blue'],
     twists: ['bend'],
+    givesItem: true,
   },
   {
     name: 'Heads down',
@@ -36,5 +40,65 @@ export const WAVES: Wave[] = [
     crowdSize: 58,
     packs: ['twin', 'blue', 'hauler'],
     twists: ['bend', 'beam'],
+    givesItem: true,
+    endsAtStation: true,
+  },
+  {
+    name: 'Lights out',
+    hint: 'In a tunnel you only see what glows, and they drop from the ceiling',
+    monsterCount: 210,
+    crowdSize: 62,
+    packs: ['blue', 'hauler'],
+    twists: ['tunnel'],
+  },
+  {
+    name: 'Blind corners',
+    hint: 'Bends in the dark',
+    monsterCount: 230,
+    crowdSize: 70,
+    packs: ['blue', 'twin', 'blue'],
+    twists: ['tunnel', 'bend'],
+    givesItem: true,
+  },
+  {
+    name: 'Uninvited guests',
+    hint: 'A second train is catching up. Watch where they land',
+    monsterCount: 240,
+    crowdSize: 68,
+    packs: ['blue', 'hauler', 'blue', 'brute'],
+    twists: ['rival', 'bend'],
+  },
+  {
+    name: 'Everything at once',
+    hint: 'The next station is not far',
+    monsterCount: 270,
+    crowdSize: 74,
+    packs: ['twin', 'blue', 'hauler', 'blue'],
+    twists: ['rival', 'beam', 'tunnel'],
+    givesItem: true,
   },
 ];
+
+export const STRETCHES: Record<StretchId, Stretch> = {
+  calm: {
+    name: 'The valley line',
+    description: 'The long way round, through quiet country',
+    reward: 'Get 40% of your health back now',
+    monsterShare: 1,
+    crowdShare: 1,
+    twistPauseShare: 1,
+    picksPerWave: 1,
+    healShare: 0.4,
+  },
+  wild: {
+    name: 'The cliff line',
+    description: 'Steep, crooked, and closed for good reasons',
+    cost: '25% more monsters, and trouble comes far more often',
+    reward: 'Two powers after every wave',
+    monsterShare: 1.25,
+    crowdShare: 1.2,
+    twistPauseShare: 0.6,
+    picksPerWave: 2,
+    healShare: 0,
+  },
+};

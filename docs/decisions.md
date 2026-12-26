@@ -29,6 +29,9 @@ Add a line when something is decided, and change it when the decision changes. "
 
 ## The last train
 
+- **Every other wave gives an item for certain, and not every wave.** With only luck, a ride could end with a single item. The maintainer chose the careful amount, so that finding more is still exciting.
+- **It stops where the player has to choose.** The calm way helps those who are hurt, and the wild way pays with powers, so both are right at times.
+- **The dark hides monsters, but never an attack.** Whatever is about to land is always lit.
 - **The end of a wave is a reward to watch.** Loot used to be handed over unseen, and it looked as if it was lost. Now it all flies to the player at once, for the chaos and the feeling of power.
 
 ## Bosses
@@ -66,7 +69,7 @@ Add a line when something is decided, and change it when the decision changes. "
 
 - May someone who wins a run keep an item too?
 - Should a route's curse and boon last one map, or the rest of the run?
-- What are the waves, stations and finale of the full train ride?
+- What are the last four waves of the train, its other stations and its finale? The plan is a burning wagon that drops off, and both bosses together at the end.
 
 ## How it is built
 

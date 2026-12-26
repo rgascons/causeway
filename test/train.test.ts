@@ -1,23 +1,31 @@
 /** The last train: its waves, and what bends and beams do to everyone aboard. */
-import { startTestRun, withSeed } from './helpers.ts';
+import { kill, passTime, startTestRun, withFixedRandom, withSeed } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { WAVES } from '../src/data/waves.ts';
 import { spawnEnemy, spawnPack } from '../src/enemies/spawn.ts';
 import { startDodge } from '../src/game/dodge.ts';
 import { spawnDrop } from '../src/game/loot.ts';
-import { countWaveEnemies, rideProgress, startRide } from '../src/game/ride.ts';
+import { sendMonsters, sendRival } from '../src/game/boarding.ts';
+import {
+  countWaveEnemies,
+  currentWave,
+  rideProgress,
+  startRide,
+  startRideAtStation,
+} from '../src/game/ride.ts';
 import { startRun } from '../src/game/run.ts';
 import * as game from '../src/game/state.ts';
 import { TICK_SECONDS, updateGame } from '../src/game/update.ts';
 import { bank } from '../src/save/bank.ts';
-import type { Ride, RunState } from '../src/types/index.ts';
+import type { Pack, Ride, RunState } from '../src/types/index.ts';
 import { acceptInputAfter, chooseAction, dialogElement } from '../src/ui/dialog.ts';
 import { openStartScreen } from '../src/ui/start.ts';
 import { distanceToGround } from '../src/world/geometry.ts';
 import { cellAt, isCellOpen } from '../src/world/grid.ts';
 import { keepOnGround } from '../src/world/paths.ts';
 import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH, TRAIN_SPEED } from '../src/world/train.ts';
+import { startTunnel, tunnelDarkness } from '../src/world/tunnel.ts';
 import { hangBeam, startBend } from '../src/world/twists.ts';
 import { playRun } from '../tools/bot/index.ts';
 
@@ -94,33 +102,41 @@ describe('waves', () => {
     assert.match(dialogElement.innerHTML, /Wave cleared. Choose a power/);
   });
 
-  test('send exactly as many monsters as they say, and every pack', () => {
-    const run = startTestRide();
-    run.stage = 3;
-    run.ride.breakSeconds = 0;
-    const { monsterCount, packs } = WAVES[3];
-    const kinds: string[] = [];
-    withSeed(3, () => {
-      for (let count = 0; count < 60 * 60 && run.stage === 3 && !run.isOver; count++) {
+  for (const [index, { name, packs, givesItem }] of WAVES.entries()) {
+    test(`${name}: every pack comes, and it always ends`, () => {
+      const run = startTestRide();
+      run.stage = index;
+      run.ride.breakSeconds = 0;
+      const kinds: string[] = [];
+      let lastPack: Pack | undefined;
+      for (let count = 0; count < 150 / TICK_SECONDS && !run.ride.magnet; count++) {
         run.dialogActions = null;
         run.hero.health = run.totals.maxHealth;
-        for (const enemy of run.enemies) {
-          if (enemy.elite && enemy.pack.aliveCount > 0) {
-            kinds.push(enemy.pack.yellowKind ?? enemy.elite);
-            enemy.pack.aliveCount = 0;
+        for (const { pack } of run.enemies) {
+          if (pack && pack.aliveCount > 0) {
+            kinds.push(pack.yellowKind ?? pack.kind);
+            pack.aliveCount = 0; // so that it is only counted once
+            lastPack = pack;
           }
         }
-        run.enemies = run.enemies.filter((enemy) => enemy.elite && !run.ride.climbingCount);
+        run.enemies = [];
         updateGame(TICK_SECONDS);
-        if (run.ride.monstersLeft === 0 && run.ride.climbingCount === 0) {
-          run.enemies = [];
-        }
       }
+      assert.ok(run.ride.magnet, 'it never ended');
+      assert.deepEqual(kinds, packs);
+      assert.equal(Boolean(lastPack?.alwaysDropsItem), Boolean(givesItem));
     });
-    assert.deepEqual(kinds, packs);
-    assert.ok(monsterCount > 0);
-    assert.equal(run.isOver, true, 'it was the last wave');
-    assert.match(dialogElement.innerHTML, /You cleared all 4 waves/);
+  }
+
+  test('every other one gives an item for certain', () => {
+    assert.deepEqual(
+      WAVES.map(({ givesItem }) => Boolean(givesItem)),
+      WAVES.map((_, index) => index % 2 === 1),
+    );
+    const run = startTestRide();
+    spawnPack('blue', 100, 0, { alwaysDropsItem: true });
+    withFixedRandom(0.99, () => run.enemies.forEach(kill));
+    assert.equal(run.drops.filter(({ kind }) => kind === 'item').length, 1);
   });
 
   test('never send diggers, who would need a floor to dig in', () => {
@@ -296,7 +312,150 @@ describe('a low beam', () => {
   });
 });
 
+describe('a tunnel', () => {
+  test('is dark between its two arches, and ends by itself', () => {
+    const run = startTestRide();
+    startTunnel(run.ride);
+    assert.equal(tunnelDarkness(run.ride), 0);
+    tick(3.2);
+    assert.equal(tunnelDarkness(run.ride), 1);
+    tick(16);
+    assert.equal(run.ride.tunnel, null);
+    assert.equal(tunnelDarkness(run.ride), 0);
+  });
+
+  test('lets monsters drop from the ceiling, and not only at the edges', () => {
+    const run = startTestRide();
+    run.ride.tunnel = { entryY: 1000, exitY: -1000 };
+    const places = new Set<boolean>();
+    for (let count = 0; count < 40; count++) {
+      run.ride.monstersLeft = 5;
+      run.ride.boardingCooldown = 0;
+      run.effects = [];
+      sendMonsters(run.ride, WAVES[4], TICK_SECONDS);
+      const ring = run.effects.find(({ kind }) => kind === 'ring') as { x: number };
+      places.add(Math.abs(ring.x) < 100);
+      run.ride.climbingCount = 0;
+    }
+    assert.ok(places.has(true));
+  });
+});
+
+describe('the second train', () => {
+  function startRivalWave() {
+    const run = startTestRide();
+    const wave = WAVES[6];
+    run.stage = 6;
+    run.ride.isWaveRunning = true;
+    run.ride.monstersLeft = 60;
+    run.ride.packsLeft = [...wave.packs];
+    run.ride.twistCooldown = Infinity;
+    run.ride.boardingCooldown = Infinity;
+    sendRival(run.ride, wave);
+    return run;
+  }
+
+  test('catches up, empties itself, and falls back', () => {
+    const run = startRivalWave();
+    assert.equal(run.ride.packsLeft.length, 2, 'two packs at once');
+    const passengerCount = run.ride.climbingCount;
+    assert.ok(passengerCount >= 2 + 3 * 3, 'two packs and three groups');
+    tick(2.2);
+    assert.equal(run.enemies.length, 0, 'nobody yet');
+    passTime(6.5); // without the menus of level-ups
+    assert.ok(run.enemies.length + run.kills >= passengerCount, 'all of them came across');
+    assert.equal(run.ride.climbingCount, 0);
+    passTime(3);
+    assert.equal(run.ride.rival, null);
+  });
+
+  test('marks every landing, and only hurts whoever stays there', () => {
+    const run = startRivalWave();
+    run.hero.health = 1000;
+    for (let count = 0; count < 600 && run.ride.jumpers.length === 0; count++) {
+      updateGame(TICK_SECONDS);
+    }
+    const [jumper] = run.ride.jumpers;
+    assert.ok(jumper.secondsLeft > 0.7, 'enough time to walk away');
+    run.hero.x = jumper.x;
+    run.hero.y = jumper.y;
+    for (let count = 0; count < 60 && !run.hitsTaken['boarding leap']; count++) {
+      updateGame(TICK_SECONDS);
+    }
+    assert.equal(run.hitsTaken['boarding leap'], 1);
+  });
+});
+
+describe('a station', () => {
+  /** Clears the wave before the first station, and rides on until the choice opens. */
+  function rideToStation() {
+    const run = startTestRide();
+    run.stage = 3;
+    run.ride.isWaveRunning = true;
+    run.drops = [];
+    run.hero.health = 40;
+    for (let count = 0; count < 900; count++) {
+      run.bonusPicks = 0;
+      run.pendingLevelUps = 0;
+      updateGame(TICK_SECONDS);
+      if (run.dialogActions) {
+        break;
+      }
+    }
+    assert.match(dialogElement.innerHTML, /Which way from here/);
+    acceptInputAfter(-1);
+    return run;
+  }
+
+  test('stops the train beside its platform, and no wave begins before the choice', () => {
+    const run = rideToStation();
+    assert.equal(run.ride.speedShare, 0);
+    assert.equal(run.ride.station!.y, 0);
+    assert.equal(run.ride.isWaveRunning, false);
+    chooseAction('1');
+    assert.equal(run.ride.stretch, 'calm');
+    tick(3);
+    assert.equal(run.ride.speedShare, 1, 'at full speed again');
+    tick(3);
+    assert.equal(run.ride.station, null);
+  });
+
+  test('heals those who take the calm way', () => {
+    const run = rideToStation();
+    const { health } = run.hero;
+    chooseAction('1');
+    assert.ok(Math.abs(run.hero.health - health - run.totals.maxHealth * 0.4) < 1);
+    assert.equal(currentWave().monsterCount, WAVES[4].monsterCount);
+  });
+
+  test('sends more monsters on the wild way, and gives two powers a wave', () => {
+    const run = rideToStation();
+    chooseAction('2');
+    assert.equal(run.ride.stretch, 'wild');
+    assert.equal(currentWave().monsterCount, Math.round(WAVES[4].monsterCount * 1.25));
+    run.ride.isWaveRunning = true;
+    run.ride.monstersLeft = 0;
+    run.enemies = [];
+    run.drops = [];
+    updateGame(TICK_SECONDS);
+    updateGame(TICK_SECONDS);
+    assert.equal(run.stage, 5);
+    assert.equal(run.bonusPicks, 2);
+  });
+});
+
 describe('a ride', () => {
+  test('can begin at the first station in practice', () => {
+    startTestRun({ act: 2 });
+    startRideAtStation('delver');
+    const { state } = game;
+    assert.equal(game.currentStageName(), 'Wave 5');
+    assert.ok(state.powers.pickaxes);
+    updateGame(TICK_SECONDS);
+    assert.match(dialogElement.innerHTML, /Which way from here/);
+    assert.equal(game.isPracticeRun(), true);
+  });
+
   test('is practice: it earns no gold and unlocks nothing', () => {
     const { isFinished, isWon, goldKept } = withSeed(4, () =>
       playRun({ ridesTrain: true, damageForgiven: 1, canEvolve: false }),
@@ -316,7 +475,7 @@ describe('a ride', () => {
     context.after(() => Reflect.deleteProperty(globalThis, 'location'));
     startTestRun();
     openStartScreen();
-    assert.match(dialogElement.innerHTML, /Ride the last train, 4 waves/);
+    assert.match(dialogElement.innerHTML, /Ride the last train, 8 waves/);
     for (const key of ['t', '7']) {
       acceptInputAfter(-1);
       chooseAction(key);

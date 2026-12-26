@@ -55,8 +55,8 @@ export const TUNING = {
   lingerLimit: 35,
 
   // ---------- the last train ----------
-  /** How far into an act a wave counts as, in maps. */
-  progressPerWave: 0.8,
+  /** How far into an act a wave counts as, in maps. The waves count from 0. */
+  waveProgress: (wave: number) => Math.min(wave, 3) * 0.8 + Math.max(0, wave - 3) * 0.6,
 
   // ---------- monsters' attacks ----------
   /** Monsters that may be leaping at once, and seconds between two starting. */

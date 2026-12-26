@@ -11,6 +11,8 @@ export interface BotOptions {
   startsAtCamp?: boolean;
   /** Ride the last train instead of crossing an act. */
   ridesTrain?: boolean;
+  /** Begin that ride at its first station, with a sample build. */
+  startsAtStation?: boolean;
   /** Fight the boss with the busted build. */
   isBusted?: boolean;
   /** Permanent upgrades, and powers to start with. */

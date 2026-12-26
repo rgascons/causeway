@@ -47,21 +47,21 @@ function trackMiddle(y: number, turn: number) {
   return -turn * BEND_REACH * beyondTrain ** 2;
 }
 
-/** Rails and sleepers, which rush past under the train. */
-export function drawTrack({ bend, distance }: Ride) {
+/** Rails and sleepers, which rush past under the train, or under the one beside it. */
+export function drawTrack({ bend, distance }: Ride, middle = 0) {
   const turn = bendStrength(bend) * (bend?.side ?? 0);
   useGroundTransform(TRACK_DEPTH);
   const offset = distance % TRACK_PIECE;
   for (let y = -TRACK_REACH + offset; y < TRACK_REACH; y += TRACK_PIECE) {
-    const x = trackMiddle(y, turn);
+    const x = middle + trackMiddle(y, turn);
     strokeLine([x - 150, y], [x + 150, y], '#2a211b', 30);
     strokeLine([x - 146, y - 3], [x + 146, y - 3], '#4a3a2d', 20);
   }
   for (const side of [-1, 1]) {
     for (let y = -TRACK_REACH; y < TRACK_REACH; y += TRACK_PIECE) {
-      const from: Point = [trackMiddle(y, turn) + side * RAIL_DISTANCE, y];
+      const from: Point = [middle + trackMiddle(y, turn) + side * RAIL_DISTANCE, y];
       const to: Point = [
-        trackMiddle(y + TRACK_PIECE, turn) + side * RAIL_DISTANCE,
+        middle + trackMiddle(y + TRACK_PIECE, turn) + side * RAIL_DISTANCE,
         y + TRACK_PIECE,
       ];
       strokeLine(from, to, '#11141a', 15);
@@ -120,7 +120,7 @@ interface Box {
 }
 
 /** A block that stands along the track. Only three of its sides can ever be seen. */
-function drawBox(
+export function drawBox(
   { x: [left, right], y: [front, back], height: [bottom, top] }: Box,
   color: string,
 ) {
@@ -153,38 +153,65 @@ function drawBox(
   );
 }
 
-/** Pulls the train from its far end, so nobody is ever hidden behind it. */
-export function drawEngine(now: number, { distance }: Ride) {
+interface EnginePlace {
+  /** The middle of the train it pulls, and how long that is. */
+  x: number;
+  y: number;
+  halfLength: number;
+  cabinColor: string;
+}
+
+const OWN_ENGINE: EnginePlace = {
+  x: 0,
+  y: 0,
+  halfLength: TRAIN_HALF_LENGTH,
+  cabinColor: '#7d352c',
+};
+
+/** Pulls a train from its far end, so nobody is ever hidden behind it. */
+export function drawEngine(now: number, { distance, speedShare }: Ride, place = OWN_ENGINE) {
   useScreenTransform();
-  const back = -TRAIN_HALF_LENGTH - 34;
-  drawBox({ x: [-110, 110], y: [back - 420, back], height: [-60, -18] }, '#2b2f38');
-  drawBox({ x: [-34, 34], y: [back - 392, back - 356], height: [90, 165] }, '#3a3f4a');
-  drawBox({ x: [-72, 72], y: [back - 410, back - 120], height: [-18, 92] }, '#59443c');
-  for (const band of [330, 240]) {
-    drawBox({ x: [-75, 75], y: [back - band - 14, back - band], height: [-18, 96] }, '#c9973f');
-  }
-  drawBox({ x: [-105, 105], y: [back - 130, back], height: [-18, 120] }, '#7d352c');
-  drawBox({ x: [-118, 118], y: [back - 142, back + 10], height: [120, 134] }, '#3a2a28');
+  const { x, cabinColor } = place;
+  const back = place.y - place.halfLength - 34;
+  const block = (
+    halfWidth: number,
+    from: number,
+    to: number,
+    height: Box['height'],
+    color: string,
+  ) => drawBox({ x: [x - halfWidth, x + halfWidth], y: [back - from, back - to], height }, color);
+  block(110, 420, 0, [-60, -18], '#2b2f38');
+  block(34, 392, 356, [90, 165], '#3a3f4a');
+  block(72, 410, 120, [-18, 92], '#59443c');
+  block(75, 344, 330, [-18, 96], '#c9973f');
+  block(75, 254, 240, [-18, 96], '#c9973f');
+  block(105, 130, 0, [-18, 120], cabinColor);
+  block(118, 142, -10, [120, 134], '#3a2a28');
 
   // the open door of the furnace, which flickers
   const glow = 0.75 + 0.25 * Math.sin(now / 90);
   const door = [
-    toScreen(-42, back, 8),
-    toScreen(42, back, 8),
-    toScreen(42, back, 74),
-    toScreen(-42, back, 74),
+    toScreen(x - 42, back, 8),
+    toScreen(x + 42, back, 8),
+    toScreen(x + 42, back, 74),
+    toScreen(x - 42, back, 74),
   ];
   fillPolygon(door, '#2a0f08');
   context.globalAlpha = glow;
   fillPolygon(door, '#ff8a2e');
   context.globalAlpha = 1;
-  drawSmokePuffs(back - 374, distance);
+  // standing still, it only puffs a little
+  drawSmokePuffs(x, back - 374, distance / 1300 + now / 9000, 0.25 + 0.75 * speedShare);
 }
 
-function drawSmokePuffs(chimneyY: number, distance: number) {
+function drawSmokePuffs(chimneyX: number, chimneyY: number, time: number, trail: number) {
   for (let puff = 0; puff < 9; puff++) {
-    const age = ((distance / 1300 + puff / 9) % 1) * 1;
-    const [x, y] = toScreen(Math.sin(puff * 2.4) * 40 * age, chimneyY + age * 760, 175 + age * 190);
+    const age = (time + puff / 9) % 1;
+    const [x, y] = toScreen(
+      chimneyX + Math.sin(puff * 2.4) * 40 * age,
+      chimneyY + age * 760 * trail,
+      175 + age * 190,
+    );
     context.globalAlpha = 0.42 * (1 - age);
     fillCircle(x, y, (18 + age * 52) * zoom, '#aab2c0');
   }

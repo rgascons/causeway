@@ -3,7 +3,7 @@ import type { Actions, ClassId } from '../types/index.ts';
 import { isPracticeEnabled, isTouchScreen } from '../core/flags.ts';
 import { keysOf } from '../core/utils.ts';
 import { createBustedBuild, createSampleBuild, startPractice } from '../game/practice.ts';
-import { startRide } from '../game/ride.ts';
+import { startRide, startRideAtStation } from '../game/ride.ts';
 import { state } from '../game/state.ts';
 import { RIDE_ACT, WAVES } from '../data/waves.ts';
 import { bank } from '../save/bank.ts';
@@ -30,6 +30,7 @@ function practice(begin: (id: ClassId) => void, act = 1) {
 
 const PRACTICE_ACTIONS: Actions = {
   t: practice(startRide, RIDE_ACT),
+  s: practice(startRideAtStation, RIDE_ACT),
   c: practice((id) => startPractice(createSampleBuild(false, id))),
   b: practice((id) => startPractice(createSampleBuild(true, id), true)),
   f: practice((id) => startPractice(createSampleBuild(true, id, 2), true, 2), 2),
@@ -41,6 +42,7 @@ function practiceButtonsHtml() {
   return `
     <h3>Practice</h3>
     ${buttonHtml('t', `Ride the last train, ${WAVES.length} waves${keyHint('T')}`, { isSecondary: true })}
+    ${buttonHtml('s', `Ride from the first station${keyHint('S')}`, { isSecondary: true })}
     ${buttonHtml('c', `Start at the camp${keyHint('C')}`, { isSecondary: true })}
     ${buttonHtml('b', `Fight the Bellringer${keyHint('B')}`, { isSecondary: true })}
     ${buttonHtml('f', `Fight the Foreman${keyHint('F')}`, { isSecondary: true })}

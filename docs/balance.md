@@ -159,9 +159,19 @@ Frost and chain are weak alone, and gain the most by evolving.
 
 ### The train
 
-Its four waves, with `simulate` for 25 seconds, about 30 rides each, after the Twins got their cord. Without upgrades bots never finish, and most fall in the second or third wave. With many upgrades they always finish, and still in 72% of rides without any help. That gap is much wider than for a boss, so the train needs another look when it gets its other waves.
+Its eight waves on 2026-12-26, 45 to 47 rides each with many upgrades and without help: the Ringer won 57%, the Delver 56%. With the usual help (half of all damage back) bots won all of 36 rides. A ride takes 6 minutes. The first four waves alone are won in 72% of rides without help, and never without upgrades.
 
-A person with many upgrades won the first two rides on record, and lost about as much health in each wave as bots without help.
+| Wave | Health lost without help | Items worn after it |
+| ---- | ------------------------ | ------------------- |
+| 4    | 171 to 185               | 2.3                 |
+| 5    | 94 to 109                | 2.6                 |
+| 6    | 86 to 123                | 3.0                 |
+| 7    | 165 to 177               | 3.1                 |
+| 8    | 146 to 160               | 3.6                 |
+
+Wave 5 is meant to be a breather after the fourth. **Bots see in the dark,** so waves with tunnels (5, 6 and 8) are harder for people than this says.
+
+A person with many upgrades won the first two rides on record, when there were four waves, and lost about as much health in each wave as bots without help. Before every other wave gave an item, they wore 1 to 3 after the fourth.
 
 ### Yellow elites
 

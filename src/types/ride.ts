@@ -1,8 +1,11 @@
 /** The ride on the last train: waves of monsters instead of maps. */
-import type { YellowKind } from './ids.ts';
+import type { HordeKind, YellowKind } from './ids.ts';
 
 /** What can happen to the train while a wave attacks it. */
-export type TwistId = 'bend' | 'beam';
+export type TwistId = 'bend' | 'beam' | 'tunnel' | 'rival';
+
+/** The two ways that lead on from a station. */
+export type StretchId = 'calm' | 'wild';
 
 /** A pack of blue elites, or a certain yellow one. */
 export type WavePack = 'blue' | YellowKind;
@@ -17,6 +20,27 @@ export interface Wave {
   /** Elites that join them, spread over the wave. */
   packs: WavePack[];
   twists: TwistId[];
+  /** Its last pack drops an item for certain. */
+  givesItem?: boolean;
+  /** The train stops when it is over. */
+  endsAtStation?: boolean;
+}
+
+/** What the player can choose at a station. It lasts until the next one. */
+export interface Stretch {
+  name: string;
+  description: string;
+  cost?: string;
+  reward: string;
+  /** Compared to what the waves say. */
+  monsterShare: number;
+  crowdShare: number;
+  /** Seconds between two twists, compared to usual. */
+  twistPauseShare: number;
+  /** Powers to choose after every wave. */
+  picksPerWave: number;
+  /** Share of their health the player gets back right away. */
+  healShare: number;
 }
 
 /** A bend in the track. Everything on the train slides to its outside. */
@@ -36,6 +60,51 @@ export interface Beam {
   endX: number;
   /** Whether it has already come past the player. */
   hasPassedHero: boolean;
+}
+
+/** Two arches over the track, with the dark between them. The first one is at `entryY`. */
+export interface Tunnel {
+  entryY: number;
+  exitY: number;
+}
+
+/** A group on the second train. */
+export interface RivalCrew {
+  /** What it looks like, and how many they are. A pack shows only its leader. */
+  kind: HordeKind;
+  count: number;
+  isPack?: boolean;
+  /** Where on its train they stand, from its middle. */
+  y: number;
+  /** Lets them appear once they have landed. */
+  appear: (x: number, y: number) => void;
+}
+
+export interface RivalTrain {
+  phase: 'arriving' | 'beside' | 'leaving';
+  secondsLeft: number;
+  /** Its middle. */
+  y: number;
+  /** Those who have not leapt across yet. */
+  crews: RivalCrew[];
+}
+
+/** A group in the air between both trains, and where it will land. */
+export interface Jumper {
+  crew: RivalCrew;
+  fromX: number;
+  fromY: number;
+  x: number;
+  y: number;
+  radius: number;
+  secondsLeft: number;
+  totalSeconds: number;
+}
+
+export interface StationStop {
+  phase: 'braking' | 'waiting' | 'departing';
+  /** The middle of its platform. */
+  y: number;
 }
 
 /** The moment after a wave in which everything on the ground flies to the player. */
@@ -67,6 +136,14 @@ export interface Ride {
   twistCount: number;
   bend: Bend | null;
   beams: Beam[];
+  tunnel: Tunnel | null;
+  rival: RivalTrain | null;
+  jumpers: Jumper[];
+  station: StationStop | null;
+  /** What the player chose at the last station. */
+  stretch: StretchId | null;
+  /** How fast the train goes, from 0 to 1. */
+  speedShare: number;
   /** How long the player stays low after a dodge. Beams pass over them until then. */
   duckSeconds: number;
   /** Until a bend may shout about another monster that fell off. */

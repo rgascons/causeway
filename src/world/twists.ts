@@ -14,6 +14,7 @@ import { showMessage } from '../ui/hud.ts';
 import { distanceToGround } from './geometry.ts';
 import { keepOnGround } from './paths.ts';
 import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH, TRAIN_SPEED } from './train.ts';
+import { shortenTunnel } from './tunnel.ts';
 
 const BEND_WARNING_SECONDS = 1.5;
 const BEND_SECONDS = 2.4;
@@ -227,6 +228,7 @@ export function cancelTwists(ride: Ride) {
   if (!isSliding(ride.bend)) {
     ride.bend = null;
   }
+  shortenTunnel(ride);
 }
 
 /** Moves everything that comes with the track. Runs after the monsters have moved. */

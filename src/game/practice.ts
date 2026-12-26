@@ -11,6 +11,7 @@ import type {
 } from '../types/index.ts';
 import { keysOf, pickRandom, random, takeRandom } from '../core/utils.ts';
 import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
+import { RIDE_ACT } from '../data/waves.ts';
 import { ITEM_SLOTS, SPECIAL_EFFECTS } from '../data/items.ts';
 import { MAX_POWER_RANK } from '../data/powers.ts';
 import { campStageOf, lastStageOf } from '../data/acts.ts';
@@ -28,12 +29,8 @@ import { recalculateTotals } from './totals.ts';
 /** How far in front of the boss's gate the player starts. */
 const DISTANCE_FROM_BOSS_GATE = 330;
 
-/** Invents a middling build, as it would be at the camp or at the boss. */
-export function createSampleBuild(
-  atBoss = false,
-  classId: ClassId = DEFAULT_CLASS,
-  act = 1,
-): Build {
+/** Four powers with their ranks spread by luck, one of them the class's own. */
+function pickSamplePowers(classId: ClassId, act: number, ranksToSpend: number) {
   const { startingPower } = CLASSES[classId];
   const powers: Powers = { [startingPower]: 1 };
   const availablePowers = powersOfAct(act).filter((id) => id !== startingPower);
@@ -41,19 +38,43 @@ export function createSampleBuild(
   while (chosenPowers.length < 4) {
     chosenPowers.push(takeRandom(availablePowers));
   }
-  const ranksToSpend = atBoss ? 18 : 13;
   for (let spent = 0; spent < ranksToSpend; spent++) {
     const id = pickRandom(chosenPowers);
     powers[id] = Math.min(MAX_POWER_RANK, (powers[id] ?? 0) + 1);
   }
+  return powers;
+}
 
+function pickSampleItems(count: number, act: number) {
   const items: Items = {};
-  const itemCount = atBoss ? 4 : 3;
-  while (keysOf(items).length < itemCount) {
+  while (keysOf(items).length < count) {
     const slot = pickRandom(keysOf(ITEM_SLOTS).filter((candidate) => !items[candidate]));
     items[slot] = makeItem(random() < 0.4, slot, act);
   }
+  return items;
+}
 
+/** What a player has at the first station of the train, after four waves. */
+export function createStationBuild(classId: ClassId = DEFAULT_CLASS): Build {
+  return {
+    classId,
+    level: 12,
+    gold: 0,
+    powers: pickSamplePowers(classId, RIDE_ACT, 13),
+    items: pickSampleItems(2, RIDE_ACT),
+    health: 999,
+    stats: { damage: 2, health: 1, cooldown: 1, area: 1, armor: 1 },
+  };
+}
+
+/** Invents a middling build, as it would be at the camp or at the boss. */
+export function createSampleBuild(
+  atBoss = false,
+  classId: ClassId = DEFAULT_CLASS,
+  act = 1,
+): Build {
+  const powers = pickSamplePowers(classId, act, atBoss ? 18 : 13);
+  const items = pickSampleItems(atBoss ? 4 : 3, act);
   if (atBoss) {
     const stats = { damage: 4, health: 3, cooldown: 3, area: 3, armor: 2, critical: 2 };
     return { classId, level: 35, gold: 0, powers, items, health: 999, stats };
@@ -93,9 +114,8 @@ export function createBustedBuild(classId: ClassId = DEFAULT_CLASS, act = 1): Bu
   };
 }
 
-/** Starts a run with the given build, at the camp of an act or just before its boss. */
-export function startPractice(build: Build, atBoss = false, actNumber = 1) {
-  startRun(build.classId, actNumber);
+/** Gives a fresh run everything that is part of a build. */
+export function useBuild(build: Build) {
   state.gold = build.gold;
   state.startingPicks = 0;
   state.level = build.level;
@@ -108,6 +128,12 @@ export function startPractice(build: Build, atBoss = false, actNumber = 1) {
   }
   recalculateTotals();
   state.hero.health = Math.min(build.health, state.totals.maxHealth);
+}
+
+/** Starts a run with the given build, at the camp of an act or just before its boss. */
+export function startPractice(build: Build, atBoss = false, actNumber = 1) {
+  startRun(build.classId, actNumber);
+  useBuild(build);
   const startingPoint = atBoss ? 'boss' : 'practice';
   state.record.startedFrom = build.isBusted ? 'busted' : startingPoint;
   const act = currentAct();

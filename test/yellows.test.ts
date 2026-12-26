@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { pickYellowModifiers } from '../src/data/modifiers.ts';
 import { WAVES } from '../src/data/waves.ts';
+import { distanceToCord } from '../src/enemies/cord.ts';
 import { HORDE_MIXES } from '../src/enemies/horde-mixes.ts';
 import { spawnEnemy, spawnPack } from '../src/enemies/spawn.ts';
 import { startDodge } from '../src/game/dodge.ts';
@@ -220,6 +221,80 @@ describe('the Twins', () => {
     }
     assert.ok(run.enemyAttacks['twin leap'] >= 3);
     assert.ok(widestAngle > 1.6, `never more than ${widestAngle} apart`);
+  });
+
+  /** Both stand still, one on each side of the player, and are about to use their cord. */
+  function startCord(useCount: number) {
+    const run = startInMines();
+    const [first, second] = spawnYellow(run, 'twin', 100, -100);
+    Object.assign(first, { x: 90, y: -90, speed: 0 });
+    Object.assign(second, { x: -90, y: 90, speed: 0 });
+    const cord = first.cord!;
+    Object.assign(cord, { secondsLeft: 0, useCount });
+    updateGame(TICK_SECONDS);
+    return { run, first, second, cord };
+  }
+
+  test('leap to both sides of the player at once, wherever they come from', () => {
+    const run = startInMines();
+    const [first, second] = spawnYellow(run, 'twin', 170, -170);
+    Object.assign(first.cord!, { secondsLeft: 0 });
+    tickUntil(() => first.cord!.phase === 'burn');
+    const { hero } = run;
+    const toFirst = Math.atan2(first.y - hero.y, first.x - hero.x);
+    const toSecond = Math.atan2(second.y - hero.y, second.x - hero.x);
+    assert.ok(Math.cos(toFirst - toSecond) < -0.8, 'on opposite sides');
+    assert.ok(distanceToCord(first.cord!) < 25);
+  });
+
+  test('burn whoever stays between them when they pull their cord tight', () => {
+    const { run, cord } = startCord(0);
+    assert.equal(cord.phase, 'pull');
+    tickUntil(() => cord.phase === 'burn');
+    assert.equal(run.hitsTaken['burning cord'], undefined, 'not during the warning');
+    tickUntil(() => cord.phase === 'slack');
+    assert.ok(run.hitsTaken['burning cord'] >= 1);
+
+    const careful = startCord(0);
+    careful.run.hero.x += 40;
+    careful.run.hero.y += 40;
+    tickUntil(() => careful.cord.phase === 'slack');
+    assert.equal(careful.run.hitsTaken['burning cord'], undefined);
+  });
+
+  test('sweep all around with it, swap sides, and are dizzy afterwards', () => {
+    const { run, first, second, cord } = startCord(1);
+    run.hero.x += 45;
+    run.hero.y += 45;
+    tickUntil(() => cord.phase === 'brace');
+    assert.equal(run.hitsTaken['burning cord'], undefined);
+    tickUntil(() => cord.phase === 'slack');
+    assert.equal(run.hitsTaken['cord sweep'], 1);
+    assert.ok(first.x < 0 && second.x > 0, 'they have swapped');
+    assert.ok(first.stunSeconds > 0.8 && second.stunSeconds > 0.8);
+  });
+
+  test('miss whoever dodges the sweep', () => {
+    const { run, cord } = startCord(1);
+    run.hero.x += 45;
+    run.hero.y += 45;
+    tickUntil(() => cord.phase === 'spin');
+    tickUntil(() => distanceToCord(cord) < 34);
+    assert.ok(startDodge());
+    tickUntil(() => cord.phase === 'slack');
+    assert.equal(run.hitsTaken['cord sweep'], undefined);
+  });
+
+  test('leave the loose end to the last one, who swings it all around', () => {
+    const { run, first, second, cord } = startCord(0);
+    kill(first);
+    assert.equal(cord.owner, second);
+    Object.assign(cord, { secondsLeft: 0 });
+    Object.assign(second, { x: -60, y: 60, abilityCooldown: 1000 });
+    updateGame(TICK_SECONDS);
+    assert.equal(cord.phase, 'windUp');
+    tickUntil(() => cord.phase === 'slack');
+    assert.equal(run.hitsTaken['cord lash'], 1);
   });
 
   test('share their modifiers, until only one is left', () => {

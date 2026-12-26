@@ -15,17 +15,17 @@ import { keepOnGround } from '../world/paths.ts';
 export const HOOK_RANGE = 430;
 /** Closer than this he just hits. */
 const MIN_THROW_DISTANCE = 115;
-export const HOOK_AIM_SECONDS = 0.9;
+export const HOOK_AIM_SECONDS = 0.8;
 /** His aim follows the player until this long before the throw. From then on it is fixed. */
-export const HOOK_LOCK_SECONDS = 0.4;
-const HOOK_SPEED = 900;
+export const HOOK_LOCK_SECONDS = 0.32;
+const HOOK_SPEED = 1500;
 /** How far from its middle the hook catches the player, and monsters on its way back. */
 const CATCH_RADIUS = 27;
 const DRAG_RADIUS = 52;
 const HOOK_DAMAGE_SHARE = 0.5;
 
-const REEL_SPEED = 480;
-const RETURN_SPEED = 640;
+const REEL_SPEED = 600;
+const RETURN_SPEED = 950;
 /** He gives up if something keeps the player from reaching him for this long. */
 const MAX_REEL_SECONDS = 1.6;
 const SWING_DISTANCE = 66;

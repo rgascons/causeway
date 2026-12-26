@@ -14,7 +14,7 @@ import { TUNING } from '../tuning.ts';
 import { cellAt, CELL_SIZE, isCellOpen } from '../world/grid.ts';
 import { burstOut, tunnelToBurst } from './digger.ts';
 import { landWithPowder } from './powder.ts';
-import { isTwinLeaping } from './twins.ts';
+import { mayTwinLeap } from './twins.ts';
 
 type LeapingEnemy = HordeEnemy | EliteEnemy;
 type MonsterLeap = Leap<MonsterLeapType>;
@@ -44,7 +44,7 @@ function leapTypeOf(enemy: LeapingEnemy): MonsterLeapType | null {
  */
 function isItsTurn(enemy: LeapingEnemy) {
   if (enemy.elite === 'yellow') {
-    return !isTwinLeaping(enemy);
+    return mayTwinLeap(enemy);
   }
   const leapers = state.enemies.filter((other) => other.leap && other.elite !== 'yellow');
   return state.leapCooldown <= 0 && leapers.length < TUNING.maxLeapers;

@@ -1,7 +1,15 @@
-/** What belongs to Haulers and Twins besides their sprites: aims, hooks, chains and bonds. */
-import type { Enemy, Hook, Point } from '../types/index.ts';
+/** What belongs to Haulers and Twins besides their sprites: aims, hooks, chains and cords. */
+import type { Cord, Enemy, Hook, Point } from '../types/index.ts';
 import { context } from '../core/dom.ts';
-import { hypot } from '../core/utils.ts';
+import { hypot, TAU } from '../core/utils.ts';
+import {
+  BRACE_SECONDS,
+  cordEnd,
+  LASH_RADIUS,
+  LASH_SECONDS,
+  LASH_WIND_UP_SECONDS,
+  PULL_SECONDS,
+} from '../enemies/cord.ts';
 import {
   HOOK_AIM_SECONDS,
   HOOK_LOCK_SECONDS,
@@ -21,6 +29,8 @@ const WINCH_HEIGHT = 58;
 const HOOK_HEIGHT = 20;
 /** In map units. */
 const LINK_LENGTH = 15;
+/** With gold for the other one, the Twins look like a pair. */
+export const DARK_TWIN_COLOR = '#5b4a63';
 
 // ---------- on the ground ----------
 
@@ -42,17 +52,22 @@ function drawAim(enemy: Enemy, { directionX, directionY, secondsLeft }: Hook) {
   strokeLine(at(30), at(30 + (HOOK_RANGE - 30) * fraction), '#ff3b2a', AIM_HALF_WIDTH * 2 - 6);
 }
 
-/** A line between the Twins, so that nobody takes them for two separate elites. */
-function drawBond(enemy: Enemy) {
-  if (!enemy.elite || !enemy.twin) {
-    return;
-  }
-  if (enemy.isFurious) {
-    drawDisc(enemy.x, enemy.y, enemy.radius + 24, `${FURY_COLOR}44`, FURY_COLOR, 5);
-  } else if (!enemy.twin.isDead && enemy.x <= enemy.twin.x) {
-    context.setLineDash?.([14, 22]);
-    strokeLine([enemy.x, enemy.y], [enemy.twin.x, enemy.twin.y], '#ffd23f88', 5);
-    context.setLineDash?.([]);
+/** The marks of what the Twins are about to do with their cord. */
+function drawCordWarning(cord: Cord) {
+  const { owner, phase, secondsLeft, centerX, centerY, reach } = cord;
+  const { twin } = owner;
+  if (twin && phase === 'pull') {
+    const width = 10 + 26 * (1 - secondsLeft / PULL_SECONDS);
+    strokeLine(cordEnd(cord, 1), cordEnd(cord, -1), '#fff3e0cc', width + 9);
+    strokeLine(cordEnd(cord, 1), cordEnd(cord, -1), '#5a0f0a', width);
+    strokeLine(cordEnd(cord, 1), cordEnd(cord, -1), '#ff3b2a', width * 0.6);
+  } else if (twin && phase === 'burn') {
+    strokeLine([owner.x, owner.y], [twin.x, twin.y], '#ff5a1f66', 44);
+  } else if (phase === 'brace' || phase === 'spin') {
+    const fraction = phase === 'brace' ? 1 - secondsLeft / BRACE_SECONDS : 1;
+    drawWarning(centerX, centerY, reach + 18, fraction);
+  } else if (phase === 'windUp') {
+    drawWarning(owner.x, owner.y, LASH_RADIUS, 1 - secondsLeft / LASH_WIND_UP_SECONDS);
   }
 }
 
@@ -67,7 +82,12 @@ export function drawYellowWarnings() {
     } else if (hook?.phase === 'swing') {
       drawWarning(enemy.x, enemy.y, SWING_RADIUS, 1 - hook.secondsLeft / SWING_SECONDS);
     }
-    drawBond(enemy);
+    if (enemy.elite && enemy.isFurious) {
+      drawDisc(enemy.x, enemy.y, enemy.radius + 24, `${FURY_COLOR}44`, FURY_COLOR, 5);
+    }
+    if (enemy.elite && enemy.cord?.owner === enemy) {
+      drawCordWarning(enemy.cord);
+    }
   }
 }
 
@@ -123,5 +143,68 @@ export function drawHooks() {
     const head = toScreen(hook.x, hook.y, hook.phase === 'stuck' ? 6 : HOOK_HEIGHT);
     drawChain(winch, head);
     drawHookHead(head, Math.atan2(head[1] - winch[1], head[0] - winch[0]));
+  }
+}
+
+// ---------- the cord ----------
+
+const HAND_HEIGHT = 30;
+/** How far a loose cord sags, on screen. */
+const SAG = 34;
+
+function traceCord(from: Point, to: Point, sag: number) {
+  context.beginPath();
+  context.moveTo(...from);
+  context.quadraticCurveTo((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + sag, ...to);
+  context.stroke();
+}
+
+function strokeCord(from: Point, to: Point, sag: number, isBurning: boolean, now: number) {
+  const layers: [color: string, width: number][] = isBurning
+    ? [
+        ['#e8431a99', 17 + Math.sin(now / 40) * 4],
+        ['#ff9a2e', 8],
+        ['#fff1c9', 3.5],
+      ]
+    : [
+        ['#1b1210', 7],
+        ['#b8743a', 3.5],
+      ];
+  for (const [color, width] of layers) {
+    context.strokeStyle = color;
+    context.lineWidth = width * zoom;
+    traceCord(from, to, sag * zoom);
+  }
+}
+
+/** The cord between the Twins, or what is left of it in the hand of the last one. */
+function drawCord({ owner, phase, secondsLeft, turn }: Cord, now: number) {
+  const { twin } = owner;
+  const from = toScreen(owner.x, owner.y, HAND_HEIGHT);
+  if (twin && !twin.isDead) {
+    const isTight = phase !== 'slack' && phase !== 'pull';
+    const isBurning = phase === 'burn' || phase === 'spin';
+    const to = toScreen(twin.x, twin.y, HAND_HEIGHT);
+    strokeCord(from, to, isTight ? 0 : SAG, isBurning, now);
+    return;
+  }
+  if (phase === 'lash') {
+    const angle = turn * (1 - secondsLeft / LASH_SECONDS) * TAU;
+    const tip = toScreen(
+      owner.x + Math.cos(angle) * LASH_RADIUS,
+      owner.y + Math.sin(angle) * LASH_RADIUS,
+      HAND_HEIGHT * 0.5,
+    );
+    strokeCord(from, tip, 0, true, now);
+  } else {
+    strokeCord(from, toScreen(owner.x + 26, owner.y + 26, 2), 12, phase === 'windUp', now);
+  }
+}
+
+export function drawCords(now: number) {
+  for (const enemy of state.enemies) {
+    if (enemy.elite && enemy.cord?.owner === enemy) {
+      drawCord(enemy.cord, now);
+    }
   }
 }

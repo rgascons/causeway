@@ -1,7 +1,9 @@
 /** Everything that stands up, drawn from back to front. */
 import type {
+  Cord,
   Decoration,
   Drop,
+  EliteEnemy,
   Enemy,
   Gate,
   Obstacle,
@@ -13,6 +15,7 @@ import type {
 import { context } from '../core/dom.ts';
 import { clamp, ISO_SCALE_X, ISO_SCALE_Y, TAU } from '../core/utils.ts';
 import { TILESETS } from '../data/tiles.ts';
+import { JUMP_SECONDS } from '../enemies/cord.ts';
 import { isHanging } from '../enemies/hauler.ts';
 import { isLitLamp } from '../enemies/lamplight.ts';
 import { currentBoss, state } from '../game/state.ts';
@@ -20,6 +23,7 @@ import { drawPrism } from './blocks.ts';
 import { drawAt, fillCircle, fillPolygon, strokeLine } from './shapes.ts';
 import { BOSS_COLORS, drawSprite, getSprite, MONSTER_COLORS } from './sprites.ts';
 import { isOnScreen, toScreen, zoom } from './view.ts';
+import { DARK_TWIN_COLOR } from './yellows.ts';
 
 const HERO_SCALE = 1.12;
 const FROST_COLOR = '#9be8ff';
@@ -29,6 +33,9 @@ const POSTS_PER_SIDE = 5;
 const DEPTH_IN_HOLE = 62;
 /** And how much lower a Hauler is who hangs over the edge of the train. */
 const HANGING_DEPTH = 34;
+/** How high the Twins are while they run around with their cord. */
+const SPIN_HEIGHT = 16;
+const CORD_JUMP_HEIGHT = 80;
 
 /** How to draw something, and how far back it stands. */
 interface Drawable {
@@ -38,14 +45,29 @@ interface Drawable {
 
 // ---------- monsters ----------
 
+function eliteColor({ elite, isDarkTwin }: EliteEnemy) {
+  if (elite === 'blue') {
+    return '#2f7fe6';
+  }
+  return isDarkTwin ? DARK_TWIN_COLOR : '#efb810';
+}
+
 function monsterColor(enemy: Enemy) {
   if (enemy.elite) {
-    return enemy.elite === 'blue' ? '#2f7fe6' : '#efb810';
+    return eliteColor(enemy);
   }
   if (enemy.isBoss) {
     return BOSS_COLORS[currentBoss().sprite];
   }
   return enemy.isDrowned ? '#5c9a92' : MONSTER_COLORS[enemy.kind];
+}
+
+/** The Twins jump to both ends of their cord, and hover a little while they run around with it. */
+function heightWithCord({ phase, secondsLeft }: Cord) {
+  if (phase === 'pull' && secondsLeft < JUMP_SECONDS) {
+    return Math.sin((Math.PI * Math.max(0, secondsLeft)) / JUMP_SECONDS) * CORD_JUMP_HEIGHT;
+  }
+  return phase === 'spin' ? SPIN_HEIGHT : 0;
 }
 
 /** Its height above the ground: along its jump, or bobbing as it walks. */
@@ -56,6 +78,9 @@ function monsterHeight(enemy: Enemy) {
   }
   if (isHanging(enemy)) {
     return -HANGING_DEPTH;
+  }
+  if (enemy.elite && enemy.cord && enemy.cord.phase !== 'slack') {
+    return heightWithCord(enemy.cord);
   }
   if (leap) {
     const { airSeconds, height } = leap.type;
@@ -69,6 +94,9 @@ function monsterHeight(enemy: Enemy) {
 function monsterStretch(enemy: Enemy) {
   if (enemy.leap) {
     return enemy.leap.phase === 'windUp' ? 0.68 : 1.12;
+  }
+  if (enemy.elite && enemy.cord?.phase === 'pull') {
+    return enemy.cord.secondsLeft > JUMP_SECONDS ? 0.68 : 1.12;
   }
   return enemy.stunSeconds > 0 ? 0.82 : 1;
 }

@@ -1,8 +1,9 @@
 /** How the bot crosses a map: on to the next gate, past whatever is in the way. */
 import type { Leap, Position } from '../../src/types/index.ts';
+import { cordEnd } from '../../src/enemies/cord.ts';
 import { startDodge } from '../../src/game/dodge.ts';
 import { state } from '../../src/game/state.ts';
-import { closestPointInCapsule } from '../../src/world/geometry.ts';
+import { closestPointInCapsule, closestPointOnLine } from '../../src/world/geometry.ts';
 import { streamState } from '../../src/world/streams.ts';
 import type { BotOptions } from './options.ts';
 import { distanceToHero, steer } from './steering.ts';
@@ -158,6 +159,28 @@ class Threats {
     }
   }
 
+  /** Steps off the line between the Twins, and dodges their cord when it sweeps past. */
+  avoidCords() {
+    const { hero } = state;
+    for (const enemy of state.enemies) {
+      const cord = enemy.elite && enemy.cord;
+      if (!cord || cord.owner !== enemy || cord.phase === 'slack') {
+        continue;
+      }
+      const { twin } = enemy;
+      if (!twin || twin.isDead) {
+        this.avoid(enemy, 160, 4);
+        this.mustDodge ||= cord.phase === 'windUp' && cord.secondsLeft < DODGE_LEAD_SECONDS;
+        continue;
+      }
+      const [startX, startY] = cord.phase === 'pull' ? cordEnd(cord, 1) : [enemy.x, enemy.y];
+      const [endX, endY] = cord.phase === 'pull' ? cordEnd(cord, -1) : [twin.x, twin.y];
+      const { x, y } = closestPointOnLine(startX, startY, endX, endY, hero.x, hero.y);
+      this.avoid({ x, y }, 60, 4);
+      this.mustDodge ||= cord.phase === 'spin' && distanceToHero({ x, y }) < 45;
+    }
+  }
+
   /** Steps sideways out of the way of orbs that are coming closer. */
   avoidOrbs() {
     const { hero } = state;
@@ -203,6 +226,7 @@ export function moveTowards(goal: Goal, options: BotOptions, eagerness = 1) {
   threats.avoidMarkedGround();
   threats.avoidOrbs();
   threats.avoidHooks();
+  threats.avoidCords();
 
   // a slow wobble keeps it from getting stuck between two pushes
   const wobbleX = 0.5 * Math.sin(time * 0.7);

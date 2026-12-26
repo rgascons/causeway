@@ -65,7 +65,26 @@ function carriesTag(elite: EliteEnemy) {
   return pack.leader === elite;
 }
 
+/** Each twin shows the health of both, side by side, with its own a little higher. */
+function drawTwinBars(elite: EliteEnemy, [x, y]: Point) {
+  const width = 44 * Math.max(zoom, 0.8);
+  const pair = elite.isDarkTwin ? [elite.twin!, elite] : [elite, elite.twin!];
+  pair.forEach((twin, index) => {
+    const left = x + (index === 0 ? -width - 2 : 2);
+    const height = twin === elite ? 6 : 4;
+    const share = twin.isDead ? 0 : clamp(twin.health / twin.maxHealth, 0, 1);
+    context.fillStyle = '#0a1d1d';
+    context.fillRect(left - 1, y - 1, width + 2, height + 2);
+    context.fillStyle = twin.isDarkTwin ? '#b58fd0' : '#ffd23f';
+    context.fillRect(left, y, width * share, height);
+  });
+}
+
 function drawHealthBar(elite: EliteEnemy, [x, y]: Point) {
+  if (elite.twin) {
+    drawTwinBars(elite, [x, y]);
+    return;
+  }
   const isBlue = elite.elite === 'blue';
   const width = (isBlue ? 34 : 74) * Math.max(zoom, 0.8);
   context.fillStyle = '#0a1d1d';

@@ -19,7 +19,7 @@ Versions follow `GAME_VERSION` in `src/save/log.ts`, which is also in every run 
 - The last train, a first taste of what comes after act 2. It is a ride through four waves of monsters on moving wagons, and for now only in practice. Sharp bends throw everything to one side, and monsters off the train. Low beams hit whoever does not dodge or step aside. Clearing a wave gives a power and some health.
 - Two new yellow elites:
   - The Hauler, in the mines and on the train. He throws a hook along a marked lane, pulls in whoever it catches, and swings at them. A dodge tears you free. If he misses, he is helpless for a moment, and then drags every ordinary monster in the way into one pile. A bend can leave him hanging over the edge, where he takes twice the damage.
-  - The Twins, only on the train. They come from two sides, take turns to leap, and split their modifiers. When one falls, the other becomes furious.
+  - The Twins, only on the train: one gold and one dark, tied together by a cord. They leap to both sides of you at once and pull it tight, so that it burns whoever stands on the line, and every second time they sweep it all around. In between they take turns to leap. They split their modifiers. When one falls, the other becomes furious, takes over both, and swings the loose end.
 - Practice has buttons to fight the Foreman, and every class can be played there without buying it.
 - Four monsters that only live in the mines:
   - Diggers tunnel towards you, where nothing can hit them, and burst out of the ground.

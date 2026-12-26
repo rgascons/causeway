@@ -6,7 +6,7 @@ import { hasRouteEffect, state } from '../game/state.ts';
 import { drawBell, drawPrism } from './blocks.ts';
 import { drawAt, fillCircle, strokeLine } from './shapes.ts';
 import { toScreen, viewHeight, viewWidth, zoom } from './view.ts';
-import { drawHooks } from './yellows.ts';
+import { drawCords, drawHooks } from './yellows.ts';
 
 /** How fast bells fall, in map units per second. */
 const BELL_SPEED = 620;
@@ -132,6 +132,7 @@ export function drawAir(now: number) {
   drawFallingHazards();
   drawCasting();
   drawHooks();
+  drawCords(now);
   drawOrbs();
   drawWispLights(now);
   state.shots.forEach(drawShot);

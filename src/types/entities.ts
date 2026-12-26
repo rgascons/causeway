@@ -86,6 +86,34 @@ export interface Hook extends Position {
   caught: Enemy[];
 }
 
+/** What ties the Twins together. Both of them have the same one. */
+export interface Cord {
+  /** The one that moves it: the first of them, or whoever is left. */
+  owner: EliteEnemy;
+  phase:
+    | 'slack'
+    /** The line is marked, they leap to both ends of it, and then the cord burns. */
+    | 'pull'
+    | 'burn'
+    /** Getting ready to run around the middle, and then doing it. */
+    | 'brace'
+    | 'spin'
+    /** Only for the last of them: swinging the loose end. */
+    | 'windUp'
+    | 'lash';
+  /** Seconds left of this phase. While it is slack, until they use it again. */
+  secondsLeft: number;
+  /** Every second time they also run around with it. */
+  useCount: number;
+  /** The circle they run around, where its owner is on it, and which way they go: 1 or -1. */
+  centerX: number;
+  centerY: number;
+  reach: number;
+  angle: number;
+  turn: number;
+  nextHitAt: number;
+}
+
 /** Elites that were sent together. Their loot comes when the last one dies. */
 export interface Pack {
   kind: EliteKind;
@@ -200,7 +228,10 @@ export interface EliteEnemy extends EnemyBase {
   reinforcementCalls?: number;
   /** Only for twins: the other one, and whether that one has fallen. */
   twin?: EliteEnemy;
+  cord?: Cord;
   isFurious?: boolean;
+  /** One of them is dark, so that they look like a pair and not like the same one twice. */
+  isDarkTwin?: boolean;
 }
 
 export interface BossEnemy extends Omit<EnemyBase, 'leap'> {

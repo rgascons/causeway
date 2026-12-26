@@ -1,6 +1,6 @@
 /**
- * The Twins, two smaller yellow elites who hunt together. They come from opposite sides and take
- * turns to leap. When one falls, the other gets some health back, takes over its modifiers and
+ * The Twins, two smaller yellow elites who hunt together. They come from opposite sides, with a
+ * burning cord between them, and take turns to leap. When one falls, the other gets some health back, takes over its modifiers and
  * becomes furious.
  */
 import type { EliteEnemy, Point } from '../types/index.ts';
@@ -10,6 +10,7 @@ import { emitParticles, emitRing } from '../game/effects.ts';
 import { state } from '../game/state.ts';
 import { showMessage } from '../ui/hud.ts';
 import { cellAt, isCellOpen } from '../world/grid.ts';
+import { isUsingCord, isWaitingForCord, snapCord, tieCord } from './cord.ts';
 
 const FURIOUS_SPEED = 1.35;
 /** Share of its health that the one who is left gets back. */
@@ -26,11 +27,15 @@ export function pairTwins(first: EliteEnemy, second: EliteEnemy) {
   second.modifiers = modifiers.filter((_, index) => index % 2 === 1);
   first.twin = second;
   second.twin = first;
+  second.isDarkTwin = true;
+  tieCord(first, second);
 }
 
-/** Only one of them leaps at a time. */
-export function isTwinLeaping({ twin }: EliteEnemy) {
-  return Boolean(twin && !twin.isDead && twin.leap);
+/** Only one of them leaps at a time, and neither once it is time for their cord. */
+export function mayTwinLeap(enemy: EliteEnemy) {
+  const { twin } = enemy;
+  const isOtherLeaping = Boolean(twin && !twin.isDead && twin.leap);
+  return !isOtherLeaping && !isUsingCord(enemy) && !isWaitingForCord(enemy);
 }
 
 /**
@@ -67,6 +72,7 @@ export function enrageTwinOf({ twin }: EliteEnemy) {
   twin.speed *= FURIOUS_SPEED;
   twin.health = Math.min(twin.maxHealth, twin.health + twin.maxHealth * FURIOUS_HEAL_SHARE);
   twin.abilityCooldown = 0.4;
+  snapCord(twin);
   emitRing(twin.x, twin.y, 120, 0.5, FURY_COLOR, true);
   emitParticles(twin.x, twin.y, FURY_COLOR, 16);
   sounds.yellow();

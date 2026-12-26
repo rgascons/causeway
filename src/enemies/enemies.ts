@@ -9,6 +9,7 @@ import { hasRouteEffect, state } from '../game/state.ts';
 import { directionToHero, keepOnGround } from '../world/paths.ts';
 import { type Movement, updateAcolyte } from './acolyte.ts';
 import { throwUpDirt, tryDigIn, TUNNEL_SPEED } from './digger.ts';
+import { isUsingCord, updateCord } from './cord.ts';
 import { tryThrowHook, updateHook } from './hauler.ts';
 import { lampkeeperMovement, updateLamplight } from './lamplight.ts';
 import { tryStartLeap, updateLeap } from './leaps.ts';
@@ -89,7 +90,7 @@ function updateEnemy(enemy: HordeEnemy | EliteEnemy, crowd: CrowdGrid, deltaSeco
     keepOnGround(enemy, edgeRadius(enemy));
   } else if (enemy.elite && enemy.hook) {
     updateHook(enemy, enemy.hook, deltaSeconds);
-  } else {
+  } else if (!enemy.elite || !isUsingCord(enemy)) {
     walk(enemy, distance, deltaSeconds);
     crowd.separate(enemy);
     keepOnGround(enemy, edgeRadius(enemy));
@@ -117,6 +118,9 @@ function prepareAttack(enemy: HordeEnemy | EliteEnemy, distance: number, deltaSe
   turnShield(enemy, deltaSeconds);
   if (enemy.elite && enemy.kind === 'hauler' && !enemy.hook) {
     tryThrowHook(enemy, distance);
+  }
+  if (enemy.elite && enemy.cord?.owner === enemy) {
+    updateCord(enemy.cord, deltaSeconds);
   }
   tryStartLeap(enemy, distance);
 }

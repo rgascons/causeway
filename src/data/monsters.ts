@@ -96,7 +96,7 @@ export const LEAP_TYPES: Record<
     landingRadius: 62,
     height: 74,
     damageMultiplier: 1.1,
-    cooldownRange: [0.8, 1.7],
+    cooldownRange: [1.4, 2.4],
     chainWindUpSeconds: 0.32,
   },
 };

@@ -21,6 +21,12 @@ Add a line when something is decided, and change it when the decision changes. "
 - **Between acts 2 and 3 comes the last train,** a short ride with waves of monsters. It is a change of pace, and it brings the next kind of upgrade before act 3 needs it.
 - **Act 3 is in the mountains.**
 
+## Elites
+
+- **Act 1 only has the yellow brute.** Later places add yellow elites that ask for something else than dodging leaps: the Hauler brings the player to him, and the Twins make the space between them dangerous.
+- **Those who come as a pair have to act as one.** When the Twins only took turns to leap, they felt like two separate monsters. The cord and their shared leap are there to change that.
+- **Nobody waits for the player to make a mistake.** The Twins first used their cord only when someone walked between them, which almost never happened. Now they leap to both sides themselves.
+
 ## Bosses
 
 - **Dangerous, not tanky.** A boss is a challenge because of what he does. Permanent upgrades may make him easy later.

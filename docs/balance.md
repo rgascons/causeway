@@ -97,6 +97,8 @@ Measured on 2026-12-25 with version 19, right after the last train was added. Re
 | Act 2, map 3 | 10%        | 226     | 4.2              | 15%   | 31%          | 35 s         |
 | Act 2, map 4 | 26%        | 246     | 3.9              | 13%   | 18%          | 54 s         |
 
+With a faster hook for the Hauler, act 2 was won in 60% of 20 runs on 2026-12-26. That is no clear difference.
+
 Act 1 meets its aims. **Act 2 is slower than we want:** fewer kills, more quiet time and longer waits. The smelter is the quietest place (19%). In the mines, bots lose most often in the smelter (24%) and the crystal cavern (18%), and least in the flooded shaft (5%), but with about 25 maps each that is not certain.
 
 ### Classes
@@ -157,7 +159,21 @@ Frost and chain are weak alone, and gain the most by evolving.
 
 ### The train
 
-Its four waves, with `simulate` for 20 seconds, about 100 rides each. Without upgrades bots never finish, and most fall in the second or third wave. With many upgrades they finish 98% of rides. That gap is much wider than for a boss, so the train needs another look when it gets its other waves.
+Its four waves, with `simulate` for 25 seconds, about 30 rides each, after the Twins got their cord. Without upgrades bots never finish, and most fall in the second or third wave. With many upgrades they always finish, and still in 72% of rides without any help. That gap is much wider than for a boss, so the train needs another look when it gets its other waves.
+
+A person with many upgrades won the first two rides on record, and lost about as much health in each wave as bots without help.
+
+### Yellow elites
+
+One at a time on the train, about 300 fights or more each, with 7 in 10 attacks dodged. All of them last about 17 seconds.
+
+| Yellow elite | Damage it does | Without any dodge |
+| ------------ | -------------- | ----------------- |
+| Brute        | 66             | not measured      |
+| The Hauler   | 24             | 25                |
+| The Twins    | 66             | 105               |
+
+**The Hauler looks harmless here, but do not trust that:** bots step out of his lane perfectly. People did as well at first, seven times out of seven, so his hook now flies faster. How that feels is still to be found out by playing.
 
 ## What we learned
 

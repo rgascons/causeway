@@ -26,6 +26,8 @@ import { isOnScreen, toScreen, zoom } from './view.ts';
 import { DARK_TWIN_COLOR } from './yellows.ts';
 
 const HERO_SCALE = 1.12;
+/** Seconds of flight that the streak behind a drop shows. */
+const TAIL_SECONDS = 0.05;
 const FROST_COLOR = '#9be8ff';
 /** A gate is drawn as a row of this many posts on each side of its middle post. */
 const POSTS_PER_SIDE = 5;
@@ -372,10 +374,27 @@ function drawShrine(shrine: Shrine) {
 
 function drawDrop(drop: Drop, now: number) {
   const bounce = Math.abs(Math.sin(now / 260 + drop.x)) * 5;
-  const position = toScreen(drop.x, drop.y, 4 + bounce);
+  const height = 4 + bounce + (drop.height ?? 0);
+  const position = toScreen(drop.x, drop.y, height);
   if (isOnScreen(position, { side: 20, top: 20, bottom: 20 })) {
+    if (drop.height) {
+      drawTail(drop, position, height);
+    }
     drawAt(position, zoom, () => paintDrop(drop));
   }
+}
+
+const TAIL_COLORS: Record<Drop['kind'], string> = {
+  xp: '#7be0a3',
+  gold: '#ffd23f',
+  heal: '#ff8a7a',
+  item: '#fff3c4',
+};
+
+/** A streak behind a drop that flies to the player after a wave. */
+function drawTail({ x, y, velocityX, velocityY, kind }: Drop, position: Point, height: number) {
+  const tail = toScreen(x - velocityX * TAIL_SECONDS, y - velocityY * TAIL_SECONDS, height);
+  strokeLine(tail, position, `${TAIL_COLORS[kind]}88`, 5 * zoom);
 }
 
 function paintDrop(drop: Drop) {

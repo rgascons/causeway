@@ -62,7 +62,7 @@ export const sounds = {
   hurt: () => playTone(130, 0.2, 'sawtooth', 0.09, 60, 'hurt', 0.1),
   dash: () => playTone(500, 0.14, 'triangle', 0.07, 160, 'dash'),
 
-  gem: () => playTone(720, 0.05, 'sine', 0.025, 900, 'gem', 0.06),
+  gem: (pitch = 1) => playTone(720 * pitch, 0.05, 'sine', 0.025, 900 * pitch, 'gem', 0.06),
   gold: () => playTone(1100, 0.09, 'square', 0.025, 1500, 'gold', 0.06),
   item: () => playMelody([660, 990], 0.09, 0.18, 'sine', 0.09),
   level: () => playMelody([523, 659, 784], 0.08, 0.2, 'triangle', 0.08),
@@ -83,6 +83,7 @@ export const sounds = {
     playTone(620, 0.7, 'triangle', 0.06, 590, 'whistle', 0.3);
     playTone(780, 0.7, 'triangle', 0.05, 740, 'whistle overtone', 0.3);
   },
+  magnet: () => playTone(110, 1.5, 'triangle', 0.09, 660, 'magnet', 0.5),
   brakes: () => playTone(1700, 1.1, 'sawtooth', 0.018, 900, 'brakes', 0.5),
 
   gate: () => playTone(70, 0.7, 'sawtooth', 0.1, 140),

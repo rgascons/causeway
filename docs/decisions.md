@@ -27,6 +27,10 @@ Add a line when something is decided, and change it when the decision changes. "
 - **Those who come as a pair have to act as one.** When the Twins only took turns to leap, they felt like two separate monsters. The cord and their shared leap are there to change that.
 - **Nobody waits for the player to make a mistake.** The Twins first used their cord only when someone walked between them, which almost never happened. Now they leap to both sides themselves.
 
+## The last train
+
+- **The end of a wave is a reward to watch.** Loot used to be handed over unseen, and it looked as if it was lost. Now it all flies to the player at once, for the chaos and the feeling of power.
+
 ## Bosses
 
 - **Dangerous, not tanky.** A boss is a challenge because of what he does. Permanent upgrades may make him easy later.

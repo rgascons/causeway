@@ -38,11 +38,23 @@ export interface Beam {
   hasPassedHero: boolean;
 }
 
+/** The moment after a wave in which everything on the ground flies to the player. */
+export interface Magnet {
+  /** Seconds since it began. */
+  age: number;
+  /** How much there was to collect. */
+  dropCount: number;
+  /** Until it is over, once everything has arrived. */
+  restSeconds: number;
+}
+
 /** Everything about a ride that an ordinary run does not have. `state.stage` counts its waves. */
 export interface Ride {
   /** Until the next wave begins. Only counts down between waves. */
   breakSeconds: number;
   isWaveRunning: boolean;
+  /** Only right after a wave. The next break begins once it is over. */
+  magnet: Magnet | null;
   /** Ordinary monsters of this wave that have not appeared yet. */
   monstersLeft: number;
   packsLeft: WavePack[];

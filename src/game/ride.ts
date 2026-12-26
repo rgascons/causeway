@@ -25,10 +25,10 @@ import {
   TRAIN_HALF_LENGTH,
   TRAIN_HALF_WIDTH,
 } from '../world/train.ts';
-import { hangBeam, startBend, updateTwists } from '../world/twists.ts';
+import { cancelTwists, hangBeam, startBend, updateTwists } from '../world/twists.ts';
 import { emitParticles, emitRing } from './effects.ts';
 import { healWithText } from './healing.ts';
-import { collectDrop } from './loot.ts';
+import { startMagnet, updateMagnet } from './magnet.ts';
 import { createStageCounters, finishRun, startRun, summarizeStage } from './run.ts';
 import { currentMonsters, state } from './state.ts';
 
@@ -59,6 +59,7 @@ function createRide(): Ride {
   return {
     breakSeconds: SECONDS_BEFORE_FIRST_WAVE,
     isWaveRunning: false,
+    magnet: null,
     monstersLeft: 0,
     packsLeft: [],
     climbingCount: 0,
@@ -97,7 +98,12 @@ export function rideProgress() {
   if (!ride) {
     return 0;
   }
-  const share = ride.isWaveRunning ? 1 - ride.monstersLeft / currentWave().monsterCount : 0;
+  let share = 0;
+  if (ride.magnet) {
+    share = 1;
+  } else if (ride.isWaveRunning) {
+    share = 1 - ride.monstersLeft / currentWave().monsterCount;
+  }
   return (stage + share) / WAVES.length;
 }
 
@@ -121,6 +127,13 @@ export function updateRide(deltaSeconds: number) {
   if (state.isOver) {
     return;
   }
+  if (ride.magnet) {
+    if (updateMagnet(ride.magnet, deltaSeconds)) {
+      ride.magnet = null;
+      finishWave(ride);
+    }
+    return;
+  }
   if (!ride.isWaveRunning) {
     ride.breakSeconds -= deltaSeconds;
     if (ride.breakSeconds <= 0) {
@@ -131,7 +144,10 @@ export function updateRide(deltaSeconds: number) {
   sendMonsters(ride, deltaSeconds);
   sendTwists(ride, deltaSeconds);
   if (countWaveEnemies() === 0 && ride.packsLeft.length === 0) {
-    finishWave(ride);
+    ride.isWaveRunning = false;
+    showMessage('Wave cleared');
+    cancelTwists(ride);
+    startMagnet(ride);
   }
 }
 
@@ -147,14 +163,10 @@ function startWave(ride: Ride) {
   showMessage(name, hint);
 }
 
+/** Ends the wave for good, once the player has collected everything. */
 function finishWave(ride: Ride) {
-  for (const drop of state.drops) {
-    collectDrop(drop);
-  }
-  state.drops = [];
   recordMap();
   summarizeStage();
-  ride.isWaveRunning = false;
   if (state.stage === WAVES.length - 1) {
     finishRun('won');
     return;
@@ -164,7 +176,6 @@ function finishWave(ride: Ride) {
   state.bonusPicks++;
   ride.breakSeconds = SECONDS_BETWEEN_WAVES;
   healWithText(state.totals.maxHealth * HEAL_SHARE, 'wave');
-  showMessage('Wave cleared');
 }
 
 // ---------- monsters ----------

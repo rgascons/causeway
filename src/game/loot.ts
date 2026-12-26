@@ -39,12 +39,12 @@ export function spawnDrop(contents: DropContents, x: number, y: number) {
   });
 }
 
-/** Gives the player what is in a drop. */
-export function collectDrop(drop: DropContents) {
+/** Gives the player what is in a drop. With a higher pitch, XP sounds higher. */
+export function collectDrop(drop: DropContents, pitch = 1) {
   switch (drop.kind) {
     case 'xp':
       gainXp(drop.amount);
-      sounds.gem();
+      sounds.gem(pitch);
       break;
     case 'gold':
       state.gold += drop.amount;
@@ -84,6 +84,9 @@ export function equipItem(item: Item) {
 
 /** Lets drops slide to a stop, and pulls in those near the player. */
 export function updateDrops(deltaSeconds: number) {
+  if (state.ride?.magnet) {
+    return; // then they all fly at once, see magnet.ts
+  }
   for (const drop of state.drops) {
     drop.age += deltaSeconds;
     const distance = hypot(state.hero.x - drop.x, state.hero.y - drop.y) || 1;

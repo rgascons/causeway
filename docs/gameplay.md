@@ -165,7 +165,7 @@ His fight has three phases as well. He has three attacks:
 
 A ride through waves of monsters instead of maps. So far it has four waves, and only practice has it: open the game with `?practice`. It begins at level 1 with your permanent upgrades, and has the powers, items and limit of five of act 2.
 
-- **Waves** end when every monster is gone. Each gives a power to choose and 15% of your health.
+- **Waves** end when every monster is gone. Then the player is a magnet for about two seconds: everything on the ground flies to them, nothing can hurt them, and menus wait until it is over. Each wave gives a power to choose and 15% of your health.
 - **Monsters** climb up at the edges, where dust shows them coming. Nobody can dig here, so there are no diggers.
 - **Bends** slide everything to the outside after a warning. Ordinary monsters fall off, and leave their XP. Elites hold on, but are hurt and stunned. The Hauler hangs from his chain for three seconds, and takes twice the damage until he is back up. The edge hurts you too, so walk against the slide.
 - **Low beams** sweep over the train from front to back. Dodge as one reaches you, or step aside if it only reaches over one half. They hit monsters as well.

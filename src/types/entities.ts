@@ -414,6 +414,9 @@ export type Drop = DropContents &
     age: number;
     /** Flying to the player. */
     isPulled?: boolean;
+    /** After a wave of the train: when it takes off, and how high it flies. */
+    takeOffSeconds?: number;
+    height?: number;
     isCollected?: boolean;
   };
 

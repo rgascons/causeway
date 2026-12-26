@@ -5,6 +5,7 @@ import { describe, test } from 'node:test';
 import { WAVES } from '../src/data/waves.ts';
 import { spawnEnemy, spawnPack } from '../src/enemies/spawn.ts';
 import { startDodge } from '../src/game/dodge.ts';
+import { spawnDrop } from '../src/game/loot.ts';
 import { countWaveEnemies, rideProgress, startRide } from '../src/game/ride.ts';
 import { startRun } from '../src/game/run.ts';
 import * as game from '../src/game/state.ts';
@@ -81,7 +82,9 @@ describe('waves', () => {
     assert.equal(run.stage, 0);
     run.hero.health = 50;
     run.enemies = [];
+    run.drops = [];
     updateGame(TICK_SECONDS);
+    updateGame(TICK_SECONDS); // with nothing to collect, it goes on right away
     assert.equal(run.stage, 1);
     assert.ok(run.hero.health > 60);
     assert.equal(run.ride.isWaveRunning, false);
@@ -126,6 +129,71 @@ describe('waves', () => {
     const names = maps.flatMap(({ damageTaken }) => Object.keys(damageTaken));
     assert.ok(names.length > 0);
     assert.ok(!names.some((name) => name.includes('digger')), names.join(', '));
+  });
+});
+
+describe('after a wave', () => {
+  /** Clears the first wave with some loot on the ground, at both ends of the train. */
+  function clearWaveWithLoot() {
+    const run = startTestRide();
+    run.ride.isWaveRunning = true;
+    run.ride.packsLeft = [];
+    for (let index = 0; index < 60; index++) {
+      spawnDrop({ kind: 'xp', amount: 1 }, (index % 5) * 50 - 100, index * 20 - 600);
+    }
+    spawnDrop({ kind: 'gold', amount: 40 }, 0, 600);
+    run.hero.health = 50;
+    updateGame(TICK_SECONDS);
+    assert.ok(run.ride.magnet);
+    return run;
+  }
+
+  test('everything flies to the player, the nearest first, and none of it is lost', () => {
+    const run = clearWaveWithLoot();
+    const xpBefore = run.xp;
+    const { level } = run;
+    const counts: number[] = [];
+    for (let count = 0; count < 180 && run.ride.magnet; count++) {
+      updateGame(TICK_SECONDS);
+      counts.push(run.drops.length);
+      assert.equal(run.dialogActions, null, 'no menu in between');
+    }
+    assert.ok(counts.length > 60 && counts.length < 160, `it took ${counts.length} ticks`);
+    assert.ok(counts[30] > 0 && counts[30] < 61, 'they arrive one after another');
+    assert.equal(run.drops.length, 0);
+    assert.equal(run.gold, 40);
+    assert.ok(run.level > level || run.xp > xpBefore);
+    assert.equal(run.stage, 1);
+  });
+
+  test('menus open once it is over', () => {
+    const run = clearWaveWithLoot();
+    for (let count = 0; count < 180 && !run.dialogActions; count++) {
+      updateGame(TICK_SECONDS);
+    }
+    assert.equal(run.ride.magnet, null);
+    assert.match(dialogElement.innerHTML, /Wave cleared. Choose a power/);
+  });
+
+  test('beams and bends that were still coming are called off', () => {
+    const run = startTestRide();
+    run.ride.isWaveRunning = true;
+    run.ride.twistCooldown = 100;
+    hangBeam(run.ride, 'all');
+    startBend(run.ride);
+    updateGame(TICK_SECONDS);
+    assert.deepEqual(run.ride.beams, []);
+    assert.equal(run.ride.bend, null);
+  });
+
+  test('nothing hurts the player until they have everything', () => {
+    const run = clearWaveWithLoot();
+    hangBeam(run.ride, 'all');
+    run.ride.beams[0].y = -60;
+    tick(0.4);
+    assert.ok(run.ride.magnet);
+    assert.ok(run.ride.beams[0].hasPassedHero);
+    assert.equal(run.hero.health, 50);
   });
 });
 

@@ -2,6 +2,7 @@
 import type { Beam, Bend, Point, Ride } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, TAU } from '../core/utils.ts';
+import { MAGNET_COLOR, magnetProgress } from '../game/magnet.ts';
 import { state } from '../game/state.ts';
 import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH, WAGON_GAPS } from '../world/train.ts';
 import { isSliding } from '../world/twists.ts';
@@ -297,6 +298,25 @@ export function drawBeamAlarm(now: number, { beams }: Ride) {
     context.textAlign = 'center';
     drawOutlinedText('!', signX, signY + 13, '#fff', 4);
   }
+}
+
+/** Rings that close in on the player while they are a magnet, and a glow that grows with the loot. */
+export function drawMagnet({ magnet }: Ride) {
+  if (!magnet || magnet.dropCount === 0) {
+    return;
+  }
+  const { hero } = state;
+  const progress = magnetProgress(magnet);
+  drawDisc(hero.x, hero.y, 34 + 62 * progress, `${MAGNET_COLOR}55`, MAGNET_COLOR, 3);
+  if (progress === 1) {
+    return;
+  }
+  for (let ring = 0; ring < 4; ring++) {
+    const closeness = (magnet.age * 1.5 + ring / 4) % 1;
+    context.globalAlpha = closeness * 0.6;
+    drawDisc(hero.x, hero.y, 330 * (1 - closeness) + 24, null, MAGNET_COLOR, 5);
+  }
+  context.globalAlpha = 1;
 }
 
 /** A little light around the furnace, on the floor of the first wagon. */

@@ -33,6 +33,7 @@ import {
   drawBendSigns,
   drawCouplings,
   drawFurnaceGlow,
+  drawMagnet,
   drawTrack,
   drawWheels,
 } from './train.ts';
@@ -278,6 +279,7 @@ function drawRide(now: number, ride: Ride) {
   drawFurnaceGlow(now);
   drawBendSigns(now, ride);
   drawBeamShadows(ride);
+  drawMagnet(ride);
 }
 
 function drawPlaces(now: number) {

@@ -55,6 +55,9 @@ const RIDE_UPDATES: typeof MAP_UPDATES = [
 
 /** Opens the next choice that is waiting for the player. Returns whether there was one. */
 function openPendingChoice() {
+  if (state.ride?.magnet) {
+    return false; // let them enjoy the moment first
+  }
   if (state.startingPicks > 0) {
     state.startingPicks--;
     openStartingPick();

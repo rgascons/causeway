@@ -96,7 +96,8 @@ function isOverEdge(x: number, y: number, radius: number, side: number) {
 function slideHero({ side }: Bend, deltaSeconds: number) {
   const { hero } = state;
   hero.x += side * HERO_SLIDE_SPEED * deltaSeconds;
-  if (isOverEdge(hero.x, hero.y, HERO_RADIUS, side) && state.time > hero.nextFireHitAt) {
+  const canHurt = !state.ride?.magnet && state.time > hero.nextFireHitAt;
+  if (canHurt && isOverEdge(hero.x, hero.y, HERO_RADIUS, side)) {
     hero.nextFireHitAt = state.time + TUNING.burnInterval;
     emitParticles(hero.x, hero.y, '#ffd98a', 5);
     damageHero(EDGE_DAMAGE * enemyDamageScale(), 'edge of the train');
@@ -203,8 +204,11 @@ function hitEnemyWithBeam(enemy: Enemy) {
   enemy.stunSeconds = Math.max(enemy.stunSeconds, BEAM_STUN_SECONDS);
 }
 
-function hitHeroWithBeam({ duckSeconds }: Ride) {
+function hitHeroWithBeam({ duckSeconds, magnet }: Ride) {
   const { hero } = state;
+  if (magnet) {
+    return;
+  }
   if (duckSeconds > 0 && hero.dashSeconds <= 0) {
     addToTally(state.attacksDodged, 'low beam');
     return;
@@ -216,6 +220,14 @@ function hitHeroWithBeam({ duckSeconds }: Ride) {
 }
 
 // ---------- both ----------
+
+/** Calls off what has not reached the train yet, so that nothing hits the player after a menu. */
+export function cancelTwists(ride: Ride) {
+  ride.beams = ride.beams.filter(({ y }) => y > -TRAIN_HALF_LENGTH);
+  if (!isSliding(ride.bend)) {
+    ride.bend = null;
+  }
+}
 
 /** Moves everything that comes with the track. Runs after the monsters have moved. */
 export function updateTwists(deltaSeconds: number) {

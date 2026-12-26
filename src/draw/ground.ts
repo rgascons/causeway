@@ -24,7 +24,15 @@ import { smokeRadius } from '../game/powers.ts';
 import { state } from '../game/state.ts';
 import { SHRINE_CHARGE_SECONDS, SHRINE_RADIUS } from '../world/goals.ts';
 import { streamState } from '../world/streams.ts';
-import { drawLandings, drawRival, drawStation as drawStationPlatform } from './beside-train.ts';
+import { RIVAL_GROUND, RIVAL_X } from '../world/rival-train.ts';
+import {
+  drawCannonCircle,
+  drawLandings,
+  drawPlanks,
+  drawRival,
+  drawShellWarnings,
+  drawStation as drawStationPlatform,
+} from './beside-train.ts';
 import { drawBossGround } from './boss.ts';
 import { drawDisc, strokeArc, strokeLine, traceSlice } from './shapes.ts';
 import { drawSprite, getSprite } from './sprites.ts';
@@ -90,7 +98,9 @@ const WAGON_DEPTHS = [32, 26, 11];
 /** Paints all of the ground in one style, widened by a margin. */
 function strokeGround(style: string | CanvasPattern, margin: number) {
   context.strokeStyle = style;
-  for (const { startX, startY, endX, endY, radius } of state.map.ground) {
+  // the second train has a deck of its own look, see beside-train.ts
+  const ground = state.map.ground.filter((capsule) => !RIVAL_GROUND.includes(capsule));
+  for (const { startX, startY, endX, endY, radius } of ground) {
     const halfWidth = radius + margin;
     const start = toScreen(startX, startY);
     const end = toScreen(endX, endY);
@@ -136,8 +146,8 @@ function drawPath(now: number) {
   useGroundTransform();
   drawLilyPads(tileset);
   if (state.ride) {
+    drawTrack(state.ride, RIVAL_X);
     drawRival(now, state.ride);
-    drawStationPlatform(now, state.ride);
     drawTrack(state.ride);
     drawWheels(state.ride);
   }
@@ -153,6 +163,9 @@ function drawPath(now: number) {
   strokeGround(floorPatternOf(tileset), -6);
   if (state.ride) {
     drawCouplings();
+    drawPlanks(now, state.ride);
+    drawStationPlatform(now, state.ride);
+    useGroundTransform();
   }
 }
 
@@ -282,7 +295,9 @@ function drawRide(now: number, ride: Ride) {
   drawFurnaceGlow(now);
   drawBendSigns(now, ride);
   drawBeamShadows(ride);
+  drawCannonCircle(ride);
   drawLandings(ride);
+  drawShellWarnings(ride);
   drawMagnet(ride);
 }
 

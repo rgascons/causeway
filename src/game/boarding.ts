@@ -16,7 +16,7 @@ import { clamp, hypot, random, randomBetween } from '../core/utils.ts';
 import { HORDE_MIXES } from '../enemies/horde-mixes.ts';
 import { describePack, spawnNear, spawnPack } from '../enemies/spawn.ts';
 import { showMessage } from '../ui/hud.ts';
-import { startRival } from '../world/rival-train.ts';
+import { BETWEEN_TRAINS, startRival } from '../world/rival-train.ts';
 import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH } from '../world/train.ts';
 import { isInTunnel } from '../world/tunnel.ts';
 import { emitParticles, emitRing } from './effects.ts';
@@ -40,7 +40,9 @@ const MAX_IN_GROUP: Partial<Record<HordeKind, number>> = {
 };
 /** What the second train brings at once. */
 const RIVAL_PACKS = 2;
-const RIVAL_GROUPS = 3;
+const RIVAL_GROUPS = 6;
+/** The share of its monsters that stay aboard to guard its cannon. */
+const GUARD_SHARE = 0.6;
 
 /** Sends the next group once there is room for it, and packs when they are due. */
 export function sendMonsters(ride: Ride, wave: Wave, deltaSeconds: number) {
@@ -49,8 +51,9 @@ export function sendMonsters(ride: Ride, wave: Wave, deltaSeconds: number) {
     return;
   }
   ride.boardingCooldown = BOARDING_INTERVAL;
-  // elites come on the second train if there is one, for the bigger entrance
-  if (!wave.twists.includes('rival')) {
+  // some elites wait for the second train, if there is one
+  const reservedCount = wave.hasRival && !ride.hasRivalCome ? RIVAL_PACKS : 0;
+  if (ride.packsLeft.length > reservedCount) {
     sendDuePack(ride, wave);
   }
   const present = state.enemies.filter((enemy) => !enemy.elite).length + ride.climbingCount;
@@ -66,8 +69,9 @@ function sendDuePack(ride: Ride, wave: Wave) {
   const sentCount = wave.packs.length - ride.packsLeft.length;
   const share = 1 - ride.monstersLeft / wave.monsterCount;
   const isDue = share >= (sentCount + 1) / (wave.packs.length + 1);
-  if (isDue && ride.packsLeft.length > 0) {
-    climbAboard(ride, 1, takePack(ride, wave));
+  if (isDue) {
+    const appear = takePack(ride, wave);
+    climbAboard(ride, 1, (x, y) => appear(x * 0.6, y));
   }
 }
 
@@ -81,8 +85,12 @@ export function sendRival(ride: Ride, wave: Wave) {
   for (let count = 0; count < RIVAL_PACKS && ride.packsLeft.length > 0; count++) {
     const kind = ride.packsLeft[0] === 'blue' ? 'grunt' : ride.packsLeft[0];
     const crew = createCrew(ride, 1, kind, takePack(ride, wave));
-    crews.splice(count * 2 + 1, 0, { ...crew, isPack: true });
+    crews.splice(count * 3, 0, { ...crew, isPack: true });
   }
+  // those in front, around the cannon, stay there
+  crews.forEach((crew, index) => {
+    crew.isGuard = index < crews.length * GUARD_SHARE;
+  });
   startRival(ride, crews);
 }
 
@@ -130,9 +138,12 @@ function takePack(ride: Ride, wave: Wave) {
     alwaysDropsItem: isLast && wave.givesItem,
   };
   return (x: number, y: number) => {
-    const pack = spawnPack(kind, x * 0.6, y, options);
+    const pack = spawnPack(kind, x, y, options);
     sounds[kind]();
-    showMessage(describePack(pack, 'jump', 'aboard'));
+    const isGuard = x < BETWEEN_TRAINS;
+    showMessage(
+      isGuard ? describePack(pack, 'guard', 'the cannon') : describePack(pack, 'jump', 'aboard'),
+    );
   };
 }
 

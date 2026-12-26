@@ -31,6 +31,7 @@ Add a line when something is decided, and change it when the decision changes. "
 
 - **Every other wave gives an item for certain, and not every wave.** With only luck, a ride could end with a single item. The maintainer chose the careful amount, so that finding more is still exciting.
 - **It stops where the player has to choose.** The calm way helps those who are hurt, and the wild way pays with powers, so both are right at times.
+- **The second train is a place, not a delivery.** At first it came several times a wave, dropped its monsters and left, and did not add much. Now it comes once, stays, and gives a reason to cross over.
 - **The dark hides monsters, but never an attack.** Whatever is about to land is always lit.
 - **The end of a wave is a reward to watch.** Loot used to be handed over unseen, and it looked as if it was lost. Now it all flies to the player at once, for the chaos and the feeling of power.
 

@@ -62,11 +62,12 @@ export const WAVES: Wave[] = [
   },
   {
     name: 'Uninvited guests',
-    hint: 'A second train is catching up. Watch where they land',
+    hint: 'A second train brings a cannon. Cross over and blow it up',
     monsterCount: 240,
     crowdSize: 68,
     packs: ['blue', 'hauler', 'blue', 'brute'],
-    twists: ['rival', 'bend'],
+    twists: ['bend'],
+    hasRival: true,
   },
   {
     name: 'Everything at once',
@@ -74,7 +75,8 @@ export const WAVES: Wave[] = [
     monsterCount: 270,
     crowdSize: 74,
     packs: ['twin', 'blue', 'hauler', 'blue'],
-    twists: ['rival', 'beam', 'tunnel'],
+    twists: ['beam', 'tunnel'],
+    hasRival: true,
     givesItem: true,
   },
 ];

@@ -170,7 +170,12 @@ A ride through waves of monsters instead of maps. So far it has eight waves, and
 - **Bends** slide everything to the outside after a warning. Ordinary monsters fall off, and leave their XP. Elites hold on, but are hurt and stunned. The Hauler hangs from his chain for three seconds, and takes twice the damage until he is back up. The edge hurts you too, so walk against the slide.
 - **Low beams** sweep over the train from front to back. Dodge as one reaches you, or step aside if it only reaches over one half. They hit monsters as well.
 - **Tunnels** are dark for about nine seconds. Only what glows can be seen: eyes, fire, the player's own powers, and every attack that is about to land. Monsters drop from the ceiling instead of climbing up at the edges.
-- **The second train** catches up on the far side with two packs and a few groups of monsters. They leap across one after another, and where they land is marked. It never comes during a tunnel or a bend.
+- **The second train** comes once in waves 7 and 8, with two packs and six groups of monsters, and docks for about half a minute. Planks connect both trains, so everyone can cross.
+  - Some of its crew leap over, and where they land is marked. The others guard its cannon.
+  - The cannon fires three shells at a time at a player on their own train. They are marked, and hurt monsters too. It cannot hit anyone who has crossed over.
+  - Standing beside it for about two seconds blows it up. That hits everything nearby and gives a level, and the train leaves soon after.
+  - It announces when it leaves. Then the planks turn red for four seconds. A player who is still aboard is thrown back and hurt. Elites leap back too, and ordinary monsters are carried off.
+  - While it is there, there are no bends, beams or tunnels.
 - **Items:** the last pack of every second wave drops one for certain. All others have the usual chance.
 - **The station** after the fourth wave is where the player chooses the way for the next stretch. The valley line gives back 40% of their health. The cliff line has 25% more monsters and far more trouble, but gives two powers after every wave.
 

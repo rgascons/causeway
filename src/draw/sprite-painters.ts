@@ -272,6 +272,31 @@ export const SPRITE_PAINTERS = {
     drawPrism(context, -4, -24, 13, 9, '#5d5662', 0.4);
     drawPrism(context, 8, -22, 10, 8, '#e0a050', 0.4);
   },
+  /** On the second train. It points at the player's own, which is to the lower right. */
+  cannon(context: SpriteContext) {
+    drawPrism(context, 0, 4, 30, 12, '#4a3424');
+    drawPrism(context, -4, -6, 20, 16, '#5e4230', 0.9);
+    context.lineCap = 'round';
+    for (const [color, width] of [
+      ['#14161a', 32],
+      ['#4a5160', 25],
+      ['#6d7785', 9],
+    ] as const) {
+      context.strokeStyle = color;
+      context.lineWidth = width;
+      context.beginPath();
+      context.moveTo(-14, -36);
+      context.lineTo(34, -30);
+      context.stroke();
+    }
+    context.fillStyle = '#0b0c10';
+    context.beginPath();
+    context.ellipse(46, -29, 7, 12, 0.15, 0, TAU);
+    context.fill();
+    context.fillStyle = '#c9973f';
+    context.fillRect(-8, -49, 6, 27);
+    context.fillRect(17, -46, 6, 27);
+  },
   timber(context: SpriteContext) {
     drawPrism(context, -30, 15, 7, 88, '#6b4c33');
     drawPrism(context, 30, -15, 7, 88, '#6b4c33');

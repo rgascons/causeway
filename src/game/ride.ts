@@ -9,7 +9,7 @@ import { RIDE_ACT, STRETCHES, WAVES } from '../data/waves.ts';
 import { recordMap } from '../save/log.ts';
 import { showMessage, updateLoadoutBar, updateProgressBar } from '../ui/hud.ts';
 import { updatePathfinding } from '../world/paths.ts';
-import { updateRival } from '../world/rival-train.ts';
+import { dismissRival, updateRival } from '../world/rival-train.ts';
 import { createTrainMap, moveScenery } from '../world/train.ts';
 import { shortenTunnel, startTunnel } from '../world/tunnel.ts';
 import { cancelTwists, hangBeam, startBend, updateTwists } from '../world/twists.ts';
@@ -24,6 +24,8 @@ import { approachStation, isStopping, updateStation } from './station.ts';
 const SECONDS_BEFORE_FIRST_WAVE = 2.5;
 const SECONDS_BETWEEN_WAVES = 3.5;
 const SECONDS_BEFORE_FIRST_TWIST = 4;
+/** The share of a wave that has to be aboard before the second train comes. */
+const RIVAL_ARRIVAL_SHARE = 0.3;
 const SECONDS_BETWEEN_TWISTS: [min: number, max: number] = [6.5, 8.5];
 /** The share of their health the player gets back after every wave. */
 const HEAL_SHARE = 0.15;
@@ -43,6 +45,7 @@ function createRide(): Ride {
     beams: [],
     tunnel: null,
     rival: null,
+    hasRivalCome: false,
     jumpers: [],
     station: null,
     stretch: null,
@@ -147,7 +150,8 @@ export function updateRide(deltaSeconds: number) {
   }
   sendMonsters(ride, currentWave(), deltaSeconds);
   sendTwists(ride, deltaSeconds);
-  if (countWaveEnemies() === 0 && ride.packsLeft.length === 0) {
+  const isRivalStillToCome = currentWave().hasRival && !ride.hasRivalCome;
+  if (countWaveEnemies() === 0 && ride.packsLeft.length === 0 && !isRivalStillToCome) {
     clearWave(ride);
   }
 }
@@ -160,6 +164,7 @@ function startWave(ride: Ride) {
   ride.boardingCooldown = 0;
   ride.twistCooldown = SECONDS_BEFORE_FIRST_TWIST;
   ride.twistCount = 0;
+  ride.hasRivalCome = false;
   sounds.whistle();
   showMessage(name, hint);
 }
@@ -169,6 +174,7 @@ function clearWave(ride: Ride) {
   ride.isWaveRunning = false;
   showMessage('Wave cleared');
   cancelTwists(ride);
+  dismissRival(ride);
   startMagnet(ride);
   const isLast = state.stage === WAVES.length - 1;
   if (currentWave().endsAtStation && !isLast) {
@@ -193,16 +199,15 @@ function finishWave(ride: Ride) {
 
 // ---------- twists ----------
 
-/** Some need the side of the train that others use, or would not be fair in the dark. */
+/** While the second train is there it has the stage to itself, and in the dark nobody could see it. */
 function canStart(ride: Ride, twist: TwistId) {
-  const isBusy = ride.bend !== null || ride.rival !== null;
+  if (ride.rival) {
+    return false;
+  }
   switch (twist) {
-    case 'rival':
-      return !isBusy && !ride.tunnel && ride.monstersLeft + ride.packsLeft.length > 0;
     case 'tunnel':
-      return !ride.rival && !ride.tunnel;
+      return !ride.tunnel;
     case 'bend':
-      return !isBusy;
     case 'beam':
       return !ride.bend;
   }
@@ -210,9 +215,6 @@ function canStart(ride: Ride, twist: TwistId) {
 
 function startTwist(ride: Ride, twist: TwistId) {
   switch (twist) {
-    case 'rival':
-      sendRival(ride, currentWave());
-      break;
     case 'tunnel':
       startTunnel(ride);
       break;
@@ -227,11 +229,11 @@ function startTwist(ride: Ride, twist: TwistId) {
 
 /** They strictly take turns, so that each of them comes. One that cannot start yet is waited for. */
 function sendTwists(ride: Ride, deltaSeconds: number) {
-  const { twists } = currentWave();
-  if (isWaitingForRival(ride, twists)) {
-    ride.twistCooldown = 0;
-    shortenTunnel(ride);
+  if (isRivalDue(ride)) {
+    makeWayForRival(ride);
+    return;
   }
+  const { twists } = currentWave();
   ride.twistCooldown -= deltaSeconds;
   const next = twists[ride.twistCount % twists.length];
   if (!next || ride.twistCooldown > 0 || !canStart(ride, next)) {
@@ -243,7 +245,22 @@ function sendTwists(ride: Ride, deltaSeconds: number) {
   ride.twistCooldown = randomBetween(...SECONDS_BETWEEN_TWISTS) * pauseShare;
 }
 
-/** Whether everyone is gone, except for elites who have yet to come on the second train. */
-function isWaitingForRival(ride: Ride, twists: TwistId[]) {
-  return twists.includes('rival') && ride.packsLeft.length > 0 && countWaveEnemies() === 0;
+/** It comes once a wave, when that is well under way or everyone else is gone. */
+function isRivalDue(ride: Ride) {
+  const { hasRival, monsterCount } = currentWave();
+  if (!hasRival || ride.hasRivalCome) {
+    return false;
+  }
+  const isUnderWay = 1 - ride.monstersLeft / monsterCount >= RIVAL_ARRIVAL_SHARE;
+  return isUnderWay || countWaveEnemies() === 0;
+}
+
+/** Waits until the track beside the train is free, and begins nothing else before that. */
+function makeWayForRival(ride: Ride) {
+  if (countWaveEnemies() === 0) {
+    shortenTunnel(ride);
+  }
+  if (!ride.bend && !ride.tunnel && ride.beams.length === 0) {
+    sendRival(ride, currentWave());
+  }
 }

@@ -159,15 +159,17 @@ Frost and chain are weak alone, and gain the most by evolving.
 
 ### The train
 
-Its eight waves on 2026-12-26, 45 to 47 rides each with many upgrades and without help: the Ringer won 57%, the Delver 56%. With the usual help (half of all damage back) bots won all of 36 rides. A ride takes 6 minutes. The first four waves alone are won in 72% of rides without help, and never without upgrades.
+Its eight waves on 2026-12-26, with the second train that docks: 46 to 49 rides each with many upgrades and without help. The Ringer won 59%, the Delver 65%. With the usual help (half of all damage back) bots won 92% of 38. A ride takes 6 minutes. The first four waves alone are won in 72% of rides without help, and never without upgrades.
 
 | Wave | Health lost without help | Items worn after it |
 | ---- | ------------------------ | ------------------- |
-| 4    | 171 to 185               | 2.3                 |
-| 5    | 94 to 109                | 2.6                 |
-| 6    | 86 to 123                | 3.0                 |
-| 7    | 165 to 177               | 3.1                 |
-| 8    | 146 to 160               | 3.6                 |
+| 4    | 177 to 181               | 2.2                 |
+| 5    | 86 to 93                 | 2.6                 |
+| 6    | 90 to 107                | 3.1                 |
+| 7    | 143 to 171               | 3.3                 |
+| 8    | 138 to 156               | 3.5                 |
+
+Bots cross over at once and blow up the cannon in 97% of its visits, so its shells hardly touch them. The run log has an event `secondTrain` for each visit, which tells whether a person did the same.
 
 Wave 5 is meant to be a breather after the fourth. **Bots see in the dark,** so waves with tunnels (5, 6 and 8) are harder for people than this says.
 

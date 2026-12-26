@@ -56,11 +56,9 @@ function createWagons(): Capsule[] {
 function placeScenery(y: number): Decoration {
   const isTall = random() < TALL_SHARE;
   const isBehind = random() < 0.5;
-  let nearest = 240;
-  if (isTall) {
-    // on the far side it only has to leave room for the second train
-    nearest = isBehind ? 560 : 420;
-  }
+  // on the far side it only has to leave room for the second track
+  const nearestInFront = isTall ? 420 : 240;
+  const nearest = isBehind ? 580 : nearestInFront;
   const distance = randomBetween(nearest, 1000);
   const kind: SceneryKind | 'pad' = isTall ? pickRandom(TILESETS.train.sceneryKinds) : 'pad';
   return { x: isBehind ? -distance : distance, y, kind, scale: randomBetween(0.7, 1.4) };

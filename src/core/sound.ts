@@ -84,6 +84,7 @@ export const sounds = {
     playTone(780, 0.7, 'triangle', 0.05, 740, 'whistle overtone', 0.3);
   },
   magnet: () => playTone(110, 1.5, 'triangle', 0.09, 660, 'magnet', 0.5),
+  cannon: () => playTone(75, 0.5, 'sawtooth', 0.11, 30, 'cannon', 0.3),
   brakes: () => playTone(1700, 1.1, 'sawtooth', 0.018, 900, 'brakes', 0.5),
 
   gate: () => playTone(70, 0.7, 'sawtooth', 0.1, 140),

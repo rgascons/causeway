@@ -125,6 +125,10 @@ class Threats {
         this.avoid({ x, y }, stream.radius + 45, 3);
       }
     }
+    for (const shell of state.ride?.rival?.shells ?? []) {
+      this.avoid(shell, shell.radius + 25, 3);
+      this.checkImpact(shell, shell.radius, shell.secondsLeft);
+    }
     for (const jumper of state.ride?.jumpers ?? []) {
       this.avoid(jumper, jumper.radius + 30, 4);
       this.checkImpact(jumper, jumper.radius, jumper.secondsLeft);

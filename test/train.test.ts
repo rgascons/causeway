@@ -23,7 +23,8 @@ import { acceptInputAfter, chooseAction, dialogElement } from '../src/ui/dialog.
 import { openStartScreen } from '../src/ui/start.ts';
 import { distanceToGround } from '../src/world/geometry.ts';
 import { cellAt, isCellOpen } from '../src/world/grid.ts';
-import { keepOnGround } from '../src/world/paths.ts';
+import { keepOnGround, updatePathfinding } from '../src/world/paths.ts';
+import { CANNON_OFFSET, RIVAL_X } from '../src/world/rival-train.ts';
 import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH, TRAIN_SPEED } from '../src/world/train.ts';
 import { startTunnel, tunnelDarkness } from '../src/world/tunnel.ts';
 import { hangBeam, startBend } from '../src/world/twists.ts';
@@ -342,47 +343,152 @@ describe('a tunnel', () => {
 });
 
 describe('the second train', () => {
-  function startRivalWave() {
+  /** Lets it dock. Its monsters are gone, and no more will come. */
+  function startDocked() {
     const run = startTestRide();
-    const wave = WAVES[6];
     run.stage = 6;
     run.ride.isWaveRunning = true;
     run.ride.monstersLeft = 60;
-    run.ride.packsLeft = [...wave.packs];
+    run.ride.packsLeft = [...WAVES[6].packs];
     run.ride.twistCooldown = Infinity;
     run.ride.boardingCooldown = Infinity;
-    sendRival(run.ride, wave);
-    return run;
+    sendRival(run.ride, WAVES[6]);
+    const rival = run.ride.rival!;
+    const passengerCount = run.ride.climbingCount;
+    return { run, rival, passengerCount };
   }
 
-  test('catches up, empties itself, and falls back', () => {
-    const run = startRivalWave();
-    assert.equal(run.ride.packsLeft.length, 2, 'two packs at once');
-    const passengerCount = run.ride.climbingCount;
-    assert.ok(passengerCount >= 2 + 3 * 3, 'two packs and three groups');
-    tick(2.2);
-    assert.equal(run.enemies.length, 0, 'nobody yet');
-    passTime(6.5); // without the menus of level-ups
-    assert.ok(run.enemies.length + run.kills >= passengerCount, 'all of them came across');
-    assert.equal(run.ride.climbingCount, 0);
-    passTime(3);
-    assert.equal(run.ride.rival, null);
+  function dockWithoutMonsters() {
+    const docked = startDocked();
+    const { run, rival } = docked;
+    rival.crews = [];
+    run.ride.climbingCount = 1; // so that the wave goes on
+    passTime(2.7);
+    assert.equal(rival.phase, 'docked');
+    return docked;
+  }
+
+  test('comes exactly once in the waves that have it', () => {
+    for (const index of WAVES.keys()) {
+      const run = startTestRide();
+      run.stage = index;
+      run.ride.breakSeconds = 0;
+      let visits = 0;
+      let wasThere = false;
+      for (let count = 0; count < 150 / TICK_SECONDS && !run.ride.magnet; count++) {
+        run.dialogActions = null;
+        run.pendingLevelUps = 0;
+        run.hero.health = run.totals.maxHealth;
+        run.enemies = [];
+        updateGame(TICK_SECONDS);
+        const isThere = run.ride.rival !== null;
+        visits += isThere && !wasThere ? 1 : 0;
+        wasThere = isThere;
+      }
+      assert.ok(run.ride.magnet, `wave ${index + 1} never ended`);
+      assert.equal(visits, WAVES[index].hasRival ? 1 : 0, `wave ${index + 1}`);
+    }
   });
 
-  test('marks every landing, and only hurts whoever stays there', () => {
-    const run = startRivalWave();
-    run.hero.health = 1000;
-    for (let count = 0; count < 600 && run.ride.jumpers.length === 0; count++) {
+  test('brings guards and boarders, and stays for a while', () => {
+    const { run, rival, passengerCount } = startDocked();
+    assert.ok(passengerCount >= 2 + 6 * 3, 'two packs and six groups');
+    assert.equal(run.ride.packsLeft.length, 2);
+    passTime(2.7);
+    assert.ok(
+      run.enemies.some(({ x }) => x < -260),
+      'some guard it',
+    );
+    passTime(5);
+    assert.ok(run.enemies.length + run.kills >= passengerCount, 'and the rest came across');
+    passTime(17);
+    assert.equal(rival.phase, 'docked');
+  });
+
+  test('can be walked to while it is docked, and only then', () => {
+    const { run } = dockWithoutMonsters();
+    const across = { x: RIVAL_X, y: 200 };
+    keepOnGround(across, 15);
+    assert.equal(across.x, RIVAL_X);
+    updatePathfinding();
+    assert.ok(run.map.stepsToHero[cellAt(RIVAL_X, 200)] > 0, 'there is a way');
+
+    run.ride.rival!.phase = 'warning';
+    run.ride.rival!.secondsLeft = 0;
+    updateGame(TICK_SECONDS);
+    const tooLate = { x: RIVAL_X, y: 200 };
+    keepOnGround(tooLate, 15);
+    assert.ok(tooLate.x > -TRAIN_HALF_WIDTH);
+  });
+
+  test('shells the player on their own train, and marks where', () => {
+    const { run, rival } = dockWithoutMonsters();
+    for (let count = 0; count < 300 && rival.shells.length === 0; count++) {
       updateGame(TICK_SECONDS);
     }
-    const [jumper] = run.ride.jumpers;
-    assert.ok(jumper.secondsLeft > 0.7, 'enough time to walk away');
-    run.hero.x = jumper.x;
-    run.hero.y = jumper.y;
-    for (let count = 0; count < 60 && !run.hitsTaken['boarding leap']; count++) {
+    assert.equal(rival.shells.length, 3);
+    assert.ok(rival.shells.every(({ secondsLeft }) => secondsLeft > 1));
+    run.hero.x = rival.shells[0].x;
+    run.hero.y = rival.shells[0].y;
+    for (let count = 0; count < 100 && !run.hitsTaken.cannon; count++) {
       updateGame(TICK_SECONDS);
     }
-    assert.equal(run.hitsTaken['boarding leap'], 1);
+    assert.equal(run.hitsTaken.cannon, 1);
+  });
+
+  test('loses its cannon to whoever stands beside it, which gives a level', () => {
+    const { run, rival } = dockWithoutMonsters();
+    run.hero.x = CANNON_OFFSET.x + 20;
+    run.hero.y = CANNON_OFFSET.y + 60;
+    const grunt = spawnEnemy('grunt', RIVAL_X, 0, { speed: 0 });
+    const { level } = run;
+    for (let count = 0; count < 200 && rival.hasCannon; count++) {
+      updateGame(TICK_SECONDS);
+    }
+    assert.equal(rival.hasCannon, false);
+    assert.equal(run.level, level + 1);
+    assert.ok(grunt.isDead, 'the blast reaches others');
+    assert.ok(rival.secondsLeft <= 10, 'it leaves soon');
+    assert.ok(!run.map.obstacles.some(({ kind }) => kind === 'cannon'));
+  });
+
+  test('throws back whoever is still aboard when it leaves, and carries monsters off', () => {
+    const { run, rival } = dockWithoutMonsters();
+    rival.hasCannon = false;
+    const grunt = spawnEnemy('grunt', RIVAL_X, 300, { speed: 0 });
+    spawnPack('yellow', RIVAL_X, 200, { yellowKind: 'brute' });
+    const elite = run.enemies.find((enemy) => enemy.elite)!;
+    run.enemies = [grunt, elite];
+    run.hero.x = RIVAL_X;
+    run.hero.y = -100;
+    run.hero.health = 80;
+    const { kills } = run;
+    rival.phase = 'warning';
+    rival.secondsLeft = 0;
+    updateGame(TICK_SECONDS);
+    assert.ok(run.hero.x > -TRAIN_HALF_WIDTH);
+    assert.equal(run.hitsTaken['left behind'], 1);
+    assert.ok(elite.x > -TRAIN_HALF_WIDTH, 'elites are not lost');
+    assert.ok(!run.enemies.includes(grunt));
+    assert.equal(run.kills, kills, 'but nobody earned that');
+    tick(0.5);
+    assert.ok(Math.abs(run.hero.x) < TRAIN_HALF_WIDTH);
+  });
+
+  test('leaves at once when the wave is over, without hurting anyone', () => {
+    const { run } = dockWithoutMonsters();
+    run.hero.x = RIVAL_X;
+    run.hero.y = 0;
+    run.hero.health = 80;
+    run.ride.climbingCount = 0;
+    run.ride.monstersLeft = 0;
+    run.ride.packsLeft = [];
+    run.enemies = [];
+    updateGame(TICK_SECONDS);
+    assert.equal(run.ride.rival!.phase, 'leaving');
+    assert.ok(run.hero.x > -TRAIN_HALF_WIDTH);
+    assert.equal(run.hitsTaken['left behind'], undefined);
+    assert.ok(run.hero.health >= 80);
   });
 });
 

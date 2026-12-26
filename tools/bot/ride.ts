@@ -1,7 +1,8 @@
 /** How the bot rides the train: away from the monsters, off the edge, and under the beams. */
 import { startDodge } from '../../src/game/dodge.ts';
 import { state } from '../../src/game/state.ts';
-import type { Beam, Bend } from '../../src/types/index.ts';
+import type { Beam, Bend, RivalTrain } from '../../src/types/index.ts';
+import { CANNON_OFFSET, isDocked, PLANKS } from '../../src/world/rival-train.ts';
 import { TRAIN_HALF_LENGTH, TRAIN_SPEED } from '../../src/world/train.ts';
 import type { BotOptions } from './options.ts';
 import { distanceToHero } from './steering.ts';
@@ -40,12 +41,42 @@ function pickPlace(nextBeam: Beam | undefined, bend: Bend | null): Goal {
   return nearestDrop() ?? { x: 0, y: Math.sin(state.time / 4) * reach };
 }
 
+const ACROSS = -230;
+/** Closer to a plank than this, it can walk straight across. */
+const PLANK_MARGIN = 22;
+
+/** The way to the cannon of the second train, or back again, always over the nearest plank. */
+function pickPlaceForBoarding(rival: RivalTrain | null): Goal | null {
+  const { hero } = state;
+  if (!rival || !isDocked(rival)) {
+    return null;
+  }
+  const isAcross = hero.x < ACROSS;
+  const wantsAcross = rival.hasCannon && rival.phase === 'docked';
+  if (isAcross && wantsAcross) {
+    return { x: CANNON_OFFSET.x + 20, y: CANNON_OFFSET.y + 62 };
+  }
+  if (!isAcross && !wantsAcross && hero.x > -140) {
+    return null;
+  }
+  const nearest = PLANKS.reduce((best, y) =>
+    Math.abs(y - hero.y) < Math.abs(best - hero.y) ? y : best,
+  );
+  const isAtPlank = Math.abs(hero.y - nearest) < PLANK_MARGIN;
+  if (!isAtPlank) {
+    return { x: isAcross ? -300 : -110, y: nearest };
+  }
+  return { x: wantsAcross ? -320 : -60, y: nearest };
+}
+
 /** Plays one tick of a ride. */
 export function rideTrain(options: BotOptions) {
-  const { bend, beams } = state.ride!;
+  const { bend, beams, rival } = state.ride!;
   const nextBeam = beams.find((beam) => !beam.hasPassedHero);
-  const goal = pickPlace(nextBeam, bend);
-  moveTowards(goal, options, distanceToHero(goal) < 25 ? 0.2 : 1);
+  const boarding = pickPlaceForBoarding(rival);
+  const goal = boarding ?? pickPlace(nextBeam, bend);
+  const usualEagerness = distanceToHero(goal) < 25 ? 0.2 : 1;
+  moveTowards(goal, options, boarding ? 2.6 : usualEagerness);
   if (nextBeam && reachesHero(nextBeam) && secondsUntil(nextBeam) < DUCK_LEAD_SECONDS) {
     if (Math.random() < (options.duckChance ?? 0.3)) {
       startDodge();

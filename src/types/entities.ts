@@ -415,6 +415,7 @@ export type Drop = DropContents &
     velocityY: number;
     /** Seconds since it fell. */
     age: number;
+    lastGround?: Capsule;
     /** Flying to the player. */
     isPulled?: boolean;
     /** After a wave of the train: when it takes off, and how high it flies. */

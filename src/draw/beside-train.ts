@@ -1,19 +1,30 @@
 /** What the train meets on its way: the second train, stations, and the arches of tunnels. */
 import type { Jumper, Ride, RivalCrew, RivalTrain, StationStop } from '../types/index.ts';
 import { context } from '../core/dom.ts';
-import { clamp } from '../core/utils.ts';
+import { clamp, TAU } from '../core/utils.ts';
 import { TILESETS } from '../data/tiles.ts';
-import { RIVAL_HALF_LENGTH, RIVAL_HALF_WIDTH, RIVAL_X } from '../world/rival-train.ts';
+import {
+  CANNON_CHARGE_SECONDS,
+  CANNON_OFFSET,
+  CANNON_REACH,
+  isDocked,
+  PLANK_HALF_WIDTH,
+  PLANKS,
+  RIVAL_HALF_LENGTH,
+  RIVAL_HALF_WIDTH,
+  RIVAL_X,
+} from '../world/rival-train.ts';
 import { drawWarning } from './ground.ts';
-import { drawOutlinedText, fillCircle } from './shapes.ts';
+import { drawDisc, drawOutlinedText, fillCircle, traceSlice } from './shapes.ts';
 import { drawSprite, getSprite, MONSTER_COLORS } from './sprites.ts';
 import { floorPatternOf } from './tiles.ts';
-import { drawBox, drawEngine, drawTrack } from './train.ts';
+import { drawBox, drawEngine } from './train.ts';
 import { toScreen, useGroundTransform, useScreenTransform, zoom } from './view.ts';
 
 const RIVAL_WAGONS = 2;
 const RIVAL_WAGON_GAP = 30;
 const JUMP_HEIGHT = 170;
+const SHELL_HEIGHT = 330;
 /** A group is drawn as no more than this many. */
 const MAX_FIGURES = 4;
 
@@ -62,13 +73,12 @@ function drawRivalWagons({ y }: RivalTrain) {
   fillWagons(floorPatternOf(TILESETS.smelter), -5);
 }
 
-/** The second train on its own track, with everyone who has not leapt across yet. */
+/** The second train, with everyone who is still aboard, and its cannon until that is docked. */
 export function drawRival(now: number, ride: Ride) {
   const { rival } = ride;
   if (!rival) {
     return;
   }
-  drawTrack(ride, RIVAL_X);
   drawRivalWagons(rival);
   drawEngine(now, ride, {
     x: RIVAL_X,
@@ -78,6 +88,63 @@ export function drawRival(now: number, ride: Ride) {
   });
   for (const crew of rival.crews) {
     drawCrew(crew, RIVAL_X, rival.y + crew.y);
+  }
+  if (rival.hasCannon && !isDocked(rival)) {
+    drawSprite(getSprite('cannon'), CANNON_OFFSET.x, CANNON_OFFSET.y + rival.y);
+  }
+}
+
+/** The way across. The planks turn red shortly before they are pulled away. */
+export function drawPlanks(now: number, { rival }: Ride) {
+  if (!rival || !isDocked(rival)) {
+    return;
+  }
+  const isAlarming = rival.phase === 'warning' && Math.floor(now / 160) % 2 === 0;
+  for (const y of PLANKS) {
+    for (let board = 0; board < 4; board++) {
+      const top = y - PLANK_HALF_WIDTH + 5 + board * 21;
+      context.fillStyle = '#2a1d14';
+      context.fillRect(-276, top - 2, 132, 21);
+      const woodColor = board % 2 ? '#b98a58' : '#a87b4c';
+      context.fillStyle = isAlarming ? '#e2331c' : woodColor;
+      context.fillRect(-274, top, 128, 17);
+    }
+  }
+}
+
+/** The circle to stand in beside the cannon, which fills up until it blows. */
+export function drawCannonCircle({ rival }: Ride) {
+  if (!rival?.hasCannon || !isDocked(rival)) {
+    return;
+  }
+  const { x, y } = CANNON_OFFSET;
+  drawDisc(x, y, CANNON_REACH, '#ff8a2e2a', '#ff8a2e', 5);
+  if (rival.chargeSeconds > 0) {
+    const angle = (TAU * rival.chargeSeconds) / CANNON_CHARGE_SECONDS;
+    traceSlice(x, y, CANNON_REACH, -1.57, -1.57 + angle);
+    context.fillStyle = '#ff8a2eaa';
+    context.fill();
+  }
+}
+
+export function drawShellWarnings({ rival }: Ride) {
+  for (const { x, y, radius, secondsLeft, totalSeconds } of rival?.shells ?? []) {
+    drawWarning(x, y, radius, 1 - secondsLeft / totalSeconds, 'powder');
+  }
+}
+
+function drawShells({ rival }: Ride) {
+  for (const { x, y, secondsLeft, totalSeconds } of rival?.shells ?? []) {
+    const share = 1 - secondsLeft / totalSeconds;
+    const fromX = CANNON_OFFSET.x + 40;
+    const position = toScreen(
+      fromX + (x - fromX) * share,
+      CANNON_OFFSET.y + (y - CANNON_OFFSET.y) * share,
+      Math.sin(share * Math.PI) * SHELL_HEIGHT + 30 * (1 - share),
+    );
+    fillCircle(...position, 13 * zoom, '#14161a');
+    fillCircle(...position, 9 * zoom, '#3d4450');
+    fillCircle(position[0] - 3 * zoom, position[1] - 3 * zoom, 3 * zoom, '#aab4c2');
   }
 }
 
@@ -94,36 +161,39 @@ function drawJumper({ crew, fromX, fromY, x, y, secondsLeft, totalSeconds }: Jum
   drawCrew(crew, fromX + (x - fromX) * share, fromY + (y - fromY) * share, height);
 }
 
-export function drawJumpers({ jumpers }: Ride) {
-  jumpers.forEach(drawJumper);
+/** Everything in the air between both trains. */
+export function drawFlights(ride: Ride) {
+  ride.jumpers.forEach(drawJumper);
+  drawShells(ride);
 }
 
 // ---------- stations ----------
 
-/** A platform on the far side, with lamps and a sign. */
+/** A platform on the near side, with lamps and a sign. It is too low to hide the train. */
 export function drawStation(now: number, { station }: Ride) {
   if (!station) {
     return;
   }
   useScreenTransform();
   const { y } = station;
-  drawBox({ x: [-520, -186], y: [y - 470, y + 470], height: [-84, 2] }, '#6d6672');
-  drawBox({ x: [-206, -186], y: [y - 470, y + 470], height: [2, 5] }, '#d8b04a');
+  drawBox({ x: [186, 540], y: [y - 470, y + 470], height: [-84, 2] }, '#6d6672');
+  drawBox({ x: [186, 206], y: [y - 470, y + 470], height: [2, 5] }, '#d8b04a');
   // a waiting room, with light in its windows
-  drawBox({ x: [-500, -390], y: [y - 210, y + 120], height: [2, 118] }, '#5a4436');
-  drawBox({ x: [-515, -375], y: [y - 228, y + 138], height: [118, 134] }, '#7d352c');
-  for (const windowY of [y - 170, y - 80, y + 10]) {
-    drawBox({ x: [-390, -388], y: [windowY, windowY + 52], height: [36, 88] }, '#ffd98a');
+  drawBox({ x: [420, 520], y: [y - 190, y + 140], height: [2, 104] }, '#5a4436');
+  drawBox({ x: [405, 535], y: [y - 208, y + 158], height: [104, 120] }, '#7d352c');
+  for (const windowY of [y - 150, y - 60, y + 30]) {
+    drawBox({ x: [520, 522], y: [windowY, windowY + 52], height: [30, 78] }, '#ffd98a');
   }
-  for (const lampY of [y - 380, y + 270, y + 420]) {
+  drawBox({ x: [448, 492], y: [y + 140, y + 142], height: [24, 76] }, '#ffd98a');
+  for (const lampY of [y - 380, y - 40, y + 300]) {
     drawPlatformLamp(now, lampY);
   }
   drawSign(station);
 }
 
 function drawPlatformLamp(now: number, y: number) {
-  drawBox({ x: [-262, -254], y: [y - 4, y + 4], height: [2, 104] }, '#2b2f38');
-  const [x, screenY] = toScreen(-258, y, 112);
+  drawBox({ x: [316, 324], y: [y - 4, y + 4], height: [2, 92] }, '#2b2f38');
+  const [x, screenY] = toScreen(320, y, 100);
   const flicker = 1 + Math.sin(now / 130 + y) * 0.04;
   fillCircle(x, screenY, 44 * zoom * flicker, '#ffd23f2a');
   fillCircle(x, screenY, 20 * zoom * flicker, '#ffe28a88');
@@ -131,8 +201,8 @@ function drawPlatformLamp(now: number, y: number) {
 }
 
 function drawSign({ y }: StationStop) {
-  drawBox({ x: [-300, -292], y: [y + 176, y + 184], height: [2, 70] }, '#4a3424');
-  const [x, screenY] = toScreen(-296, y + 180, 84);
+  drawBox({ x: [296, 304], y: [y + 126, y + 134], height: [2, 60] }, '#4a3424');
+  const [x, screenY] = toScreen(300, y + 130, 72);
   context.fillStyle = '#24465a';
   context.fillRect(x - 66 * zoom, screenY - 15 * zoom, 132 * zoom, 30 * zoom);
   context.strokeStyle = '#f3ead8';
@@ -148,10 +218,10 @@ function drawSign({ y }: StationStop) {
 /** Its near side is cut away, and the rest is thin, so that it never hides the player for long. */
 function drawArch(y: number) {
   const rock = '#4b4456';
-  drawBox({ x: [-900, -212], y: [y - 60, y + 60], height: [-90, 300] }, rock);
+  drawBox({ x: [-1000, -580], y: [y - 60, y + 60], height: [-90, 300] }, rock);
   context.globalAlpha = 0.72;
-  drawBox({ x: [-900, 212], y: [y - 26, y + 26], height: [235, 310] }, '#5a5266');
-  for (let x = -190; x <= 130; x += 85) {
+  drawBox({ x: [-1000, 212], y: [y - 26, y + 26], height: [235, 310] }, '#5a5266');
+  for (let x = -550; x <= 130; x += 85) {
     drawBox({ x: [x, x + 62], y: [y + 26, y + 32], height: [228, 256] }, '#7a7088');
   }
   context.globalAlpha = 1;

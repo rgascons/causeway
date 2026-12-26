@@ -1,8 +1,8 @@
 /** The ride on the last train: waves of monsters instead of maps. */
-import type { HordeKind, YellowKind } from './ids.ts';
+import type { Circle, HordeKind, YellowKind } from './ids.ts';
 
 /** What can happen to the train while a wave attacks it. */
-export type TwistId = 'bend' | 'beam' | 'tunnel' | 'rival';
+export type TwistId = 'bend' | 'beam' | 'tunnel';
 
 /** The two ways that lead on from a station. */
 export type StretchId = 'calm' | 'wild';
@@ -20,6 +20,8 @@ export interface Wave {
   /** Elites that join them, spread over the wave. */
   packs: WavePack[];
   twists: TwistId[];
+  /** A second train docks once during it. */
+  hasRival?: boolean;
   /** Its last pack drops an item for certain. */
   givesItem?: boolean;
   /** The train stops when it is over. */
@@ -74,19 +76,33 @@ export interface RivalCrew {
   kind: HordeKind;
   count: number;
   isPack?: boolean;
+  /** Stays on its train, instead of leaping across. */
+  isGuard?: boolean;
   /** Where on its train they stand, from its middle. */
   y: number;
   /** Lets them appear once they have landed. */
   appear: (x: number, y: number) => void;
 }
 
+/** A cannonball on its way. */
+export interface Shell extends Circle {
+  secondsLeft: number;
+  totalSeconds: number;
+}
+
 export interface RivalTrain {
-  phase: 'arriving' | 'beside' | 'leaving';
+  phase: 'arriving' | 'docked' | 'warning' | 'leaving';
   secondsLeft: number;
   /** Its middle. */
   y: number;
-  /** Those who have not leapt across yet. */
+  /** Those who have not left it yet. */
   crews: RivalCrew[];
+  jumpCooldown: number;
+  hasCannon: boolean;
+  cannonCooldown: number;
+  /** How long the player has stood beside the cannon. */
+  chargeSeconds: number;
+  shells: Shell[];
 }
 
 /** A group in the air between both trains, and where it will land. */
@@ -138,6 +154,8 @@ export interface Ride {
   beams: Beam[];
   tunnel: Tunnel | null;
   rival: RivalTrain | null;
+  /** Whether the second train has already been there in this wave. */
+  hasRivalCome: boolean;
   jumpers: Jumper[];
   station: StationStop | null;
   /** What the player chose at the last station. */

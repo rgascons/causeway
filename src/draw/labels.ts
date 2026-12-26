@@ -6,6 +6,7 @@ import { campStageOf, stageName } from '../data/acts.ts';
 import { FURIOUS, HOOKING, LEAPING, MODIFIERS } from '../data/modifiers.ts';
 import { isBossFightActive } from '../enemies/boss.ts';
 import { currentAct, state } from '../game/state.ts';
+import { CANNON_OFFSET, isDocked } from '../world/rival-train.ts';
 import { drawOutlinedText } from './shapes.ts';
 import { isOnScreen, toScreen, viewHeight, viewWidth, zoom } from './view.ts';
 
@@ -164,6 +165,10 @@ function drawHints() {
   if (shrine) {
     drawLabel('Stand here to call an elite', toScreen(shrine.x, shrine.y, 70));
   }
+  const { ride } = state;
+  if (ride?.rival?.hasCannon && isDocked(ride.rival)) {
+    drawLabel('Stand here to blow it up', toScreen(CANNON_OFFSET.x, CANNON_OFFSET.y, 78));
+  }
   const gate = map.gates.find(
     ({ x, y, isOpen }) => !isOpen && hypot(x - hero.x, y - hero.y) < HINT_DISTANCE,
   );
@@ -187,11 +192,25 @@ function nextGoal(): Point {
   return gate ? [gate.x, gate.y] : map.exit;
 }
 
+/** On the train there is only one place to go: the cannon of the second one. */
+function currentGoal(): Point | null {
+  const { ride, map, isOver } = state;
+  if (isOver || map.isCamp || isBossFightActive()) {
+    return null;
+  }
+  if (ride) {
+    const hasGoal = ride.rival?.hasCannon && isDocked(ride.rival);
+    return hasGoal ? [CANNON_OFFSET.x, CANNON_OFFSET.y] : null;
+  }
+  return nextGoal();
+}
+
 function drawArrow() {
-  if (state.isOver || state.ride || state.map.isCamp || isBossFightActive()) {
+  const goal = currentGoal();
+  if (!goal) {
     return;
   }
-  const [goalX, goalY] = toScreen(...nextGoal());
+  const [goalX, goalY] = toScreen(...goal);
   const dx = goalX - viewWidth / 2;
   const dy = goalY - viewHeight / 2;
   const distance = hypot(dx, dy);

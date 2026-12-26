@@ -14,7 +14,8 @@ export type ObstacleKind =
   | 'cart'
   | 'ore'
   | 'hole'
-  | 'geode';
+  | 'geode'
+  | 'cannon';
 export type SceneryKind =
   'tree' | 'arch' | 'chimney' | 'crystal' | 'redtree' | 'timber' | 'stalagmite' | 'geode';
 

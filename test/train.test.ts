@@ -2,8 +2,11 @@
 import { kill, passTime, startTestRun, withFixedRandom, withSeed } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { BOSSES } from '../src/data/boss.ts';
 import { WAVES } from '../src/data/waves.ts';
 import { spawnEnemy, spawnPack } from '../src/enemies/spawn.ts';
+import { isBossFightActive } from '../src/enemies/boss.ts';
+import { openHole } from '../src/enemies/holes.ts';
 import { startDodge } from '../src/game/dodge.ts';
 import { spawnDrop } from '../src/game/loot.ts';
 import { sendMonsters, sendRival } from '../src/game/boarding.ts';
@@ -18,14 +21,21 @@ import { startRun } from '../src/game/run.ts';
 import * as game from '../src/game/state.ts';
 import { TICK_SECONDS, updateGame } from '../src/game/update.ts';
 import { bank } from '../src/save/bank.ts';
-import type { Pack, Ride, RunState } from '../src/types/index.ts';
+import type { BossFight, Pack, Ride, RunState } from '../src/types/index.ts';
 import { acceptInputAfter, chooseAction, dialogElement } from '../src/ui/dialog.ts';
 import { openStartScreen } from '../src/ui/start.ts';
+import { startWagonFire } from '../src/world/burning-wagon.ts';
 import { distanceToGround } from '../src/world/geometry.ts';
 import { cellAt, isCellOpen } from '../src/world/grid.ts';
 import { keepOnGround, updatePathfinding } from '../src/world/paths.ts';
 import { CANNON_OFFSET, RIVAL_X } from '../src/world/rival-train.ts';
-import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH, TRAIN_SPEED } from '../src/world/train.ts';
+import {
+  TRAIN_HALF_LENGTH,
+  TRAIN_HALF_WIDTH,
+  TRAIN_SPEED,
+  trainRear,
+  WAGON_LENGTH,
+} from '../src/world/train.ts';
 import { startTunnel, tunnelDarkness } from '../src/world/tunnel.ts';
 import { hangBeam, startBend } from '../src/world/twists.ts';
 import { playRun } from '../tools/bot/index.ts';
@@ -103,7 +113,10 @@ describe('waves', () => {
     assert.match(dialogElement.innerHTML, /Wave cleared. Choose a power/);
   });
 
-  for (const [index, { name, packs, givesItem }] of WAVES.entries()) {
+  for (const [index, { name, packs, givesItem, isFinale }] of WAVES.entries()) {
+    if (isFinale) {
+      continue;
+    }
     test(`${name}: every pack comes, and it always ends`, () => {
       const run = startTestRide();
       run.stage = index;
@@ -132,7 +145,8 @@ describe('waves', () => {
   test('every other one gives an item for certain', () => {
     assert.deepEqual(
       WAVES.map(({ givesItem }) => Boolean(givesItem)),
-      WAVES.map((_, index) => index % 2 === 1),
+      // there is nobody to drop one at the end of the line
+      WAVES.map(({ isFinale }, index) => index % 2 === 1 && !isFinale),
     );
     const run = startTestRide();
     spawnPack('blue', 100, 0, { alwaysDropsItem: true });
@@ -370,6 +384,9 @@ describe('the second train', () => {
 
   test('comes exactly once in the waves that have it', () => {
     for (const index of WAVES.keys()) {
+      if (WAVES[index].isFinale) {
+        continue;
+      }
       const run = startTestRide();
       run.stage = index;
       run.ride.breakSeconds = 0;
@@ -492,6 +509,180 @@ describe('the second train', () => {
   });
 });
 
+describe('the burning wagon', () => {
+  function startFire() {
+    const run = startTestRide();
+    run.stage = 8;
+    run.ride.isWaveRunning = true;
+    run.ride.climbingCount = 1; // so that the wave goes on
+    run.ride.twistCooldown = Infinity;
+    run.ride.hasBurned = true;
+    run.hero.y = -300;
+    startWagonFire(run.ride);
+    return run;
+  }
+
+  test('fills with flames and drops off, and the train stays shorter', () => {
+    const run = startFire();
+    const rear = trainRear(run.ride);
+    passTime(8);
+    const flames = run.firePatches.filter(({ isFriendly }) => !isFriendly);
+    assert.ok(flames.length > 20);
+    assert.ok(
+      flames.every(({ y }) => y > rear - WAGON_LENGTH),
+      'only on the last wagon',
+    );
+    passTime(4);
+    assert.equal(run.ride.wagonCount, 2);
+    assert.equal(trainRear(run.ride), rear - WAGON_LENGTH - 26);
+    assert.equal(run.firePatches.length, 0);
+    const body = { x: 0, y: rear - 100 };
+    keepOnGround(body, 15);
+    assert.ok(body.y < trainRear(run.ride));
+    assert.ok(run.ride.looseWagon!.distance > 0);
+    passTime(5);
+    assert.equal(run.ride.looseWagon, null);
+  });
+
+  test('throws those who stay on it forward, but carries off ordinary monsters', () => {
+    const run = startFire();
+    passTime(10.8);
+    const grunt = spawnEnemy('grunt', 100, 500, { speed: 0 });
+    const elite = spawnPack('yellow', 0, 450, { yellowKind: 'brute' });
+    run.hero.y = 600;
+    run.hero.health = 80;
+    run.hero.invulnerableSeconds = 0;
+    run.hero.nextFireHitAt = Infinity; // the flames are not what this is about
+    for (let count = 0; count < 60 && run.ride.wagonFire; count++) {
+      updateGame(TICK_SECONDS);
+    }
+    const rear = trainRear(run.ride);
+    assert.ok(run.hero.y < rear);
+    assert.equal(run.hitsTaken['left behind'], 1);
+    assert.ok(!run.enemies.includes(grunt));
+    const leader = run.enemies.find((enemy) => enemy.pack === elite)!;
+    assert.ok(leader.y < rear);
+  });
+
+  test('leaves no plank into thin air when the second train comes later', () => {
+    const run = startTestRide();
+    run.ride.wagonCount = 2;
+    run.stage = 10;
+    run.ride.monstersLeft = 50;
+    run.ride.packsLeft = ['blue', 'blue'];
+    sendRival(run.ride, WAVES[10]);
+    assert.deepEqual(run.ride.rival!.planks, [-330, 0]);
+  });
+});
+
+describe('the end of the line', () => {
+  /** Steps off the train, with both bosses about to land. */
+  function startFinale() {
+    startTestRun({ act: 2 });
+    startRideAtStation('delver', 3);
+    const { state } = game;
+    updateGame(TICK_SECONDS);
+    assert.match(dialogElement.innerHTML, /The end of the line/);
+    acceptInputAfter(-1);
+    chooseAction('g');
+    state.powers = {};
+    const [bellringer, foreman] = game.bossFights();
+    return { run: state, bellringer, foreman };
+  }
+
+  /** Both have landed, are alone with the player, and do nothing by themselves. */
+  function startQuietFinale() {
+    const finale = startFinale();
+    passTime(3.5);
+    const { run, bellringer, foreman } = finale;
+    run.enemies = [bellringer.boss!, foreman.boss!];
+    for (const fight of [bellringer, foreman]) {
+      fight.reinforcementCooldown = Infinity;
+      fight.carrierCooldown = Infinity;
+      fight.state = 'stuck';
+      fight.stateSeconds = Infinity;
+      fight.hazards = [];
+      fight.shockwaves = [];
+    }
+    foreman.lampOffSeconds = 1000;
+    return finale;
+  }
+
+  test('has both bosses, who land on different sides', () => {
+    const { run, bellringer, foreman } = startFinale();
+    assert.deepEqual([bellringer.id, foreman.id], ['bellringer', 'foreman']);
+    assert.equal(isBossFightActive(), true);
+    passTime(3);
+    const [first, second] = [bellringer.boss!, foreman.boss!];
+    assert.ok(Math.hypot(first.x - second.x, first.y - second.y) > 200);
+    assert.ok(first.maxHealth > BOSSES.bellringer.health, 'the player is stronger by now');
+    assert.equal(run.isOver, false);
+  });
+
+  test('lets a charge into the other boss stun them both', () => {
+    const { bellringer, foreman } = startQuietFinale();
+    for (const [charging, other] of [
+      [bellringer, foreman],
+      [foreman, bellringer],
+    ]) {
+      Object.assign(charging.boss!, { x: -200, y: 0 });
+      Object.assign(other.boss!, { x: 150, y: 0 });
+      other.state = 'walk';
+      other.stateSeconds = Infinity;
+      foreman.lampOffSeconds = 0;
+      charging.state = 'charge';
+      charging.stateSeconds = 2;
+      charging.chargeAngle = 0;
+      for (let count = 0; count < 60 && charging.state === 'charge'; count++) {
+        passTime(TICK_SECONDS);
+      }
+      assert.equal(charging.state, 'crash');
+      assert.equal(other.state, 'crash');
+      assert.ok(foreman.lampOffSeconds > 2, 'his lamp goes out as well');
+    }
+  });
+
+  test('lets the Bellringer fall into the holes of the Foreman', () => {
+    const { run, bellringer } = startQuietFinale();
+    openHole({ x: 0, y: 200 });
+    Object.assign(bellringer.boss!, { x: -200, y: 200 });
+    bellringer.state = 'charge';
+    bellringer.stateSeconds = 2;
+    bellringer.chargeAngle = 0;
+    passTime(0.6);
+    assert.equal(bellringer.state, 'crash');
+    assert.ok(bellringer.trap);
+    passTime(2.5);
+    assert.equal(bellringer.trap, null);
+    assert.ok(!run.map.obstacles.some(({ kind }) => kind === 'hole'));
+  });
+
+  test('goes on until both have fallen, and then the ride is won', () => {
+    const { run, bellringer, foreman } = startQuietFinale();
+    const defeat = (fight: BossFight) => {
+      for (let phase = 0; phase < 3; phase++) {
+        fight.state = 'stuck';
+        kill(fight.boss!);
+        passTime(TICK_SECONDS);
+      }
+      assert.equal(fight.isWon, true);
+    };
+    defeat(bellringer);
+    assert.equal(isBossFightActive(), true);
+    assert.equal(run.ride!.magnet, null);
+    assert.ok(run.enemies.includes(foreman.boss!), 'the other one still stands');
+    foreman.lampOffSeconds = 1000;
+    defeat(foreman);
+    assert.equal(isBossFightActive(), false);
+    for (let count = 0; count < 240 && !run.isOver; count++) {
+      passTime(TICK_SECONDS);
+    }
+    assert.equal(run.record.result, 'won');
+    assert.match(dialogElement.innerHTML, /You cleared all 12 waves/);
+    assert.equal(bank.actsBeaten, 1, 'and no act counts as beaten');
+  });
+});
+
 describe('a station', () => {
   /** Clears the wave before the first station, and rides on until the choice opens. */
   function rideToStation() {
@@ -581,7 +772,7 @@ describe('a ride', () => {
     context.after(() => Reflect.deleteProperty(globalThis, 'location'));
     startTestRun();
     openStartScreen();
-    assert.match(dialogElement.innerHTML, /Ride the last train, 8 waves/);
+    assert.match(dialogElement.innerHTML, /Ride the last train, 12 waves/);
     for (const key of ['t', '7']) {
       acceptInputAfter(-1);
       chooseAction(key);

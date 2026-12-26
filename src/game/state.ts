@@ -4,7 +4,15 @@
  * Everything about it lives in one object, `state`. Any part of the game may read and change its
  * fields, but only `startRun` in run.ts replaces the object itself.
  */
-import type { BoonId, CurseId, HordeMixId, Position, RunState } from '../types/index.ts';
+import type {
+  BoonId,
+  Boss,
+  BossFight,
+  CurseId,
+  HordeMixId,
+  Position,
+  RunState,
+} from '../types/index.ts';
 import { ACTS, mapIndexOf, stageName } from '../data/acts.ts';
 import { BOSSES } from '../data/boss.ts';
 import { TUNING } from '../tuning.ts';
@@ -34,9 +42,28 @@ export function currentAct() {
   return ACTS[state.act - 1];
 }
 
+/** Every boss fight of the moment, won or not. At the end of the last train there are two. */
+export function bossFights(): BossFight[] {
+  const { bossFight } = state;
+  if (!bossFight) {
+    return [];
+  }
+  return bossFight.partner ? [bossFight, bossFight.partner] : [bossFight];
+}
+
+/** The numbers of the boss in a fight. */
+export function bossOf({ id }: BossFight): Boss {
+  return BOSSES[id];
+}
+
 /** The boss of the act this run crosses. */
 export function currentBoss() {
   return BOSSES[currentAct().boss];
+}
+
+/** The ride while the player is on the train, and null at the end of the line or in other runs. */
+export function rideOnTrain() {
+  return state.ride && !state.map.arena ? state.ride : null;
 }
 
 /** Which monsters turn up where the player is. */
@@ -55,7 +82,7 @@ export function currentStageName() {
  */
 export function currentMapIndex() {
   if (state.ride) {
-    return TUNING.waveProgress(state.stage);
+    return state.map?.arena ? TUNING.finaleProgress : TUNING.waveProgress(state.stage);
   }
   return mapIndexOf(currentAct(), state.stage);
 }

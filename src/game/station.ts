@@ -4,10 +4,11 @@
  */
 import type { Ride, StretchId } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
-import { STRETCHES } from '../data/waves.ts';
+import { STATION_NAMES, STRETCHES, WAVES } from '../data/waves.ts';
 import { logEvent } from '../save/log.ts';
 import { openStationChoice } from '../ui/station.ts';
 import { TRAIN_SPEED } from '../world/train.ts';
+import { arriveAtSummit } from './finale.ts';
 import { healWithText } from './healing.ts';
 import { state } from './state.ts';
 
@@ -20,7 +21,9 @@ const GONE_DISTANCE = 1500;
 
 /** A platform comes into sight, and the train begins to brake. */
 export function approachStation(ride: Ride) {
-  ride.station = { phase: 'braking', y: -BRAKING_DISTANCE };
+  const earlierStops = WAVES.slice(0, state.stage).filter(({ endsAtStation }) => endsAtStation);
+  const name = STATION_NAMES[earlierStops.length];
+  ride.station = { phase: 'braking', name, y: -BRAKING_DISTANCE };
   sounds.brakes();
 }
 
@@ -51,7 +54,11 @@ export function updateStation(ride: Ride, deltaSeconds: number) {
     ride.station = null;
   }
   if (station.phase === 'waiting' && !ride.magnet) {
-    openStationChoice((stretch) => chooseStretch(ride, stretch));
+    if (WAVES[state.stage].isFinale) {
+      arriveAtSummit(ride);
+    } else {
+      openStationChoice((stretch) => chooseStretch(ride, stretch));
+    }
   }
 }
 

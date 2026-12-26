@@ -1,5 +1,5 @@
 /** Holes in the floor of the arena, and the outer ring of it that falls away. */
-import type { Obstacle, Position } from '../types/index.ts';
+import type { BossFight, Obstacle, Position } from '../types/index.ts';
 import { hypot } from '../core/utils.ts';
 import { killEnemy } from '../game/combat.ts';
 import { emitParticles, emitRing } from '../game/effects.ts';
@@ -41,6 +41,14 @@ export function fillHole(hole: Obstacle) {
   map.obstacles = map.obstacles.filter((obstacle) => obstacle !== hole);
   emitParticles(hole.x, hole.y, DUST_COLOR, 14);
   updateFloorAround(hole, HOLE_RADIUS + 120);
+}
+
+/** A boss climbs out of the hole he fell into, and it falls in behind him. */
+export function leaveTrap(fight: BossFight) {
+  if (fight.trap) {
+    fillHole(fight.trap);
+    fight.trap = null;
+  }
 }
 
 function updateFloorAround(place: Position, radius: number) {

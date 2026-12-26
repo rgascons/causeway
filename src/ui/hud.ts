@@ -10,8 +10,8 @@ import { bossHealthShare, isBossFightActive, isBossProtected } from '../enemies/
 import { hasEvolved } from '../game/evolutions.ts';
 import { freePowerSlots } from '../game/power-pool.ts';
 import { countWaveEnemies, rideProgress } from '../game/ride.ts';
-import { currentAct, currentBoss, currentStageName, state } from '../game/state.ts';
-import type { Gate, PowerId, SlotId } from '../types/index.ts';
+import { bossFights, bossOf, currentAct, currentStageName, state } from '../game/state.ts';
+import type { BossFight, Gate, PowerId, SlotId } from '../types/index.ts';
 import { joinHtml } from './html.ts';
 
 function toPercent(share: number) {
@@ -28,6 +28,9 @@ export function showMessage(title: string, subtitle = '') {
 
 /** On the train, how far the wave has come instead of a map. */
 function waveHtml() {
+  if (state.map.arena) {
+    return `Level ${state.level}, the end of the line`;
+  }
   const left = countWaveEnemies();
   const count = left > 0 ? `<div>${left} left</div>` : '';
   return `Level ${state.level}, ${currentStageName().toLowerCase()} of ${WAVES.length}${count}`;
@@ -65,12 +68,20 @@ export function updateHud() {
   const isFighting = isBossFightActive();
   getElement('#boss-bar').hidden = !isFighting;
   if (isFighting) {
-    const isProtected = isBossProtected();
-    const note = isProtected ? ': protected by his lamp' : '';
-    getElement('#boss-bar b').textContent = currentBoss().name + note;
-    getElement('#boss-bar').classList.toggle('is-protected', isProtected);
-    getElement('#boss-bar i').style.width = toPercent(bossHealthShare());
+    getElement('#boss-bar').innerHTML = joinHtml(bossFights(), bossBarHtml);
   }
+}
+
+/** The name and health of a boss. Two at once stand side by side. */
+function bossBarHtml(fight: BossFight) {
+  const isProtected = !fight.isWon && isBossProtected(fight);
+  const note = isProtected && !fight.partner ? ': protected by his lamp' : '';
+  const classes = [isProtected ? 'is-protected' : '', fight.isWon ? 'is-beaten' : ''].join(' ');
+  return `
+    <section class="${classes}">
+      <b>${bossOf(fight).name}${note}</b>
+      <div><i style="width:${toPercent(bossHealthShare(fight))}"></i></div>
+    </section>`;
 }
 
 function gateMarkerHtml(gate: Gate) {

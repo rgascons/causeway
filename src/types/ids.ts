@@ -72,8 +72,8 @@ export type BoonId =
 
 export type MapTileId =
   'causeway' | 'church' | 'foundry' | 'salt' | 'orchard' | 'mine' | 'shaft' | 'cavern' | 'smelter';
-/** The camp and the train are not places that a map can have. */
-export type TileId = MapTileId | 'camp' | 'train';
+/** The camp, the train and the end of its line are not places that a map can have. */
+export type TileId = MapTileId | 'camp' | 'train' | 'summit';
 
 export type HordeKind =
   | 'grunt'

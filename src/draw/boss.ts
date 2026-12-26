@@ -1,9 +1,9 @@
 /** The boss's own warnings on the ground, and his shockwaves. */
-import type { BossEnemy, Point } from '../types/index.ts';
+import type { BossEnemy, BossFight, Point } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { clamp, TAU } from '../core/utils.ts';
 import { BELLRINGER } from '../data/boss.ts';
-import { state } from '../game/state.ts';
+import { bossFights, state } from '../game/state.ts';
 import { drawWarning } from './ground.ts';
 import { fillPolygon, strokeArc, traceSlice } from './shapes.ts';
 
@@ -66,12 +66,12 @@ function drawChargeLane(boss: BossEnemy, angle: number, fraction: number) {
   fillPolygon(lane(fraction), '#ff3b2a88');
 }
 
-/** Draws everything the boss paints on the ground. */
+/** Draws everything the bosses paint on the ground. */
 export function drawBossGround() {
-  const fight = state.bossFight;
-  if (!fight) {
-    return;
-  }
+  bossFights().forEach(drawGroundOf);
+}
+
+function drawGroundOf(fight: BossFight) {
   const { boss, chargeAngle } = fight;
   if (boss) {
     drawSafeGap(boss);

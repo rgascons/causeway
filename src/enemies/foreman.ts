@@ -9,7 +9,7 @@ import { hypot, random, randomBetween, TAU } from '../core/utils.ts';
 import { FOREMAN, FOREMAN_BURST, FOREMAN_HOP } from '../data/boss.ts';
 import { damageHero } from '../game/combat.ts';
 import { emitParticles, emitRing, shakeScreen } from '../game/effects.ts';
-import { addToTally, enemyDamageScale, state } from '../game/state.ts';
+import { addToTally, bossFights, enemyDamageScale, state } from '../game/state.ts';
 import { showMessage } from '../ui/hud.ts';
 import { callHelpers, clampToArena, getArena } from './arena.ts';
 import {
@@ -18,6 +18,8 @@ import {
   endCharge,
   FOOT_RADIUS,
   getStuck,
+  hasHitPartner,
+  hasLivingPartner,
   hasRepeatsLeft,
   pickNextAttack,
   pickTarget,
@@ -29,7 +31,7 @@ import {
 } from './boss-moves.ts';
 import { tunnelToBurst } from './digger.ts';
 import { LAMPLIGHT_RADIUS } from './lamplight.ts';
-import { fillHole, findHoles, HOLE_RADIUS, openHole, shrinkGround } from './holes.ts';
+import { fillHole, findHoles, HOLE_RADIUS, leaveTrap, openHole, shrinkGround } from './holes.ts';
 
 const CHARGE_SPEED = 780;
 const TUNNEL_SECONDS = 0.5;
@@ -206,6 +208,9 @@ function updateCharge(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
   if (state.isOver) {
     return;
   }
+  if (hasHitPartner(boss, fight)) {
+    return;
+  }
   const hole = findHoles().find(({ x, y }) => hypot(x - boss.x, y - boss.y) < HOLE_RADIUS);
   if (hole) {
     boss.x = hole.x;
@@ -233,14 +238,6 @@ function updateCrash(_boss: BossEnemy, fight: BossFight) {
   if (fight.stateSeconds <= 0) {
     leaveTrap(fight);
     startWalking(fight);
-  }
-}
-
-/** He climbs out, and the hole falls in behind him. */
-function leaveTrap(fight: BossFight) {
-  if (fight.trap) {
-    fillHole(fight.trap);
-    fight.trap = null;
   }
 }
 
@@ -300,13 +297,13 @@ function putOutLamp(boss: BossEnemy, fight: BossFight, seconds: number) {
 
 /** Powder that goes off anywhere in the light of his lamp puts it out. */
 export function shakeLamp(x: number, y: number) {
-  const { bossFight: fight } = state;
+  const fight = bossFights().find(({ lampOffSeconds }) => lampOffSeconds !== null);
   const boss = fight?.boss;
-  if (!boss || boss.isBuried || fight.isWon || fight.lampOffSeconds === null) {
+  if (!boss || boss.isBuried || fight.isWon) {
     return;
   }
   if (hypot(boss.x - x, boss.y - y) < LAMPLIGHT_RADIUS) {
-    if (fight.lampOffSeconds <= 0) {
+    if (!fight.lampOffSeconds) {
       showMessage('His lamp is out! Hit him now');
     }
     putOutLamp(boss, fight, FOREMAN.lampOffAfterBlast);
@@ -360,8 +357,11 @@ function updateLamp(fight: BossFight, deltaSeconds: number) {
 
 /** The outer ring is about to fall. He and everything he aims at already keep off it. */
 function startPhase(_boss: BossEnemy, fight: BossFight) {
-  const arena = getArena();
   leaveTrap(fight);
+  if (fight.partner) {
+    return; // two bosses need all the room there is
+  }
+  const arena = getArena();
   if (fight.collapse) {
     collapseFloor(fight); // the ring before this one has to go first
   }
@@ -428,9 +428,11 @@ export const FOREMAN_BEHAVIOR: BossBehavior = {
   startPhase,
   finish: (fight) => {
     fight.collapse = null;
-    fight.trap = null;
-    // the way out is in the middle of the arena, so nothing may lie in front of it
-    findHoles().forEach(fillHole);
+    leaveTrap(fight);
+    if (!hasLivingPartner(fight)) {
+      // the way out is in the middle of the arena, so nothing may lie in front of it
+      findHoles().forEach(fillHole);
+    }
   },
   pickHelper: () => {
     const roll = random();

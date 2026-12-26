@@ -256,10 +256,45 @@ button:disabled {
 
 /* ---------- The boss's health ---------- */
 
-#boss-bar {
-  width: min(520px, calc(100% - 32px));
+#boss-bar:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  width: calc(100% - 32px);
   margin: 4px auto 0;
   text-align: center;
+}
+
+#boss-bar section {
+  flex: 0 1 520px;
+}
+
+/* Two bosses at once */
+#boss-bar section:not(:only-child) {
+  flex-basis: 340px;
+}
+
+#boss-bar section:not(:only-child) b {
+  font-size: clamp(16px, 2.4vw, 22px);
+}
+
+#boss-bar .is-beaten {
+  opacity: 0.35;
+}
+
+/* A phone on its side has room between the corners, but hardly any height. */
+@media (max-height: 480px) {
+  #boss-bar:not([hidden]) {
+    margin-top: -22px;
+  }
+
+  #boss-bar section {
+    flex-basis: 400px;
+  }
+
+  #boss-bar section:not(:only-child) {
+    flex-basis: 200px;
+  }
 }
 
 #boss-bar b {
@@ -285,11 +320,11 @@ button:disabled {
 }
 
 /* While the lamp burns, hardly anything hurts him. */
-#boss-bar.is-protected i {
+#boss-bar .is-protected i {
   background: #7d7466;
 }
 
-#boss-bar.is-protected b {
+#boss-bar .is-protected b {
   color: var(--yellow);
 }
 

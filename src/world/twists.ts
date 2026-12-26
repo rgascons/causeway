@@ -11,6 +11,7 @@ import { emitParticles } from '../game/effects.ts';
 import { addToTally, enemyDamageScale, enemyHealthScale, state } from '../game/state.ts';
 import { TUNING } from '../tuning.ts';
 import { showMessage } from '../ui/hud.ts';
+import { endWagonFire } from './burning-wagon.ts';
 import { distanceToGround } from './geometry.ts';
 import { keepOnGround } from './paths.ts';
 import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH, TRAIN_SPEED } from './train.ts';
@@ -229,6 +230,7 @@ export function cancelTwists(ride: Ride) {
     ride.bend = null;
   }
   shortenTunnel(ride);
+  endWagonFire(ride);
 }
 
 /** Moves everything that comes with the track. Runs after the monsters have moved. */

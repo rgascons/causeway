@@ -15,14 +15,14 @@ import { logEvent } from '../save/log.ts';
 import { showMessage } from '../ui/hud.ts';
 import { layGrid } from './map.ts';
 import { keepOnGround, updatePathfinding } from './paths.ts';
-import { TRAIN_HALF_LENGTH } from './train.ts';
+import { clampToTrain, trainRear } from './train.ts';
 
 /** The middle of its wagons, and half their width. */
 export const RIVAL_X = -375;
 export const RIVAL_HALF_WIDTH = 115;
 export const RIVAL_HALF_LENGTH = 520;
 /** Where the planks are, and half their width. */
-export const PLANKS = [-330, 0, 330];
+const PLANKS = [-330, 0, 330];
 export const PLANK_HALF_WIDTH = 46;
 /** Left of this, everyone is on the second train or on their way there. */
 export const BETWEEN_TRAINS = -210;
@@ -64,23 +64,22 @@ const CANNON_BLAST_DAMAGE = 60;
 const LEFT_BEHIND_DAMAGE = 8;
 const BLAST_COLOR = '#ff8a2e';
 
-/** Its deck and the planks, which are only there while it is docked. */
-export const RIVAL_GROUND: Capsule[] = [
-  ...[-45, 45].map((offset) => ({
-    startX: RIVAL_X + offset,
-    startY: -RIVAL_HALF_LENGTH + 70,
-    endX: RIVAL_X + offset,
-    endY: RIVAL_HALF_LENGTH - 70,
-    radius: 70,
-  })),
-  ...PLANKS.map((y) => ({
-    startX: RIVAL_X + 60,
-    startY: y,
-    endX: -100,
-    endY: y,
-    radius: PLANK_HALF_WIDTH,
-  })),
-];
+/** Its deck and all planks. They are only part of the map while it is docked. */
+const DECK: Capsule[] = [-45, 45].map((offset) => ({
+  startX: RIVAL_X + offset,
+  startY: -RIVAL_HALF_LENGTH + 70,
+  endX: RIVAL_X + offset,
+  endY: RIVAL_HALF_LENGTH - 70,
+  radius: 70,
+}));
+const PLANK_GROUND: Capsule[] = PLANKS.map((y) => ({
+  startX: RIVAL_X + 60,
+  startY: y,
+  endX: -100,
+  endY: y,
+  radius: PLANK_HALF_WIDTH,
+}));
+export const RIVAL_GROUND: Capsule[] = [...DECK, ...PLANK_GROUND];
 
 export function startRival(ride: Ride, crews: RivalCrew[]) {
   crews.forEach((crew, index) => {
@@ -95,6 +94,7 @@ export function startRival(ride: Ride, crews: RivalCrew[]) {
     crews,
     jumpCooldown: 0,
     hasCannon: true,
+    planks: PLANKS.filter((y) => y < trainRear(ride) - PLANK_HALF_WIDTH),
     cannonCooldown: SALVO_INTERVAL,
     chargeSeconds: 0,
     shells: [],
@@ -160,7 +160,8 @@ function dock(rival: RivalTrain) {
   rival.secondsLeft = DOCKED_SECONDS;
   rival.y = 0;
   const { map } = state;
-  map.ground.push(...RIVAL_GROUND);
+  const planks = PLANK_GROUND.filter(({ startY }) => rival.planks.includes(startY));
+  map.ground.push(...DECK, ...planks);
   map.obstacles.push({ ...CANNON_OFFSET, radius: CANNON_RADIUS, kind: 'cannon' });
   layGrid(map);
   updatePathfinding();
@@ -170,7 +171,7 @@ function dock(rival: RivalTrain) {
     }
   }
   rival.crews = rival.crews.filter(({ isGuard }) => !isGuard);
-  for (const y of PLANKS) {
+  for (const y of rival.planks) {
     emitParticles(-210, y, '#c98a55', 8);
   }
   sounds.gate();
@@ -247,7 +248,6 @@ function sendNextCrew(ride: Ride, rival: RivalTrain, deltaSeconds: number) {
   rival.jumpCooldown = SECONDS_BETWEEN_JUMPS;
   const crew = rival.crews.shift()!;
   const { hero } = state;
-  const reach = TRAIN_HALF_LENGTH - 90;
   const x = hero.x + randomBetween(-LANDING_SPREAD_X, LANDING_SPREAD_X);
   const y = hero.y + randomBetween(-LANDING_SPREAD_Y, LANDING_SPREAD_Y);
   ride.jumpers.push({
@@ -255,7 +255,7 @@ function sendNextCrew(ride: Ride, rival: RivalTrain, deltaSeconds: number) {
     fromX: RIVAL_X,
     fromY: crew.y,
     x: clamp(x, -MAX_LANDING_X, MAX_LANDING_X),
-    y: clamp(y, -reach, reach),
+    y: clampToTrain(y, 90),
     radius: crew.isPack ? PACK_LANDING_RADIUS : LANDING_RADIUS,
     secondsLeft: JUMP_SECONDS,
     totalSeconds: JUMP_SECONDS,
@@ -313,7 +313,6 @@ function updateCannon(rival: RivalTrain, deltaSeconds: number) {
 /** One shell at where the player is heading, and the others around them. */
 function fireSalvo(rival: RivalTrain) {
   const { hero } = state;
-  const reach = TRAIN_HALF_LENGTH - 60;
   for (let index = 0; index < SHELLS_PER_SALVO; index++) {
     const isAimed = index === 0;
     const x = hero.x + (isAimed ? hero.velocityX * 0.7 : randomBetween(-130, 130));
@@ -321,7 +320,7 @@ function fireSalvo(rival: RivalTrain) {
     const totalSeconds = SHELL_SECONDS + index * 0.18;
     rival.shells.push({
       x: clamp(x, -130, 130),
-      y: clamp(y, -reach, reach),
+      y: clampToTrain(y, 60),
       secondsLeft: totalSeconds,
       totalSeconds,
       radius: SHELL_RADIUS,

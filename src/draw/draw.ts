@@ -3,15 +3,16 @@ import { context } from '../core/dom.ts';
 import { hypot, randomBetween, TAU } from '../core/utils.ts';
 import { TILESETS } from '../data/tiles.ts';
 import { SECOND_WIND_SECONDS } from '../game/effects.ts';
-import { state } from '../game/state.ts';
+import { rideOnTrain, state } from '../game/state.ts';
 import { pointerStick } from '../input.ts';
 import { drawActors } from './actors.ts';
 import { drawAir, drawNight } from './air.ts';
-import { drawArches, drawFlights } from './beside-train.ts';
+import { drawArches, drawFlights, drawWagonSmoke } from './beside-train.ts';
 import { drawDarkness } from './darkness.ts';
 import { drawGround } from './ground.ts';
 import { drawLabels } from './labels.ts';
 import { fillCircle } from './shapes.ts';
+import { drawParkedEngine, drawSnow, isAtSummit } from './summit.ts';
 import { drawBeamAlarm, drawBeams, drawEngine } from './train.ts';
 import { camera, useScreenTransform, viewHeight, viewWidth } from './view.ts';
 
@@ -89,24 +90,32 @@ export function draw(now: number) {
   if (state.screenShake > 0 && !state.dialogActions) {
     camera.x += randomBetween(-state.screenShake, state.screenShake) * 0.6;
   }
+  const ride = rideOnTrain();
   drawGround(now);
-  if (state.ride) {
-    drawEngine(now, state.ride);
+  if (state.ride && isAtSummit()) {
+    drawParkedEngine(now, state.ride);
+  }
+  if (ride) {
+    drawEngine(now, ride);
   }
   drawActors(now);
-  if (state.ride) {
-    drawFlights(state.ride);
-    drawBeams(state.ride);
-    drawArches(state.ride);
+  if (ride) {
+    drawFlights(ride);
+    drawBeams(ride);
+    drawArches(ride);
+    drawWagonSmoke(now, ride);
   }
   drawAir(now);
   drawNight();
-  if (state.ride) {
-    drawDarkness(state.ride);
+  if (isAtSummit()) {
+    drawSnow(now);
+  }
+  if (ride) {
+    drawDarkness(ride);
   }
   drawLabels();
-  if (state.ride) {
-    drawBeamAlarm(now, state.ride);
+  if (ride) {
+    drawBeamAlarm(now, ride);
   }
   drawLowHealthWarning();
   drawSecondWindGlow();

@@ -4,7 +4,7 @@ import { keysOf } from '../core/utils.ts';
 import { STRETCHES } from '../data/waves.ts';
 import { state } from '../game/state.ts';
 import { openDialog } from './dialog.ts';
-import { cardKeysText, joinHtml, paragraphHtml } from './html.ts';
+import { buttonHtml, cardKeysText, joinHtml, keyHint, paragraphHtml } from './html.ts';
 
 function stretchCardHtml(id: StretchId, key: number) {
   const { name, description, cost, reward } = STRETCHES[id];
@@ -32,5 +32,15 @@ export function openStationChoice(onChoose: (id: StretchId) => void) {
       cardKeysText(ids.length),
     )}`,
     actions,
+  );
+}
+
+/** The last moment to breathe before the bosses at the end of the line. */
+export function openFinaleDialog(onContinue: () => void) {
+  openDialog(
+    `<h2>The end of the line</h2>
+    <p>It is snowing up here. You hear a bell, and a drill.</p>
+    ${buttonHtml('g', `Step off the train${keyHint('Enter')}`)}`,
+    { g: onContinue },
   );
 }

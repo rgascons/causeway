@@ -12,12 +12,12 @@ import type {
   WavePack,
 } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
-import { clamp, hypot, random, randomBetween } from '../core/utils.ts';
+import { hypot, random, randomBetween } from '../core/utils.ts';
 import { HORDE_MIXES } from '../enemies/horde-mixes.ts';
 import { describePack, spawnNear, spawnPack } from '../enemies/spawn.ts';
 import { showMessage } from '../ui/hud.ts';
 import { BETWEEN_TRAINS, startRival } from '../world/rival-train.ts';
-import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH } from '../world/train.ts';
+import { clampToTrain, TRAIN_HALF_WIDTH } from '../world/train.ts';
 import { isInTunnel } from '../world/tunnel.ts';
 import { emitParticles, emitRing } from './effects.ts';
 import { currentMonsters, state } from './state.ts';
@@ -153,12 +153,11 @@ function pickBoardingPlace(ride: Ride): Point {
   const dropsDown = isInTunnel(ride);
   const minDistance = dropsDown ? MIN_DROP_DISTANCE : MIN_CLIMB_DISTANCE;
   const edge = TRAIN_HALF_WIDTH - 30;
-  const reach = TRAIN_HALF_LENGTH - 80;
   let place: Point = [0, 0];
   for (let attempt = 0; attempt < 20; attempt++) {
     const side = random() < 0.5 ? 1 : -1;
     // near enough to the player to be seen, however long the train is
-    const y = clamp(hero.y + randomBetween(-520, 520), -reach, reach);
+    const y = clampToTrain(hero.y + randomBetween(-520, 520), 80);
     place = [dropsDown ? randomBetween(-edge, edge) : side * edge, y];
     if (hypot(place[0] - hero.x, place[1] - hero.y) > minDistance) {
       break;

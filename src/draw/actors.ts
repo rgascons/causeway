@@ -1,5 +1,6 @@
 /** Everything that stands up, drawn from back to front. */
 import type {
+  BossFight,
   Cord,
   Decoration,
   Drop,
@@ -18,7 +19,7 @@ import { TILESETS } from '../data/tiles.ts';
 import { JUMP_SECONDS } from '../enemies/cord.ts';
 import { isHanging } from '../enemies/hauler.ts';
 import { isLitLamp } from '../enemies/lamplight.ts';
-import { currentBoss, state } from '../game/state.ts';
+import { bossFights, bossOf, state } from '../game/state.ts';
 import { drawPrism } from './blocks.ts';
 import { drawAt, fillCircle, fillPolygon, strokeLine } from './shapes.ts';
 import { BOSS_COLORS, drawSprite, getSprite, MONSTER_COLORS } from './sprites.ts';
@@ -59,7 +60,7 @@ function monsterColor(enemy: Enemy) {
     return eliteColor(enemy);
   }
   if (enemy.isBoss) {
-    return BOSS_COLORS[currentBoss().sprite];
+    return BOSS_COLORS[bossOf(enemy.fight).sprite];
   }
   return enemy.isDrowned ? '#5c9a92' : MONSTER_COLORS[enemy.kind];
 }
@@ -75,7 +76,7 @@ function heightWithCord({ phase, secondsLeft }: Cord) {
 /** Its height above the ground: along its jump, or bobbing as it walks. */
 function monsterHeight(enemy: Enemy) {
   const { leap } = enemy;
-  if (enemy.isBoss && state.bossFight?.trap) {
+  if (enemy.isBoss && enemy.fight.trap) {
     return -DEPTH_IN_HOLE;
   }
   if (isHanging(enemy)) {
@@ -161,7 +162,7 @@ function drawMonster(enemy: Enemy, now: number) {
   if (shield && !isShieldInFront) {
     drawShield(enemy, shield);
   }
-  const trap = enemy.isBoss ? state.bossFight?.trap : null;
+  const trap = enemy.isBoss ? enemy.fight.trap : null;
   if (trap) {
     drawInHole(trap, () => drawMonsterBody(enemy, now));
   } else {
@@ -174,7 +175,7 @@ function drawMonster(enemy: Enemy, now: number) {
 
 function spriteKindOf(enemy: Enemy) {
   if (enemy.isBoss) {
-    return currentBoss().sprite;
+    return bossOf(enemy.fight).sprite;
   }
   return enemy.isIronclad ? 'ironclad' : enemy.kind;
 }
@@ -259,14 +260,14 @@ function drawHero(now: number) {
   });
 }
 
-/** Shows the player through the boss when he stands in front of them. */
-function drawHeroBehindBoss() {
-  const { hero, bossFight } = state;
-  if (!bossFight?.boss || bossFight.isWon) {
+/** Shows the player through a boss who stands in front of them. */
+function drawHeroBehindBoss({ boss, isWon }: BossFight) {
+  const { hero } = state;
+  if (!boss || isWon) {
     return;
   }
   const [heroX, heroY] = toScreen(hero.x, hero.y);
-  const [bossX, bossY] = toScreen(bossFight.boss.x, bossFight.boss.y);
+  const [bossX, bossY] = toScreen(boss.x, boss.y);
   const gap = bossY - heroY;
   if (gap > 0 && gap < 230 * zoom && Math.abs(heroX - bossX) < 95 * zoom) {
     context.globalAlpha = 0.5;
@@ -506,5 +507,5 @@ export function drawActors(now: number) {
   for (const { draw } of drawables) {
     draw();
   }
-  drawHeroBehindBoss();
+  bossFights().forEach(drawHeroBehindBoss);
 }

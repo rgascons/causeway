@@ -22,6 +22,10 @@ export interface Wave {
   twists: TwistId[];
   /** A second train docks once during it. */
   hasRival?: boolean;
+  /** The last wagon burns and drops off once during it. */
+  hasFire?: boolean;
+  /** No wave at all, but both bosses at the end of the line. */
+  isFinale?: boolean;
   /** Its last pack drops an item for certain. */
   givesItem?: boolean;
   /** The train stops when it is over. */
@@ -99,6 +103,8 @@ export interface RivalTrain {
   crews: RivalCrew[];
   jumpCooldown: number;
   hasCannon: boolean;
+  /** Where planks connect it, which depends on how long the train still is. */
+  planks: number[];
   cannonCooldown: number;
   /** How long the player has stood beside the cannon. */
   chargeSeconds: number;
@@ -117,8 +123,16 @@ export interface Jumper {
   totalSeconds: number;
 }
 
+/** The fire on the last wagon, until that drops off. */
+export interface WagonFire {
+  secondsLeft: number;
+  flameCooldown: number;
+}
+
 export interface StationStop {
   phase: 'braking' | 'waiting' | 'departing';
+  /** What its sign says. */
+  name: string;
   /** The middle of its platform. */
   y: number;
 }
@@ -156,8 +170,14 @@ export interface Ride {
   rival: RivalTrain | null;
   /** Whether the second train has already been there in this wave. */
   hasRivalCome: boolean;
+  /** Whether a wagon has already burned in this wave. */
+  hasBurned: boolean;
   jumpers: Jumper[];
   station: StationStop | null;
+  wagonFire: WagonFire | null;
+  /** How many wagons are left, and how far behind the lost one is. */
+  wagonCount: number;
+  looseWagon: { distance: number; speed: number } | null;
   /** What the player chose at the last station. */
   stretch: StretchId | null;
   /** How fast the train goes, from 0 to 1. */

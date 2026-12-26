@@ -2,8 +2,8 @@
  * The train: a row of flat wagons that heads up and to the right on screen, which is towards
  * smaller y on the ground. It never moves on the map. Everything beside it moves instead.
  */
-import type { Capsule, Decoration, GameMap, SceneryKind } from '../types/index.ts';
-import { pickRandom, random, randomBetween } from '../core/utils.ts';
+import type { Capsule, Decoration, GameMap, Ride, SceneryKind } from '../types/index.ts';
+import { clamp, pickRandom, random, randomBetween } from '../core/utils.ts';
 import { TILESETS } from '../data/tiles.ts';
 import { state } from '../game/state.ts';
 import { createEmptyMap, layGrid } from './map.ts';
@@ -12,8 +12,8 @@ import { moveTunnel } from './tunnel.ts';
 /** Map units per second. Beams come closer at this speed, so it is also how hard they are. */
 export const TRAIN_SPEED = 460;
 export const TRAIN_HALF_WIDTH = 160;
-const WAGON_COUNT = 3;
-const WAGON_LENGTH = 440;
+export const WAGON_COUNT = 3;
+export const WAGON_LENGTH = 440;
 /** Between two wagons. A narrower plate covers it. */
 const WAGON_GAP = 26;
 export const TRAIN_HALF_LENGTH = (WAGON_COUNT * WAGON_LENGTH + (WAGON_COUNT - 1) * WAGON_GAP) / 2;
@@ -38,18 +38,31 @@ function lane(x: number, startY: number, endY: number): Capsule {
   return { startX: x, startY, endX: x, endY, radius: LANE_RADIUS };
 }
 
-function createWagons(): Capsule[] {
-  const wagons: Capsule[] = [];
-  for (let index = 0; index < WAGON_COUNT; index++) {
-    const front = -TRAIN_HALF_LENGTH + index * (WAGON_LENGTH + WAGON_GAP);
-    for (const x of LANES) {
-      wagons.push(lane(x, front + LANE_RADIUS, front + WAGON_LENGTH - LANE_RADIUS));
-    }
+/** Each wagon, together with the plate that connects it to the one before. */
+const WAGONS: Capsule[][] = Array.from({ length: WAGON_COUNT }, (_, index) => {
+  const front = -TRAIN_HALF_LENGTH + index * (WAGON_LENGTH + WAGON_GAP);
+  const floor = LANES.map((x) => lane(x, front + LANE_RADIUS, front + WAGON_LENGTH - LANE_RADIUS));
+  if (index === 0) {
+    return floor;
   }
-  const plates = WAGON_GAPS.flatMap((y) =>
-    PLATE_LANES.map((x) => lane(x, y - LANE_RADIUS, y + LANE_RADIUS)),
-  );
-  return [...wagons, ...plates];
+  const gap = WAGON_GAPS[index - 1];
+  const plate = PLATE_LANES.map((x) => lane(x, gap - LANE_RADIUS, gap + LANE_RADIUS));
+  return [...floor, ...plate];
+});
+
+/** The ground of one wagon, counted from the front. */
+export function wagonGround(index: number) {
+  return WAGONS[index];
+}
+
+/** Where the train ends, which changes when it loses a wagon. */
+export function trainRear({ wagonCount }: Ride) {
+  return -TRAIN_HALF_LENGTH + wagonCount * WAGON_LENGTH + (wagonCount - 1) * WAGON_GAP;
+}
+
+/** Keeps a place this far away from both ends of the train. */
+export function clampToTrain(y: number, margin: number) {
+  return clamp(y, -TRAIN_HALF_LENGTH + margin, trainRear(state.ride!) - margin);
 }
 
 /** Tall things only stand where they cannot hide the train, which is farther away on one side. */
@@ -73,7 +86,7 @@ export function createTrainMap(): GameMap {
     ],
     TRAIN_HALF_WIDTH,
   );
-  map.ground = createWagons();
+  map.ground = WAGONS.flat();
   layGrid(map);
   map.decorations = Array.from({ length: SCENERY_COUNT }, () =>
     placeScenery(randomBetween(-SCENERY_REACH, SCENERY_REACH)),

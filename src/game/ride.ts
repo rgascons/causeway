@@ -4,28 +4,31 @@
  */
 import type { ClassId, Ride, TwistId, Wave } from '../types/index.ts';
 import { sounds } from '../core/sound.ts';
-import { randomBetween } from '../core/utils.ts';
-import { RIDE_ACT, STRETCHES, WAVES } from '../data/waves.ts';
+import { average, randomBetween } from '../core/utils.ts';
+import { bossHealthShare } from '../enemies/boss.ts';
+import { RIDE_ACT, STATION_NAMES, STRETCHES, WAVES } from '../data/waves.ts';
 import { recordMap } from '../save/log.ts';
 import { showMessage, updateLoadoutBar, updateProgressBar } from '../ui/hud.ts';
 import { updatePathfinding } from '../world/paths.ts';
 import { dismissRival, updateRival } from '../world/rival-train.ts';
-import { createTrainMap, moveScenery } from '../world/train.ts';
+import { startWagonFire, updateWagonFire } from '../world/burning-wagon.ts';
+import { createTrainMap, moveScenery, WAGON_COUNT } from '../world/train.ts';
 import { shortenTunnel, startTunnel } from '../world/tunnel.ts';
 import { cancelTwists, hangBeam, startBend, updateTwists } from '../world/twists.ts';
 import { sendMonsters, sendRival } from './boarding.ts';
+import { isFinaleWon } from './finale.ts';
 import { healWithText } from './healing.ts';
 import { startMagnet, updateMagnet } from './magnet.ts';
 import { createStationBuild, useBuild } from './practice.ts';
 import { createStageCounters, finishRun, startRun, summarizeStage } from './run.ts';
-import { state } from './state.ts';
+import { bossFights, rideOnTrain, state } from './state.ts';
 import { approachStation, isStopping, updateStation } from './station.ts';
 
 const SECONDS_BEFORE_FIRST_WAVE = 2.5;
 const SECONDS_BETWEEN_WAVES = 3.5;
 const SECONDS_BEFORE_FIRST_TWIST = 4;
-/** The share of a wave that has to be aboard before the second train comes. */
-const RIVAL_ARRIVAL_SHARE = 0.3;
+/** The share of a wave that has to be aboard before its big event. */
+const EVENT_SHARE = 0.3;
 const SECONDS_BETWEEN_TWISTS: [min: number, max: number] = [6.5, 8.5];
 /** The share of their health the player gets back after every wave. */
 const HEAL_SHARE = 0.15;
@@ -46,8 +49,12 @@ function createRide(): Ride {
     tunnel: null,
     rival: null,
     hasRivalCome: false,
+    hasBurned: false,
     jumpers: [],
     station: null,
+    wagonFire: null,
+    wagonCount: WAGON_COUNT,
+    looseWagon: null,
     stretch: null,
     speedShare: 1,
     duckSeconds: 0,
@@ -70,12 +77,13 @@ export function startRide(classId?: ClassId) {
   showMessage('The last train', 'Do not miss it');
 }
 
-/** Starts a ride at its first station, with a build as it would be there. */
-export function startRideAtStation(classId?: ClassId) {
+/** Starts a ride at one of its stations, counted from 1, with a build as it would be there. */
+export function startRideAtStation(classId?: ClassId, station = 1) {
   startRide(classId);
-  useBuild(createStationBuild(classId));
-  state.stage = WAVES.findIndex(({ endsAtStation }) => endsAtStation) + 1;
-  state.ride!.station = { phase: 'waiting', y: 0 };
+  useBuild(createStationBuild(classId, station));
+  const stops = WAVES.flatMap(({ endsAtStation }, index) => (endsAtStation ? [index + 1] : []));
+  state.stage = stops[station - 1];
+  state.ride!.station = { phase: 'waiting', name: STATION_NAMES[station - 1], y: 0 };
   updateLoadoutBar();
 }
 
@@ -103,6 +111,8 @@ export function rideProgress() {
   let share = 0;
   if (ride.magnet) {
     share = 1;
+  } else if (state.map.arena) {
+    share = 1 - average(bossFights().map(bossHealthShare));
   } else if (ride.isWaveRunning) {
     share = 1 - ride.monstersLeft / currentWave().monsterCount;
   }
@@ -124,10 +134,9 @@ export function updateRide(deltaSeconds: number) {
   if (!ride) {
     return;
   }
-  updateStation(ride, deltaSeconds);
-  moveScenery(deltaSeconds);
-  updateTwists(deltaSeconds);
-  updateRival(ride, deltaSeconds);
+  if (rideOnTrain()) {
+    updateTrain(ride, deltaSeconds);
+  }
   if (state.isOver) {
     return;
   }
@@ -148,12 +157,26 @@ export function updateRide(deltaSeconds: number) {
     }
     return;
   }
+  if (state.map.arena) {
+    if (isFinaleWon()) {
+      clearWave(ride);
+    }
+    return;
+  }
   sendMonsters(ride, currentWave(), deltaSeconds);
   sendTwists(ride, deltaSeconds);
-  const isRivalStillToCome = currentWave().hasRival && !ride.hasRivalCome;
-  if (countWaveEnemies() === 0 && ride.packsLeft.length === 0 && !isRivalStillToCome) {
+  if (countWaveEnemies() === 0 && ride.packsLeft.length === 0 && !nextEvent(ride)) {
     clearWave(ride);
   }
+}
+
+/** The train itself, and everything beside it. */
+function updateTrain(ride: Ride, deltaSeconds: number) {
+  updateStation(ride, deltaSeconds);
+  moveScenery(deltaSeconds);
+  updateTwists(deltaSeconds);
+  updateRival(ride, deltaSeconds);
+  updateWagonFire(ride, deltaSeconds);
 }
 
 function startWave(ride: Ride) {
@@ -165,6 +188,7 @@ function startWave(ride: Ride) {
   ride.twistCooldown = SECONDS_BEFORE_FIRST_TWIST;
   ride.twistCount = 0;
   ride.hasRivalCome = false;
+  ride.hasBurned = false;
   sounds.whistle();
   showMessage(name, hint);
 }
@@ -199,18 +223,12 @@ function finishWave(ride: Ride) {
 
 // ---------- twists ----------
 
-/** While the second train is there it has the stage to itself, and in the dark nobody could see it. */
+/** The big events have the stage to themselves. */
 function canStart(ride: Ride, twist: TwistId) {
-  if (ride.rival) {
+  if (ride.rival || ride.wagonFire) {
     return false;
   }
-  switch (twist) {
-    case 'tunnel':
-      return !ride.tunnel;
-    case 'bend':
-    case 'beam':
-      return !ride.bend;
-  }
+  return twist === 'tunnel' ? !ride.tunnel : !ride.bend;
 }
 
 function startTwist(ride: Ride, twist: TwistId) {
@@ -229,8 +247,9 @@ function startTwist(ride: Ride, twist: TwistId) {
 
 /** They strictly take turns, so that each of them comes. One that cannot start yet is waited for. */
 function sendTwists(ride: Ride, deltaSeconds: number) {
-  if (isRivalDue(ride)) {
-    makeWayForRival(ride);
+  const event = nextEvent(ride);
+  if (event && isEventDue(ride)) {
+    makeWayFor(ride, event);
     return;
   }
   const { twists } = currentWave();
@@ -245,22 +264,33 @@ function sendTwists(ride: Ride, deltaSeconds: number) {
   ride.twistCooldown = randomBetween(...SECONDS_BETWEEN_TWISTS) * pauseShare;
 }
 
-/** It comes once a wave, when that is well under way or everyone else is gone. */
-function isRivalDue(ride: Ride) {
-  const { hasRival, monsterCount } = currentWave();
-  if (!hasRival || ride.hasRivalCome) {
-    return false;
+/** What comes once in some waves: the second train, or a fire. Null if it has been there. */
+function nextEvent(ride: Ride) {
+  const { hasRival, hasFire } = currentWave();
+  if (hasRival && !ride.hasRivalCome) {
+    return 'rival';
   }
-  const isUnderWay = 1 - ride.monstersLeft / monsterCount >= RIVAL_ARRIVAL_SHARE;
+  return hasFire && !ride.hasBurned ? 'fire' : null;
+}
+
+/** It comes when the wave is well under way, or when everyone else is gone. */
+function isEventDue(ride: Ride) {
+  const isUnderWay = 1 - ride.monstersLeft / currentWave().monsterCount >= EVENT_SHARE;
   return isUnderWay || countWaveEnemies() === 0;
 }
 
-/** Waits until the track beside the train is free, and begins nothing else before that. */
-function makeWayForRival(ride: Ride) {
+/** Waits until nothing else is going on, and begins nothing else before that. */
+function makeWayFor(ride: Ride, event: 'rival' | 'fire') {
   if (countWaveEnemies() === 0) {
     shortenTunnel(ride);
   }
-  if (!ride.bend && !ride.tunnel && ride.beams.length === 0) {
+  if (ride.bend || ride.tunnel || ride.beams.length > 0) {
+    return;
+  }
+  if (event === 'rival') {
     sendRival(ride, currentWave());
+  } else {
+    ride.hasBurned = true;
+    startWagonFire(ride);
   }
 }

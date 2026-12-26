@@ -450,7 +450,7 @@ function isInGateway(gate: Gate, x: number, y: number) {
 }
 
 /** Scenery off the path: lily pads, and tall things where they cannot hide the path. */
-function placeDecorations(map: GameMap, tileset: Tileset) {
+export function placeDecorations(map: GameMap, tileset: Tileset) {
   const wantedCount = map.isCamp ? 55 : 210;
   for (let attempt = 0; attempt < 1200 && map.decorations.length < wantedCount; attempt++) {
     const [cornerX, cornerY] = pickRandom(map.corners);

@@ -4,7 +4,7 @@ import { context } from '../core/dom.ts';
 import { clamp, TAU } from '../core/utils.ts';
 import { MAGNET_COLOR, magnetProgress } from '../game/magnet.ts';
 import { state } from '../game/state.ts';
-import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH, WAGON_GAPS } from '../world/train.ts';
+import { TRAIN_HALF_LENGTH, TRAIN_HALF_WIDTH, trainRear, WAGON_GAPS } from '../world/train.ts';
 import { isSliding } from '../world/twists.ts';
 import { shadeColor } from './blocks.ts';
 import { drawDisc, drawOutlinedText, fillCircle, fillPolygon, strokeLine } from './shapes.ts';
@@ -71,11 +71,11 @@ export function drawTrack({ bend, distance }: Ride, middle = 0) {
 }
 
 /** The wheels on the side that faces the viewer. */
-export function drawWheels({ distance }: Ride) {
+export function drawWheels({ distance, wagonCount }: Ride) {
   useScreenTransform();
   const ends = [-TRAIN_HALF_LENGTH, ...WAGON_GAPS, TRAIN_HALF_LENGTH];
   const turned = distance / WHEEL_RADIUS;
-  for (let wagon = 0; wagon < ends.length - 1; wagon++) {
+  for (let wagon = 0; wagon < wagonCount; wagon++) {
     const middle = (ends[wagon] + ends[wagon + 1]) / 2;
     for (const wheelOffset of WHEEL_OFFSETS) {
       drawWheel(TRAIN_HALF_WIDTH - 12, middle + wheelOffset, turned);
@@ -102,8 +102,8 @@ function drawWheel(x: number, y: number, turned: number) {
 }
 
 /** The seams where one wagon ends and the next begins. */
-export function drawCouplings() {
-  for (const y of WAGON_GAPS) {
+export function drawCouplings({ wagonCount }: Ride) {
+  for (const y of WAGON_GAPS.slice(0, wagonCount - 1)) {
     strokeLine([-104, y], [104, y], '#1a1d24', 30);
     for (const x of [-60, 0, 60]) {
       strokeLine([x, y - 20], [x, y + 20], '#6d7785', 16);
@@ -221,24 +221,21 @@ function drawSmokePuffs(chimneyX: number, chimneyY: number, time: number, trail:
 // ---------- bends ----------
 
 /** Arrows on the floor that point to where everything slides, and red light along that edge. */
-export function drawBendSigns(now: number, { bend }: Ride) {
+export function drawBendSigns(now: number, ride: Ride) {
+  const { bend } = ride;
   if (!bend) {
     return;
   }
+  const rear = trainRear(ride);
   const { side } = bend;
   const isMoving = isSliding(bend);
   const blink = 0.45 + 0.35 * Math.sin(now / 70);
   context.globalAlpha = isMoving ? 0.5 : blink;
   const edge = side * (TRAIN_HALF_WIDTH - 12);
-  strokeLine(
-    [edge, -TRAIN_HALF_LENGTH + 60],
-    [edge, TRAIN_HALF_LENGTH - 60],
-    WARNING_COLOR,
-    isMoving ? 24 : 14,
-  );
+  strokeLine([edge, -TRAIN_HALF_LENGTH + 60], [edge, rear - 60], WARNING_COLOR, isMoving ? 24 : 14);
   context.globalAlpha = isMoving ? 0.34 : blink * 0.7;
   const shift = isMoving ? (now / 3) % 90 : 0;
-  for (let y = -TRAIN_HALF_LENGTH + 90; y < TRAIN_HALF_LENGTH; y += 165) {
+  for (let y = -TRAIN_HALF_LENGTH + 90; y < rear - 40; y += 165) {
     for (let place = -90; place <= 0; place += 90) {
       drawArrowhead((place + shift) * side, y, side);
     }
@@ -260,9 +257,11 @@ function drawArrowhead(x: number, y: number, side: number) {
 // ---------- beams ----------
 
 /** Where a beam is on the floor. This is what the player has to watch. */
-export function drawBeamShadows({ beams }: Ride) {
+export function drawBeamShadows(ride: Ride) {
+  const { beams } = ride;
+  const rear = trainRear(ride);
   for (const { y, startX, endX } of beams) {
-    if (Math.abs(y) < TRAIN_HALF_LENGTH) {
+    if (y > -TRAIN_HALF_LENGTH && y < rear) {
       strokeLine([startX + 8, y], [endX - 8, y], '#00000066', 34);
       strokeLine([startX + 8, y], [endX - 8, y], `${WARNING_COLOR}cc`, 9);
       // the place it reaches in a third of a second

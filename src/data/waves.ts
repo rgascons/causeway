@@ -1,6 +1,5 @@
 /**
- * The waves of the last train, and the ways between its stations. For now there are eight waves,
- * and only practice has them.
+ * The waves of the last train, and the ways between its stations. For now only practice has them.
  */
 import type { Stretch, StretchId, Wave } from '../types/index.ts';
 
@@ -78,8 +77,49 @@ export const WAVES: Wave[] = [
     twists: ['beam', 'tunnel'],
     hasRival: true,
     givesItem: true,
+    endsAtStation: true,
+  },
+  {
+    name: 'Fire!',
+    hint: 'The last wagon burns and will drop off. Do not be on it',
+    monsterCount: 280,
+    crowdSize: 84,
+    packs: ['hauler', 'blue', 'brute'],
+    twists: ['bend'],
+    hasFire: true,
+  },
+  {
+    name: 'Short train',
+    hint: 'Less floor, same trouble',
+    monsterCount: 290,
+    crowdSize: 82,
+    packs: ['blue', 'twin', 'blue'],
+    twists: ['beam', 'bend'],
+    givesItem: true,
+  },
+  {
+    name: 'The last climb',
+    hint: 'One more, and they are all coming',
+    monsterCount: 330,
+    crowdSize: 90,
+    packs: ['hauler', 'blue', 'twin', 'blue', 'hauler'],
+    twists: ['tunnel', 'bend', 'beam'],
+    hasRival: true,
+    endsAtStation: true,
+  },
+  {
+    name: 'The end of the line',
+    hint: '',
+    monsterCount: 0,
+    crowdSize: 0,
+    packs: [],
+    twists: [],
+    isFinale: true,
   },
 ];
+
+/** What the signs at its stations say, in order. */
+export const STATION_NAMES = ['Halfway Halt', 'Cinder Gap', 'Last Stop'];
 
 export const STRETCHES: Record<StretchId, Stretch> = {
   calm: {

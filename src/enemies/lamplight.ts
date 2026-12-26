@@ -16,7 +16,7 @@ const STAND_DISTANCE = 185;
 export function lamplightMultiplier(enemy: Enemy) {
   if (enemy.isBoss) {
     // asked directly, so that he is protected from the very moment he comes out of the ground
-    return state.bossFight?.lampOffSeconds === 0 ? LIT_BOSS_DAMAGE_SHARE : 1;
+    return enemy.fight.lampOffSeconds === 0 ? LIT_BOSS_DAMAGE_SHARE : 1;
   }
   return enemy.isInLamplight ? LAMPLIGHT_DAMAGE_SHARE : 1;
 }
@@ -24,7 +24,7 @@ export function lamplightMultiplier(enemy: Enemy) {
 /** Lampkeepers are lit lamps, and so is the Foreman until someone puts his lamp out. */
 export function isLitLamp(enemy: Enemy) {
   if (enemy.isBoss) {
-    return state.bossFight?.lampOffSeconds === 0 && !enemy.isBuried && !enemy.isDead;
+    return enemy.fight.lampOffSeconds === 0 && !enemy.isBuried && !enemy.isDead;
   }
   return enemy.kind === 'lampkeeper' && !enemy.isDead;
 }

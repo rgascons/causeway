@@ -5,7 +5,7 @@
 import type { BossEnemy, BossFight, Circle, Point, Position } from '../../src/types/index.ts';
 import { isBossProtected } from '../../src/enemies/boss.ts';
 import { startDodge } from '../../src/game/dodge.ts';
-import { state } from '../../src/game/state.ts';
+import { bossFights, state } from '../../src/game/state.ts';
 import type { BotOptions } from './options.ts';
 import { angleBetween, distanceToHero, steer } from './steering.ts';
 
@@ -51,9 +51,11 @@ export class BossFighter {
     this.preferredDistance = staysClose ? 95 : 185;
   }
 
-  act(fight: BossFight) {
-    const step = this.chooseStep(fight);
-    const escape = this.chooseEscape(fight, step);
+  /** Plays one tick against every boss who still stands. */
+  act() {
+    const fights = bossFights().filter(({ isWon }) => !isWon);
+    const step = this.chooseStep(fights);
+    const escape = fights.map((fight) => this.chooseEscape(fight, step)).find(Boolean);
     const length = escape ? Math.hypot(...escape) : 0;
     if (escape && length > 0.01 && state.hero.dodgesReady >= 1) {
       steer(escape[0] / length, escape[1] / length);
@@ -63,15 +65,15 @@ export class BossFighter {
   }
 
   /** The best direction to walk in, or no direction to stand still. */
-  private chooseStep(fight: BossFight): Point {
+  private chooseStep(fights: BossFight[]): Point {
     const { hero, totals } = state;
     const reach = WALK_SPEED * totals.speed * LOOKAHEAD_SECONDS;
     let bestStep: Point = [0, 0];
-    let bestDanger = this.dangerAt(hero.x, hero.y, fight) + MIN_IMPROVEMENT;
+    let bestDanger = this.dangerAt(hero.x, hero.y, fights) + MIN_IMPROVEMENT;
     for (let index = 0; index < DIRECTIONS; index++) {
       const angle = (index * 2 * Math.PI) / DIRECTIONS;
       const step: Point = [Math.cos(angle), Math.sin(angle)];
-      const danger = this.dangerAt(hero.x + step[0] * reach, hero.y + step[1] * reach, fight);
+      const danger = this.dangerAt(hero.x + step[0] * reach, hero.y + step[1] * reach, fights);
       if (danger < bestDanger) {
         bestDanger = danger;
         bestStep = step;
@@ -82,15 +84,17 @@ export class BossFighter {
 
   // ---------- judging a place ----------
 
-  private dangerAt(x: number, y: number, fight: BossFight) {
-    return (
-      dangerOfGround(x, y) +
-      dangerOfHorde(x, y) +
-      this.dangerOfMarks(x, y, fight) +
-      this.dangerOfShockwaves(x, y, fight) +
-      (fight.boss ? this.dangerOfBoss(x, y, fight.boss, fight) : 0) +
-      distanceToHeart(x, y) / 200
-    );
+  private dangerAt(x: number, y: number, fights: BossFight[]) {
+    // it stays near one of them, and only keeps away from the other
+    const target = fights.find((fight) => !isBossProtected(fight)) ?? fights[0];
+    let danger = dangerOfGround(x, y) + dangerOfHorde(x, y) + distanceToHeart(x, y) / 200;
+    for (const fight of fights) {
+      danger += this.dangerOfMarks(x, y, fight) + this.dangerOfShockwaves(x, y, fight);
+      if (fight.boss) {
+        danger += this.dangerOfBoss(x, y, fight.boss, fight, fight === target);
+      }
+    }
+    return danger;
   }
 
   private dangerOfMarks(x: number, y: number, fight: BossFight) {
@@ -117,12 +121,12 @@ export class BossFighter {
     return danger;
   }
 
-  private dangerOfBoss(x: number, y: number, boss: BossEnemy, fight: BossFight) {
+  private dangerOfBoss(x: number, y: number, boss: BossEnemy, fight: BossFight, isTarget: boolean) {
     const distance = Math.hypot(boss.x - x, boss.y - y);
     const isHelpless = fight.state === 'stuck' || fight.state === 'crash';
     // powder only puts out his lamp if it goes off in its light
-    const wantedDistance = isBossProtected() ? LURING_DISTANCE : this.preferredDistance;
-    let danger = Math.abs(distance - wantedDistance) / 170;
+    const wantedDistance = isBossProtected(fight) ? LURING_DISTANCE : this.preferredDistance;
+    let danger = isTarget ? Math.abs(distance - wantedDistance) / 170 : 0;
     if (boss.leap && this.noticing.succeedsFor(boss.leap)) {
       danger += dangerOfCircle(x, y, boss.leap, boss.leap.type.landingRadius);
     }

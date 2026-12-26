@@ -38,6 +38,11 @@ export function clamp(value: number, min: number, max: number) {
   return value > max ? max : value;
 }
 
+/** The mean of some numbers, or 0 if there are none. */
+export function average(values: readonly number[]) {
+  return values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : 0;
+}
+
 /** The signed angle from the second direction to the first, between -PI and PI. */
 export function angleDifference(first: number, second: number) {
   return Math.atan2(Math.sin(first - second), Math.cos(first - second));

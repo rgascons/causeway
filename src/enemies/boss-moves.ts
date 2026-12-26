@@ -7,8 +7,9 @@ import type { BossAttackId, BossEnemy, BossFight, BossState, HordeKind } from '.
 import { sounds } from '../core/sound.ts';
 import { hypot, random, randomBetween } from '../core/utils.ts';
 import { damageHero } from '../game/combat.ts';
-import { emitRing, shakeScreen } from '../game/effects.ts';
-import { currentBoss, enemyDamageScale, hasRouteEffect, state } from '../game/state.ts';
+import { emitParticles, emitRing, shakeScreen } from '../game/effects.ts';
+import { bossOf, enemyDamageScale, hasRouteEffect, state } from '../game/state.ts';
+import { showMessage } from '../ui/hud.ts';
 import { directionToHero, keepOnGround } from '../world/paths.ts';
 import { clampToArena, getArena } from './arena.ts';
 
@@ -41,6 +42,9 @@ export interface BossBehavior {
 export const FOOT_RADIUS = 34;
 /** The line he will charge along stops following the player this long before he goes. */
 const CHARGE_LOCK_SECONDS = 0.35;
+const PATIENCE_WITH_PARTNER = 1.8;
+/** Seconds both are stunned when one charges into the other. */
+const COLLISION_SECONDS = 2.6;
 
 export function setBossState(fight: BossFight, newState: BossState, seconds: number) {
   fight.state = newState;
@@ -49,12 +53,20 @@ export function setBossState(fight: BossFight, newState: BossState, seconds: num
 
 /** Leaves him stuck where he is, open to attack. */
 export function getStuck(fight: BossFight) {
-  setBossState(fight, 'stuck', currentBoss().stuckSeconds[fight.phase]);
+  setBossState(fight, 'stuck', bossOf(fight).stuckSeconds[fight.phase]);
+}
+
+/** Whether another boss fights beside him. */
+export function hasLivingPartner({ partner }: BossFight) {
+  return partner !== null && !partner.isWon;
 }
 
 /** Lets him walk after the player until his next attack. */
 export function startWalking(fight: BossFight) {
-  setBossState(fight, 'walk', currentBoss().walkSeconds[fight.phase]);
+  const seconds = bossOf(fight).walkSeconds[fight.phase];
+  // two at once take their time, so that their attacks can be told apart
+  const patience = hasLivingPartner(fight) ? PATIENCE_WITH_PARTNER : 1;
+  setBossState(fight, 'walk', seconds * patience);
 }
 
 /** Counts the repeat that just ended, and returns whether another should follow. */
@@ -104,7 +116,7 @@ export function walkTowardsHero(boss: BossEnemy, fight: BossFight, deltaSeconds:
   const phaseFactor = 1 + 0.12 * fight.phase;
   const slowFactor = boss.slowSeconds > 0 ? 0.75 : 1;
   const curseFactor = hasRouteEffect('swift') ? 1.2 : 1;
-  const speed = currentBoss().speed * phaseFactor * slowFactor * curseFactor;
+  const speed = bossOf(fight).speed * phaseFactor * slowFactor * curseFactor;
   boss.x += directionX * speed * deltaSeconds;
   boss.y += directionY * speed * deltaSeconds;
   boss.walkCycle += deltaSeconds * speed * 0.05;
@@ -140,6 +152,38 @@ export function rushAlongLine(
   if (isTouchingHero && !fight.hasChargeHit) {
     fight.hasChargeHit = damageHero(damage * enemyDamageScale(), 'boss charge', boss);
   }
+}
+
+/**
+ * Two bosses are their own best answer: a charge that hits the other one stuns them both. Returns
+ * whether it did.
+ */
+export function hasHitPartner(boss: BossEnemy, fight: BossFight) {
+  const { partner } = fight;
+  const other = partner?.boss;
+  if (!other || !hasLivingPartner(fight) || other.isBuried || other.leap?.phase === 'air') {
+    return false;
+  }
+  if (hypot(other.x - boss.x, other.y - boss.y) > boss.radius + other.radius) {
+    return false;
+  }
+  for (const each of [fight, partner!]) {
+    each.chargeAngle = null;
+    each.boss!.leap = null;
+    each.boss!.castSeconds = 0;
+    setBossState(each, 'crash', COLLISION_SECONDS);
+    if (each.lampOffSeconds !== null) {
+      each.lampOffSeconds = Math.max(each.lampOffSeconds, COLLISION_SECONDS + 1);
+    }
+    emitRing(each.boss!.x, each.boss!.y, 150, 0.35, bossOf(each).colors[0]);
+    emitParticles(each.boss!.x, each.boss!.y, bossOf(each).colors[0], 16);
+  }
+  state.screenShake = 18;
+  state.bossCrashes++;
+  sounds.slam();
+  sounds.toll();
+  showMessage('They ran into each other! Hit them now');
+  return true;
 }
 
 /** Ends a charge that hit nothing. Another one may follow. */

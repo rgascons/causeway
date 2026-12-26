@@ -9,17 +9,20 @@ import { addToTally, enemyDamageScale, state } from '../game/state.ts';
 import { showMessage } from '../ui/hud.ts';
 import { keepOnGround } from '../world/paths.ts';
 import { breakColumn, clampToArena, getArena } from './arena.ts';
+import { findHoles, HOLE_RADIUS, leaveTrap } from './holes.ts';
 import {
   type BossAttack,
   type BossBehavior,
   endCharge,
   FOOT_RADIUS,
   getStuck,
+  hasHitPartner,
   hasRepeatsLeft,
   pickNextAttack,
   pickTarget,
   rushAlongLine,
   setBossState,
+  startWalking,
   updateAim,
   walkTowardsHero,
 } from './boss-moves.ts';
@@ -193,6 +196,17 @@ function updateCharge(boss: BossEnemy, fight: BossFight, deltaSeconds: number) {
     return;
   }
 
+  if (hasHitPartner(boss, fight)) {
+    return;
+  }
+  // the holes that the Foreman drills stop him as well
+  const hole = findHoles().find(({ x, y }) => hypot(x - boss.x, y - boss.y) < HOLE_RADIUS);
+  if (hole) {
+    Object.assign(boss, { x: hole.x, y: hole.y });
+    fight.trap = hole;
+    crash(fight);
+    return;
+  }
   const column = map.obstacles.find(
     ({ isPillar, x, y, radius }) =>
       isPillar && hypot(x - boss.x, y - boss.y) < boss.radius + radius - 6,
@@ -220,6 +234,14 @@ function crash(fight: BossFight) {
 function startBells(_boss: BossEnemy, fight: BossFight) {
   setBossState(fight, 'ring', 0.75);
   sounds.toll();
+}
+
+/** Climbs out if he fell into a hole. It falls in behind him. */
+function updateCrash(_boss: BossEnemy, fight: BossFight) {
+  if (fight.stateSeconds <= 0) {
+    leaveTrap(fight);
+    startWalking(fight);
+  }
 }
 
 function updateRing(boss: BossEnemy, fight: BossFight) {
@@ -374,6 +396,7 @@ export const BELLRINGER_BEHAVIOR: BossBehavior = {
     slam: updateSlam,
     aim: updateAim,
     charge: updateCharge,
+    crash: updateCrash,
     ring: updateRing,
     orbs: updateOrbRings,
     blink: updateBlink,
@@ -381,5 +404,7 @@ export const BELLRINGER_BEHAVIOR: BossBehavior = {
   },
   touchableStates: ['walk', 'call', 'ring'],
   updateSurroundings: updateShockwaves,
+  startPhase: (_boss, fight) => leaveTrap(fight),
+  finish: leaveTrap,
   pickHelper: () => ({ kind: random() < 0.4 ? 'runner' : 'grunt', isDrowned: true }),
 };

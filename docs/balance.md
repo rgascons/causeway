@@ -159,19 +159,27 @@ Frost and chain are weak alone, and gain the most by evolving.
 
 ### The train
 
-Its eight waves on 2026-12-26, with the second train that docks: 46 to 49 rides each with many upgrades and without help. The Ringer won 59%, the Delver 65%. With the usual help (half of all damage back) bots won 92% of 38. A ride takes 6 minutes. The first four waves alone are won in 72% of rides without help, and never without upgrades.
+All twelve waves on 2026-12-26: 54 or 55 rides each with many upgrades and without help. The Ringer won 35%, the Delver 37%. With the usual help (half of all damage back) bots won 97% of 33. A whole ride takes about 11 minutes. About half of the rides without help reach the bosses.
 
 | Wave | Health lost without help | Items worn after it |
 | ---- | ------------------------ | ------------------- |
-| 4    | 177 to 181               | 2.2                 |
-| 5    | 86 to 93                 | 2.6                 |
-| 6    | 90 to 107                | 3.1                 |
-| 7    | 143 to 171               | 3.3                 |
-| 8    | 138 to 156               | 3.5                 |
+| 4    | 178 to 202               | 2.2                 |
+| 5    | 93 to 128                | 2.6                 |
+| 6    | 87 to 95                 | 3.0                 |
+| 7    | 139 to 186               | 3.3                 |
+| 8    | 130 to 166               | 3.5                 |
+| 9    | 59                       | 3.5                 |
+| 10   | 74 to 82                 | 3.6                 |
+| 11   | 124 to 139               | 3.8                 |
+| 12   | 265 to 334               | none to find        |
 
-Bots cross over at once and blow up the cannon in 97% of its visits, so its shells hardly touch them. The run log has an event `secondTrain` for each visit, which tells whether a person did the same.
+Waves 9 to 11 are gentle for bots: only 2 of the 58 rides that got there ended in one of them. By then builds are strong, and bots never stay on the burning wagon.
 
-Wave 5 is meant to be a breather after the fourth. **Bots see in the dark,** so waves with tunnels (5, 6 and 8) are harder for people than this says.
+**Both bosses,** started from practice with a sample build and many upgrades: bots win 69% of 93 fights without help in about 85 seconds, and 82% of 84 if they also dodge orbs, as people do. They lure one boss into the other or into a hole five or six times a fight. The Foreman nearly always falls first. Measured with somewhat tougher bosses, 3% won without any upgrades.
+
+Bots cross over at once and blow up the cannon in 97% to 99% of its visits, so its shells hardly touch them. The run log has an event `secondTrain` for each visit, which tells whether a person did the same.
+
+Wave 5 is meant to be a breather after the fourth. **Bots see in the dark,** so waves with tunnels (5, 6, 8 and 11) are harder for people than this says.
 
 A person with many upgrades won the first two rides on record, when there were four waves, and lost about as much health in each wave as bots without help. Before every other wave gave an item, they wore 1 to 3 after the fourth.
 

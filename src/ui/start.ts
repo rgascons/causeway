@@ -30,7 +30,9 @@ function practice(begin: (id: ClassId) => void, act = 1) {
 
 const PRACTICE_ACTIONS: Actions = {
   t: practice(startRide, RIDE_ACT),
-  s: practice(startRideAtStation, RIDE_ACT),
+  s: practice((id) => startRideAtStation(id, 1), RIDE_ACT),
+  v: practice((id) => startRideAtStation(id, 2), RIDE_ACT),
+  d: practice((id) => startRideAtStation(id, 3), RIDE_ACT),
   c: practice((id) => startPractice(createSampleBuild(false, id))),
   b: practice((id) => startPractice(createSampleBuild(true, id), true)),
   f: practice((id) => startPractice(createSampleBuild(true, id, 2), true, 2), 2),
@@ -43,6 +45,8 @@ function practiceButtonsHtml() {
     <h3>Practice</h3>
     ${buttonHtml('t', `Ride the last train, ${WAVES.length} waves${keyHint('T')}`, { isSecondary: true })}
     ${buttonHtml('s', `Ride from the first station${keyHint('S')}`, { isSecondary: true })}
+    ${buttonHtml('v', `Ride from the second station${keyHint('V')}`, { isSecondary: true })}
+    ${buttonHtml('d', `Fight both bosses${keyHint('D')}`, { isSecondary: true })}
     ${buttonHtml('c', `Start at the camp${keyHint('C')}`, { isSecondary: true })}
     ${buttonHtml('b', `Fight the Bellringer${keyHint('B')}`, { isSecondary: true })}
     ${buttonHtml('f', `Fight the Foreman${keyHint('F')}`, { isSecondary: true })}

@@ -167,6 +167,22 @@ export const TILESETS: Record<TileId, Tileset> = {
     slabColors: ['#0b0c10', '#2c3038', '#474d58', '#8f98a6'],
     archColor: '#4a5160',
   },
+  summit: {
+    name: 'The end of the line',
+    description: 'A turntable in the snow, high up in the mountains',
+    floorPattern: 'plate',
+    pathHalfWidth: 500,
+    obstaclesPerCorner: 0,
+    obstacleKinds: [],
+    sceneryKinds: ['stalagmite', 'crystal', 'tree'],
+    lilyPadColors: ['#dfe8f2', '#c3d0e0', '#5f7088'],
+    isUnderground: true,
+    waterColors: ['#8fa3bd', '#5b6d88'],
+    tileColors: ['#a9b6c6', '#9caabb', '#b4c0cf', '#93a1b3'],
+    groutColor: '#6f7d90',
+    slabColors: ['#3c485a', '#59667a', '#7c8a9e', '#f1f6fb'],
+    archColor: '#7c8a9e',
+  },
   camp: {
     name: 'A quiet place',
     description: 'A fire, a pool and a store',
@@ -184,7 +200,7 @@ export const TILESETS: Record<TileId, Tileset> = {
   },
 };
 
-/** Every tileset a map can have, which leaves out the camp and the train. */
+/** Every tileset a map can have, which leaves out the camp, the train and the end of its line. */
 export const MAP_TILE_IDS = keysOf(TILESETS).filter(
-  (id): id is MapTileId => id !== 'camp' && id !== 'train',
+  (id): id is MapTileId => !['camp', 'train', 'summit'].includes(id),
 );

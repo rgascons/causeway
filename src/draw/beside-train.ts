@@ -9,13 +9,14 @@ import {
   CANNON_REACH,
   isDocked,
   PLANK_HALF_WIDTH,
-  PLANKS,
   RIVAL_HALF_LENGTH,
   RIVAL_HALF_WIDTH,
   RIVAL_X,
 } from '../world/rival-train.ts';
+import { BREAKING_SECONDS } from '../world/burning-wagon.ts';
+import { trainRear, WAGON_LENGTH } from '../world/train.ts';
 import { drawWarning } from './ground.ts';
-import { drawDisc, drawOutlinedText, fillCircle, traceSlice } from './shapes.ts';
+import { drawDisc, drawOutlinedText, fillCircle, strokeLine, traceSlice } from './shapes.ts';
 import { drawSprite, getSprite, MONSTER_COLORS } from './sprites.ts';
 import { floorPatternOf } from './tiles.ts';
 import { drawBox, drawEngine } from './train.ts';
@@ -100,7 +101,7 @@ export function drawPlanks(now: number, { rival }: Ride) {
     return;
   }
   const isAlarming = rival.phase === 'warning' && Math.floor(now / 160) % 2 === 0;
-  for (const y of PLANKS) {
+  for (const y of rival.planks) {
     for (let board = 0; board < 4; board++) {
       const top = y - PLANK_HALF_WIDTH + 5 + board * 21;
       context.fillStyle = '#2a1d14';
@@ -200,7 +201,7 @@ function drawPlatformLamp(now: number, y: number) {
   fillCircle(x, screenY, 9 * zoom, '#fff6d8');
 }
 
-function drawSign({ y }: StationStop) {
+function drawSign({ y, name }: StationStop) {
   drawBox({ x: [296, 304], y: [y + 126, y + 134], height: [2, 60] }, '#4a3424');
   const [x, screenY] = toScreen(300, y + 130, 72);
   context.fillStyle = '#24465a';
@@ -210,7 +211,7 @@ function drawSign({ y }: StationStop) {
   context.strokeRect(x - 66 * zoom, screenY - 15 * zoom, 132 * zoom, 30 * zoom);
   context.font = `800 ${17 * zoom}px "Alegreya Sans",sans-serif`;
   context.textAlign = 'center';
-  drawOutlinedText('Halfway Halt', x, screenY + 6 * zoom, '#f3ead8', 3);
+  drawOutlinedText(name, x, screenY + 6 * zoom, '#f3ead8', 3);
 }
 
 // ---------- tunnels ----------
@@ -233,4 +234,69 @@ export function drawArches({ tunnel }: Ride) {
     drawArch(tunnel.exitY);
     drawArch(tunnel.entryY);
   }
+}
+
+// ---------- the burning wagon ----------
+
+/** The wagon that dropped off, on its way out of sight, in flames. */
+export function drawLooseWagon(now: number, ride: Ride) {
+  const { looseWagon } = ride;
+  if (!looseWagon) {
+    return;
+  }
+  const { slabColors } = TILESETS.train;
+  const front = trainRear(ride) + 26 + looseWagon.distance;
+  for (const [depth, color, margin] of [
+    [32, slabColors[0], 10],
+    [22, slabColors[1], 4],
+    [0, slabColors[3], 4],
+  ] as const) {
+    useGroundTransform(depth);
+    context.fillStyle = color;
+    context.fillRect(-160 - margin, front - margin, 320 + margin * 2, WAGON_LENGTH + margin * 2);
+  }
+  context.fillStyle = floorPatternOf(TILESETS.train);
+  context.fillRect(-154, front + 6, 308, WAGON_LENGTH - 12);
+  for (let flame = 0; flame < 22; flame++) {
+    const x = ((flame * 73) % 280) - 140;
+    const y = front + 30 + ((flame * 131) % (WAGON_LENGTH - 60));
+    const radius = 30 + 9 * Math.sin(now / 90 + flame * 2);
+    drawDisc(x, y, radius, '#e2331ccc');
+    drawDisc(x, y, radius * 0.5, '#ffb04a');
+  }
+}
+
+/** Smoke and light over the wagon while it burns, and a coupling that glows before it breaks. */
+export function drawWagonFire(now: number, ride: Ride) {
+  const { wagonFire } = ride;
+  if (!wagonFire) {
+    return;
+  }
+  const front = trainRear(ride) - WAGON_LENGTH;
+  if (wagonFire.secondsLeft < BREAKING_SECONDS && Math.floor(now / 140) % 2 === 0) {
+    strokeLine([-150, front - 13], [150, front - 13], '#ff3b2a', 34);
+  }
+  context.globalAlpha = 0.14 + 0.04 * Math.sin(now / 80);
+  context.fillStyle = '#ff5a1f';
+  context.fillRect(-160, front, 320, WAGON_LENGTH);
+  context.globalAlpha = 1;
+}
+
+/** Black smoke over the burning wagon, which the wind of the ride carries off. */
+export function drawWagonSmoke(now: number, ride: Ride) {
+  if (!ride.wagonFire) {
+    return;
+  }
+  const front = trainRear(ride) - WAGON_LENGTH;
+  for (let puff = 0; puff < 12; puff++) {
+    const age = (now / 1600 + puff / 12) % 1;
+    const [x, y] = toScreen(
+      ((puff * 97) % 260) - 130,
+      front + ((puff * 151) % WAGON_LENGTH) + age * 380,
+      20 + age * 230,
+    );
+    context.globalAlpha = 0.3 * (1 - age);
+    fillCircle(x, y, (20 + age * 46) * zoom, '#2a2528');
+  }
+  context.globalAlpha = 1;
 }

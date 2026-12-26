@@ -17,6 +17,7 @@ const { updateEffects } = await import('../../src/game/effects.ts');
 const { readyEvolutions } = await import('../../src/game/evolutions.ts');
 const { createBustedBuild, createSampleBuild, startPractice } =
   await import('../../src/game/practice.ts');
+const { isBossFightActive } = await import('../../src/enemies/boss.ts');
 const { startRide, startRideAtStation } = await import('../../src/game/ride.ts');
 const { startRun } = await import('../../src/game/run.ts');
 const game = await import('../../src/game/state.ts');
@@ -43,7 +44,7 @@ function startBotRun(options: BotOptions) {
   });
   if (options.ridesTrain) {
     if (options.startsAtStation) {
-      startRideAtStation(options.classId);
+      startRideAtStation(options.classId, options.startsAtStation);
     } else {
       startRide(options.classId);
     }
@@ -66,13 +67,13 @@ function startBotRun(options: BotOptions) {
 
 function playTick(options: BotOptions, fighter: InstanceType<typeof BossFighter>) {
   const { state } = game;
-  const { hero, bossFight } = state;
-  if (state.ride) {
+  const { hero } = state;
+  if (isBossFightActive()) {
+    fighter.act();
+  } else if (state.ride) {
     rideTrain(options);
   } else if (state.map.isCamp) {
     walkThroughCamp();
-  } else if (bossFight && !bossFight.isWon) {
-    fighter.act(bossFight);
   } else {
     crossMap(options);
   }

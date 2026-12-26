@@ -51,6 +51,7 @@ const RIDE_UPDATES: typeof MAP_UPDATES = [
   updateFirePatches,
   updateDrops,
   updateRide,
+  updateBoss, // only at the end of the line
 ];
 
 /** Opens the next choice that is waiting for the player. Returns whether there was one. */

@@ -35,6 +35,9 @@ Add a line when something is decided, and change it when the decision changes. "
 - **The dark hides monsters, but never an attack.** Whatever is about to land is always lit.
 - **The end of a wave is a reward to watch.** Loot used to be handed over unseen, and it looked as if it was lost. Now it all flies to the player at once, for the chaos and the feeling of power.
 
+- **The train gets shorter, and stays shorter.** The fire is a surprise once, but less floor changes every wave after it.
+- **It ends with both bosses at once.** The player knows each of them, so the new part is how they get in each other's way. Luring one into the other is the best move, and nobody has to explain it twice.
+
 ## Bosses
 
 - **Dangerous, not tanky.** A boss is a challenge because of what he does. Permanent upgrades may make him easy later.
@@ -70,7 +73,6 @@ Add a line when something is decided, and change it when the decision changes. "
 
 - May someone who wins a run keep an item too?
 - Should a route's curse and boon last one map, or the rest of the run?
-- What are the last four waves of the train, its other stations and its finale? The plan is a burning wagon that drops off, and both bosses together at the end.
 
 ## How it is built
 

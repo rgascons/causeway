@@ -54,16 +54,39 @@ function pickSampleItems(count: number, act: number) {
   return items;
 }
 
-/** What a player has at the first station of the train, after four waves. */
-export function createStationBuild(classId: ClassId = DEFAULT_CLASS): Build {
+/** What a player has at each station of the train: after 4, 8 and 11 waves. */
+const STATION_BUILDS = [
+  {
+    level: 12,
+    ranks: 13,
+    items: 2,
+    stats: { damage: 2, health: 1, cooldown: 1, area: 1, armor: 1 },
+  },
+  {
+    level: 23,
+    ranks: 23,
+    items: 3,
+    stats: { damage: 3, health: 3, cooldown: 2, area: 2, armor: 1 },
+  },
+  {
+    level: 32,
+    ranks: 31,
+    items: 4,
+    stats: { damage: 5, health: 4, cooldown: 3, area: 2, armor: 2 },
+  },
+];
+
+/** An invented build for one of the stations, counted from 1. */
+export function createStationBuild(classId: ClassId = DEFAULT_CLASS, station = 1): Build {
+  const { level, ranks, items, stats } = STATION_BUILDS[station - 1];
   return {
     classId,
-    level: 12,
+    level,
     gold: 0,
-    powers: pickSamplePowers(classId, RIDE_ACT, 13),
-    items: pickSampleItems(2, RIDE_ACT),
+    powers: pickSamplePowers(classId, RIDE_ACT, ranks),
+    items: pickSampleItems(items, RIDE_ACT),
     health: 999,
-    stats: { damage: 2, health: 1, cooldown: 1, area: 1, armor: 1 },
+    stats: { ...stats },
   };
 }
 

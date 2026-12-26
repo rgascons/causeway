@@ -2,7 +2,7 @@
 import type { ArcEffect, Shot } from '../types/index.ts';
 import { context } from '../core/dom.ts';
 import { CAST_SECONDS } from '../enemies/acolyte.ts';
-import { hasRouteEffect, state } from '../game/state.ts';
+import { bossFights, hasRouteEffect, state } from '../game/state.ts';
 import { drawBell, drawPrism } from './blocks.ts';
 import { drawAt, fillCircle, strokeLine } from './shapes.ts';
 import { toScreen, viewHeight, viewWidth, zoom } from './view.ts';
@@ -33,7 +33,7 @@ function drawFallingRock({ x, y, secondsLeft }: { x: number; y: number; secondsL
 
 /** Whatever a boss lets fall onto the arena. */
 function drawFallingHazards() {
-  for (const hazard of state.bossFight?.hazards ?? []) {
+  for (const hazard of bossFights().flatMap(({ hazards }) => hazards)) {
     if (hazard.secondsLeft >= hazard.totalSeconds) {
       continue;
     }

@@ -1,6 +1,6 @@
 /** A run from start to finish: creating it, moving between stages, and ending it. */
 import type { ClassId, Hero, PaceCounters, Route, RunState } from '../types/index.ts';
-import { pickRandom } from '../core/utils.ts';
+import { average, pickRandom } from '../core/utils.ts';
 import { sounds } from '../core/sound.ts';
 import { CLASSES, DEFAULT_CLASS } from '../data/classes.ts';
 import { GATE_GUARDS } from '../data/monsters.ts';
@@ -286,10 +286,6 @@ function announceStage() {
   const { tile, curse, boon } = state.route;
   const effects = curse && boon ? `${CURSES[curse].name}, ${BOONS[boon].name.toLowerCase()}` : '';
   showMessage(TILESETS[tile].name, effects);
-}
-
-function average(values: number[]) {
-  return values.length ? values.reduce((total, value) => total + value, 0) / values.length : 0;
 }
 
 /** Notes how the current map or wave went, for the result screen. */

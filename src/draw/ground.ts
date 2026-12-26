@@ -21,21 +21,24 @@ import { PLATE_COLOR } from '../game/combat.ts';
 import { reaperPullRadius } from '../game/evolutions.ts';
 import { lanternRadius, wispRadius } from '../game/lantern.ts';
 import { smokeRadius } from '../game/powers.ts';
-import { state } from '../game/state.ts';
+import { rideOnTrain, state } from '../game/state.ts';
 import { SHRINE_CHARGE_SECONDS, SHRINE_RADIUS } from '../world/goals.ts';
 import { streamState } from '../world/streams.ts';
 import { RIVAL_GROUND, RIVAL_X } from '../world/rival-train.ts';
 import {
   drawCannonCircle,
   drawLandings,
+  drawLooseWagon,
   drawPlanks,
   drawRival,
   drawShellWarnings,
   drawStation as drawStationPlatform,
+  drawWagonFire,
 } from './beside-train.ts';
 import { drawBossGround } from './boss.ts';
 import { drawDisc, strokeArc, strokeLine, traceSlice } from './shapes.ts';
 import { drawSprite, getSprite } from './sprites.ts';
+import { drawTurntable, isAtSummit } from './summit.ts';
 import { floorPatternOf } from './tiles.ts';
 import {
   drawBeamShadows,
@@ -145,13 +148,15 @@ function drawPath(now: number) {
   const [bottomColor, lowerColor, upperColor, rimColor] = tileset.slabColors;
   useGroundTransform();
   drawLilyPads(tileset);
-  if (state.ride) {
-    drawTrack(state.ride, RIVAL_X);
-    drawRival(now, state.ride);
-    drawTrack(state.ride);
-    drawWheels(state.ride);
+  const ride = rideOnTrain();
+  if (ride) {
+    drawTrack(ride, RIVAL_X);
+    drawRival(now, ride);
+    drawTrack(ride);
+    drawLooseWagon(now, ride);
+    drawWheels(ride);
   }
-  const [bottomDepth, lowerDepth, upperDepth] = state.ride ? WAGON_DEPTHS : SLAB_DEPTHS;
+  const [bottomDepth, lowerDepth, upperDepth] = ride ? WAGON_DEPTHS : SLAB_DEPTHS;
   useGroundTransform(bottomDepth);
   strokeGround(bottomColor, 16);
   useGroundTransform(lowerDepth);
@@ -161,10 +166,10 @@ function drawPath(now: number) {
   useGroundTransform();
   strokeGround(rimColor, 4);
   strokeGround(floorPatternOf(tileset), -6);
-  if (state.ride) {
-    drawCouplings();
-    drawPlanks(now, state.ride);
-    drawStationPlatform(now, state.ride);
+  if (ride) {
+    drawCouplings(ride);
+    drawPlanks(now, ride);
+    drawStationPlatform(now, ride);
     useGroundTransform();
   }
 }
@@ -228,7 +233,7 @@ function drawArena() {
 }
 
 function drawExit(now: number) {
-  if (!isExitOpen()) {
+  if (!isExitOpen() || state.ride) {
     return;
   }
   const [x, y] = state.map.exit;
@@ -293,6 +298,7 @@ function drawStream(stream: MoltenStream, now: number) {
 /** What the train has instead of the places of a map. */
 function drawRide(now: number, ride: Ride) {
   drawFurnaceGlow(now);
+  drawWagonFire(now, ride);
   drawBendSigns(now, ride);
   drawBeamShadows(ride);
   drawCannonCircle(ride);
@@ -302,9 +308,13 @@ function drawRide(now: number, ride: Ride) {
 }
 
 function drawPlaces(now: number) {
-  if (state.ride) {
-    drawRide(now, state.ride);
+  const ride = rideOnTrain();
+  if (ride) {
+    drawRide(now, ride);
     return;
+  }
+  if (isAtSummit()) {
+    drawTurntable();
   }
   const { map } = state;
   map.streams.forEach((stream) => drawStream(stream, now));

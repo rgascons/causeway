@@ -71,7 +71,7 @@ function rollDamage(enemy: Enemy, baseDamage: number, options: HitOptions) {
   }
   damage *= lamplightMultiplier(enemy) * hangingMultiplier(enemy);
   if (enemy.isBoss) {
-    damage *= bossDamageMultiplier();
+    damage *= bossDamageMultiplier(enemy);
     damage = Math.min(damage, enemy.health - bossHealthFloor(enemy));
   }
   return { damage, isCritical };

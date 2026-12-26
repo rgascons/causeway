@@ -2,8 +2,8 @@
 import { startDodge } from '../../src/game/dodge.ts';
 import { state } from '../../src/game/state.ts';
 import type { Beam, Bend, RivalTrain } from '../../src/types/index.ts';
-import { CANNON_OFFSET, isDocked, PLANKS } from '../../src/world/rival-train.ts';
-import { TRAIN_HALF_LENGTH, TRAIN_SPEED } from '../../src/world/train.ts';
+import { CANNON_OFFSET, isDocked } from '../../src/world/rival-train.ts';
+import { TRAIN_HALF_LENGTH, TRAIN_SPEED, trainRear, WAGON_LENGTH } from '../../src/world/train.ts';
 import type { BotOptions } from './options.ts';
 import { distanceToHero } from './steering.ts';
 import { type Goal, moveTowards, nearestDrop } from './travel.ts';
@@ -27,6 +27,13 @@ function isWholeBeam({ startX, endX }: Beam) {
   return startX < 0 && endX > 0 && endX === -startX;
 }
 
+/** How far back it still wants to go. */
+function lastSafePlace() {
+  const ride = state.ride!;
+  const burningLength = ride.wagonFire ? WAGON_LENGTH + 40 : 0;
+  return trainRear(ride) - burningLength - 200;
+}
+
 /** Where to stand: beside a beam that leaves room, and otherwise wherever there is most space. */
 function pickPlace(nextBeam: Beam | undefined, bend: Bend | null): Goal {
   const { hero } = state;
@@ -36,9 +43,12 @@ function pickPlace(nextBeam: Beam | undefined, bend: Bend | null): Goal {
   if (bend) {
     return { x: -bend.side * SAFE_SIDE, y: hero.y };
   }
-  // walks up and down the train, so that the crowd stays behind it
-  const reach = TRAIN_HALF_LENGTH * 0.6;
-  return nearestDrop() ?? { x: 0, y: Math.sin(state.time / 4) * reach };
+  // walks up and down the train, so that the crowd stays behind it, but not into a fire
+  const front = -TRAIN_HALF_LENGTH * 0.6;
+  const rear = lastSafePlace();
+  const share = 0.5 + 0.5 * Math.sin(state.time / 4);
+  const drop = nearestDrop();
+  return drop && drop.y < rear + 60 ? drop : { x: 0, y: front + (rear - front) * share };
 }
 
 const ACROSS = -230;
@@ -59,7 +69,7 @@ function pickPlaceForBoarding(rival: RivalTrain | null): Goal | null {
   if (!isAcross && !wantsAcross && hero.x > -140) {
     return null;
   }
-  const nearest = PLANKS.reduce((best, y) =>
+  const nearest = rival.planks.reduce((best, y) =>
     Math.abs(y - hero.y) < Math.abs(best - hero.y) ? y : best,
   );
   const isAtPlank = Math.abs(hero.y - nearest) < PLANK_MARGIN;
@@ -71,12 +81,14 @@ function pickPlaceForBoarding(rival: RivalTrain | null): Goal | null {
 
 /** Plays one tick of a ride. */
 export function rideTrain(options: BotOptions) {
-  const { bend, beams, rival } = state.ride!;
+  const { bend, beams, rival, wagonFire } = state.ride!;
   const nextBeam = beams.find((beam) => !beam.hasPassedHero);
   const boarding = pickPlaceForBoarding(rival);
-  const goal = boarding ?? pickPlace(nextBeam, bend);
+  const isOnFire = wagonFire !== null && state.hero.y > lastSafePlace() + 160;
+  const escape = isOnFire ? { x: 0, y: lastSafePlace() } : null;
+  const goal = escape ?? boarding ?? pickPlace(nextBeam, bend);
   const usualEagerness = distanceToHero(goal) < 25 ? 0.2 : 1;
-  moveTowards(goal, options, boarding ? 2.6 : usualEagerness);
+  moveTowards(goal, options, escape || boarding ? 2.6 : usualEagerness);
   if (nextBeam && reachesHero(nextBeam) && secondsUntil(nextBeam) < DUCK_LEAD_SECONDS) {
     if (Math.random() < (options.duckChance ?? 0.3)) {
       startDodge();

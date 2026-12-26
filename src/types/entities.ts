@@ -2,6 +2,7 @@
 import type { LeapType, MonsterLeapType } from './data.ts';
 import type {
   BossAttackId,
+  BossId,
   Circle,
   EliteKind,
   HordeKind,
@@ -244,6 +245,8 @@ export interface BossEnemy extends Omit<EnemyBase, 'leap'> {
   pack?: undefined;
   modifiers?: undefined;
   leap?: Leap | null;
+  /** The fight he belongs to. There can be two bosses at once. */
+  fight: BossFight;
 }
 
 export type Enemy = HordeEnemy | EliteEnemy | BossEnemy;
@@ -297,6 +300,9 @@ export interface Hazard extends Circle {
 }
 
 export interface BossFight {
+  id: BossId;
+  /** The fight against the other boss, if two came together. */
+  partner: BossFight | null;
   /** 0, 1 or 2. */
   phase: number;
   state: BossState;
@@ -315,6 +321,8 @@ export interface BossFight {
   shockwaves: Shockwave[];
   hazards: Hazard[];
   reinforcementCooldown: number;
+  /** Where he drops in. */
+  landingPlace: Position;
   /** Where the next ring of orbs begins. */
   orbAngle: number;
   /** The direction he is about to charge in. */

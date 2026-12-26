@@ -3,7 +3,7 @@ import { draw } from './draw/draw.ts';
 import { camera, resizeCanvas } from './draw/view.ts';
 import { toGameSeconds, updateEffects } from './game/effects.ts';
 import { startRun } from './game/run.ts';
-import { state } from './game/state.ts';
+import { rideOnTrain, state } from './game/state.ts';
 import { TICK_SECONDS, updateGame } from './game/update.ts';
 import { bindInput, readInput } from './input.ts';
 import { loadBank } from './save/bank.ts';
@@ -27,7 +27,7 @@ let secondsToSimulate = 0;
 let hudCooldown = 0;
 
 function followHero(deltaSeconds: number) {
-  const lookAhead = state.ride ? LOOK_AHEAD_ON_TRAIN : 0;
+  const lookAhead = rideOnTrain() ? LOOK_AHEAD_ON_TRAIN : 0;
   const share = 1 - Math.exp(-deltaSeconds * CAMERA_SPEED);
   camera.x += (state.hero.x - camera.x) * share;
   camera.y += (state.hero.y - lookAhead - camera.y) * share;

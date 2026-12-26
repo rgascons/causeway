@@ -1,3 +1,5 @@
+import { clamp } from './core/utils.ts';
+
 /**
  * The numbers worth playing with. Changing one here is safe: nothing else depends on its value.
  *
@@ -56,7 +58,10 @@ export const TUNING = {
 
   // ---------- the last train ----------
   /** How far into an act a wave counts as, in maps. The waves count from 0. */
-  waveProgress: (wave: number) => Math.min(wave, 3) * 0.8 + Math.max(0, wave - 3) * 0.6,
+  waveProgress: (wave: number) =>
+    Math.min(wave, 3) * 0.8 + clamp(wave - 3, 0, 4) * 0.6 + Math.max(0, wave - 7) * 0.8,
+  /** The same for the bosses at its end, whose own health is fixed. */
+  finaleProgress: 4.2,
 
   // ---------- monsters' attacks ----------
   /** Monsters that may be leaping at once, and seconds between two starting. */

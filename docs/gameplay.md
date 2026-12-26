@@ -163,21 +163,31 @@ His fight has three phases as well. He has three attacks:
 
 ## The last train
 
-A ride through waves of monsters instead of maps. So far it has eight waves, and only practice has it: open the game with `?practice`. There it can also begin at the first station. It begins at level 1 with your permanent upgrades, and has the powers, items and limit of five of act 2.
+A ride through waves of monsters instead of maps. It has eleven waves and then both bosses at once, and so far only practice has it: open the game with `?practice`. There it can also begin at either station, or right at the bosses. It begins at level 1 with your permanent upgrades, and has the powers, items and limit of five of act 2.
 
 - **Waves** end when every monster is gone. Then the player is a magnet for about two seconds: everything on the ground flies to them, nothing can hurt them, and menus wait until it is over. Each wave gives a power to choose and 15% of your health.
 - **Monsters** climb up at the edges, where dust shows them coming. Nobody can dig here, so there are no diggers.
 - **Bends** slide everything to the outside after a warning. Ordinary monsters fall off, and leave their XP. Elites hold on, but are hurt and stunned. The Hauler hangs from his chain for three seconds, and takes twice the damage until he is back up. The edge hurts you too, so walk against the slide.
 - **Low beams** sweep over the train from front to back. Dodge as one reaches you, or step aside if it only reaches over one half. They hit monsters as well.
 - **Tunnels** are dark for about nine seconds. Only what glows can be seen: eyes, fire, the player's own powers, and every attack that is about to land. Monsters drop from the ceiling instead of climbing up at the edges.
-- **The second train** comes once in waves 7 and 8, with two packs and six groups of monsters, and docks for about half a minute. Planks connect both trains, so everyone can cross.
+- **The second train** comes once in waves 7, 8 and 11, with two packs and six groups of monsters, and docks for about half a minute. Planks connect both trains, so everyone can cross.
   - Some of its crew leap over, and where they land is marked. The others guard its cannon.
   - The cannon fires three shells at a time at a player on their own train. They are marked, and hurt monsters too. It cannot hit anyone who has crossed over.
   - Standing beside it for about two seconds blows it up. That hits everything nearby and gives a level, and the train leaves soon after.
   - It announces when it leaves. Then the planks turn red for four seconds. A player who is still aboard is thrown back and hurt. Elites leap back too, and ordinary monsters are carried off.
   - While it is there, there are no bends, beams or tunnels.
+- **The fire** comes once, in wave 9. Flames spread over the last wagon for eleven seconds, and its coupling glows for the last three. Then the wagon falls behind for good. A player who is still on it is thrown forward and hurt, elites leap over, and ordinary monsters are carried off without a reward. The rest of the ride has two wagons.
 - **Items:** the last pack of every second wave drops one for certain. All others have the usual chance.
-- **The station** after the fourth wave is where the player chooses the way for the next stretch. The valley line gives back 40% of their health. The cliff line has 25% more monsters and far more trouble, but gives two powers after every wave.
+- **Stations** after the fourth and the eighth wave are where the player chooses the way for the next stretch. The valley line gives back 40% of their health. The cliff line has 25% more monsters and far more trouble, but gives two powers after every wave.
+
+### The end of the line
+
+After wave 11 the train stops in the mountains, and the player steps off onto a round turntable in the snow. The Bellringer and the Foreman land on two sides of it. They have 2.4 times their usual health, since the player has the build of a whole ride. They call fewer helpers than alone, and walk around longer between attacks.
+
+- **Lure one into the other.** A charge that hits the other boss stuns both for 2.6 seconds, and puts out the Foreman's lamp.
+- **The Foreman's holes** stop the Bellringer's charge as well.
+- **The floor** stays whole, unlike in the mines.
+- **When one falls,** the other fights on alone, and the player gains a level. The ride is won when both have fallen. It does not count as beating act 1 or 2.
 
 The waves are in [`src/data/waves.ts`](../src/data/waves.ts), and the numbers of bends and beams in [`src/world/twists.ts`](../src/world/twists.ts).
 
